@@ -455,9 +455,14 @@ class RosterNumbering implements Numbering {
  * Graph nodes in graph order, then virtual ids in declared order, an id the
  * graph already holds keeping its graph number. The pipeline refuses such an
  * id, but a caller running the stage directly may pass one, and it then gets
- * one map built from scratch.
+ * one map built from scratch. `graphNumberOf` gives every graph node the
+ * number `numberOf` does, without first missing in the virtual roster.
  */
-function numberRoster(input: RankedState): { ids: readonly NodeId[]; numberOf: Numbering } {
+function numberRoster(input: RankedState): {
+  ids: readonly NodeId[];
+  numberOf: Numbering;
+  graphNumberOf: ReadonlyMap<NodeId, number>;
+} {
   const graphIds: NodeId[] = [];
   const graphNumberOf = new Map<NodeId, number>();
   for (const node of input.graph.nodes()) {
@@ -469,6 +474,7 @@ function numberRoster(input: RankedState): { ids: readonly NodeId[]; numberOf: N
     return {
       ids: graphIds.concat(virtual.ids),
       numberOf: new RosterNumbering(graphNumberOf, virtual.offsetOf, graphIds.length),
+      graphNumberOf,
     };
   }
   const ids = graphIds;
@@ -478,7 +484,7 @@ function numberRoster(input: RankedState): { ids: readonly NodeId[]; numberOf: N
     numberOf.set(id, ids.length);
     ids.push(id);
   }
-  return { ids, numberOf };
+  return { ids, numberOf, graphNumberOf };
 }
 
 /**
@@ -513,7 +519,7 @@ function layersBySort(rankOf: Float64Array, layerOf: Int32Array): number {
 }
 
 function buildIndex(input: RankedState): OrderIndex {
-  const { ids, numberOf } = numberRoster(input);
+  const { ids, numberOf, graphNumberOf } = numberRoster(input);
   const count = ids.length;
 
   // Layers are the DISTINCT RANKS SORTED, not the ranks themselves. A ranker is
@@ -568,18 +574,22 @@ function buildIndex(input: RankedState): OrderIndex {
   // confirms it, and a miss (a chain's first member, or an index the sort
   // puts elsewhere, `:10` before `:2`) falls back to the lookup. A segment's
   // source is the previous segment's target along a chain, so it is carried.
+  // A source that is not carried is an edge's source, a graph node, and a
+  // missed target is most often an edge's target: both ask the graph's own
+  // numbering first, since nearly every edge endpoint on the 10k corpus is a
+  // graph node that would otherwise first miss in the dummy roster.
   const firstVirtual = input.graph.nodeCount;
   let guess = firstVirtual;
   let lastId: NodeId | undefined;
   let lastNumber: number | undefined;
   forEachSegment(input.graph, input.virtualChains, (fromId, toId) => {
-    const source = fromId === lastId ? lastNumber : numberOf.get(fromId);
+    const source = fromId === lastId ? lastNumber : graphNumberOf.get(fromId);
     let target: number | undefined;
     if (ids[guess] === toId) {
       target = guess;
       guess += 1;
     } else {
-      target = numberOf.get(toId);
+      target = graphNumberOf.get(toId) ?? numberOf.get(toId);
       if (target !== undefined && target >= firstVirtual) guess = target + 1;
     }
     lastId = toId;

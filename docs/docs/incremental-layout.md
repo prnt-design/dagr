@@ -240,6 +240,26 @@ before and 257.3ms and 244.9ms after, moved within run-to-run variation. A cold
 run measured 822ms and 811ms before and 799ms and 787ms after. These timings
 include run-to-run variation and do not replace the Apple M4 table above.
 
+On 2026-11-28 UTC, on the same Ryzen 9 9900X and Node, the index's segment
+pass stopped looking graph nodes up in the dummy roster first. Counted on an
+added leaf, the pass made 101,058 number lookups, and 79,999 of them were for
+an edge's source or target, a graph node that first missed among the 174,222
+dummies before the graph's numbering found it. An uncarried source, which is
+always an edge's source, now reads the graph's numbering alone, and a target
+the guess misses asks it before the roster, so only the 21,059 dummies the
+guess misses pay a second lookup, in the graph's 10,001 entries. Instrumented
+over the pass in one exclusive window at load averages 1.86 to 2.55, it took a
+median of 16.5ms, 16.1ms and 17.2ms before and 13.9ms, 14.3ms and 14.4ms
+after, alternating. In the same runs, reading the ranks and writing the layers
+took about 13ms, and building the adjacency and grouping the segments by gap
+about 9ms, both unchanged. Two alternating pairs of the same `MEASURE_COST=1` command,
+in that window at load averages 1.72 to 2.87, put the added leaf's order stage
+at 83.7ms and 83.9ms before and 83.6ms and 82.2ms after, and its whole
+relayout at 253.1ms and 246.8ms before and 258.7ms and 243.7ms after, both
+within run-to-run variation. A cold run measured 817ms and 799ms before and
+808ms and 811ms after. These timings include run-to-run variation and do not
+replace the Apple M4 table above.
+
 **A resize runs only position and route.** Neither the rank stage nor the order
 stage reads a size, and run again over an unchanged graph both would land where
 they are, so the engine positions and routes over the ranks and layers it
@@ -277,7 +297,7 @@ than by a comparison sort, then took that step from about 20ms to about 4ms and
 the stage to 86.8ms at a load average of 1.61. Building its index with each
 segment written into a typed array sized up front, rather than pushed onto
 growing arrays, then took the stage to 75.0ms at a load average of 2.95, and
-the index changes of 2026-11-24, 2026-11-25, 2026-11-26 and 2026-11-27 UTC above followed. The table measured it at 76.6ms on 2026-11-20
+the index changes of 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27 and 2026-11-28 UTC above followed. The table measured it at 76.6ms on 2026-11-20
 UTC and 67.9ms on 2026-11-24 UTC, and loaded runs on the Apple M4 that second
 day put it at 73ms to 97ms, so that gap is the spread between runs rather than
 a change. What is
