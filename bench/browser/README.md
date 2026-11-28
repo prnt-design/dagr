@@ -1435,7 +1435,7 @@ covers the same world as at ratio 1 and the same zoom, so the whole curve is
 inside it at both zooms. At zoom 0.5 the curve is scaled into device pixels
 by 1, as at zoom 1 and ratio 1, so its chords clear the bow-tie bound by the
 same 0.44 device pixels; at 1.2 the scale is 2.4 and they clear it by more
-than at zoom 1. Each zoom runs four controls. The edge control
+than at zoom 1. Each zoom runs the check and four controls. The edge control
 shifts the WebGL2 side's ribbon 2 device pixels along each axis and the
 curve control draws it as a polyline, which must both fail on the interior;
 the ratio control expects ratio 1's curve and the zoom control zoom 1's, and
