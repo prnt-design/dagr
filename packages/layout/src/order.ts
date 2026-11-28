@@ -576,8 +576,8 @@ function buildIndex(input: RankedState): OrderIndex {
   // source is the previous segment's target along a chain, so it is carried.
   // A source that is not carried is an edge's source, a graph node, and a
   // missed target is most often an edge's target: both ask the graph's own
-  // numbering first, since on the 10k corpus each of its 40,000 edges
-  // otherwise missed in the dummy roster at both ends before its graph node.
+  // numbering first, since nearly every edge endpoint on the 10k corpus is a
+  // graph node that would otherwise first miss in the dummy roster.
   const firstVirtual = input.graph.nodeCount;
   let guess = firstVirtual;
   let lastId: NodeId | undefined;

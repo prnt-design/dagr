@@ -250,7 +250,9 @@ the guess misses asks it before the roster, so only the 21,059 dummies the
 guess misses pay a second lookup, in the graph's 10,001 entries. Instrumented
 over the pass in one exclusive window at load averages 1.86 to 2.55, it took a
 median of 16.5ms, 16.1ms and 17.2ms before and 13.9ms, 14.3ms and 14.4ms
-after, alternating. Two alternating pairs of the same `MEASURE_COST=1` command,
+after, alternating. In the same runs, reading the ranks and writing the layers
+took about 13ms, and building the adjacency and grouping the segments by gap
+about 9ms, both unchanged. Two alternating pairs of the same `MEASURE_COST=1` command,
 in that window at load averages 1.72 to 2.87, put the added leaf's order stage
 at 83.7ms and 83.9ms before and 83.6ms and 82.2ms after, and its whole
 relayout at 253.1ms and 246.8ms before and 258.7ms and 243.7ms after, both
