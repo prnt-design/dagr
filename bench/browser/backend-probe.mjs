@@ -30,7 +30,7 @@
  * Chrome instead of launching one. The output
  * records the browser, mode and flags, because a backend result without them
  * cannot be reproduced. `--parity` adds M4.9b's backend comparison and exits
- * non-zero unless it passes and all ninety-four of its controls fail on
+ * non-zero unless it passes and all one hundred of its controls fail on
  * what they change. It also exits non-zero when the adapter reports `isFallbackAdapter`: a software
  * adapter such as
  * SwiftShader still comes up on `webgpu`, so its side of the comparison would
@@ -66,9 +66,11 @@
  * 2, where a third expects zoom 1's shapes, and so are the solid straight
  * ribbons alone, with a control that shifts them and one that expects ratio
  * 1's ribbons, at zoom 1 and at zoom 0.5 and 1.5, where a third expects zoom
- * 1's ribbons. At that ratio, and at zoom 1 only, so are the three dashed
- * ribbons alone, with a control that flows one side's dashes further and
- * one that expects a period that doubles with the ratio, the solid smooth ribbon alone, with a control that shifts it,
+ * 1's ribbons, and the three dashed ribbons alone, with a control that flows
+ * one side's dashes further and one that expects a period that doubles with
+ * the ratio, at zoom 1 and at zoom 0.5 and 1.2, where a third expects a period
+ * in world units. At that ratio, and at zoom 1 only, so are the solid smooth
+ * ribbon alone, with a control that shifts it,
  * one that expects ratio 1's curve and one that draws one side's as a
  * polyline, the smooth dashed ribbon alone, with a control that flows one
  * side's dashes further, one that expects a period that doubles with the
@@ -144,7 +146,8 @@ const RIBBON_DPRS = [2];
 // inside the frame; above about 1.21 the horizontal's lower edge leaves it. At
 // 1.2 the diagonal's first cap and the joined route's last run are outside it.
 const DASH_ZOOMS = [0.5, 1.2];
-// At zoom 1, where the frame covers the same world as at ratio 1.
+// At zoom 1 and at each of DASH_ZOOMS, where the frame covers the same world
+// as at ratio 1.
 const DASH_DPRS = [2];
 // Either side of zoom 1, with the whole curve inside the frame; above about
 // 1.21 its top leaves it.
@@ -730,16 +733,18 @@ if (cliArgs.includes('--parity')) {
     });
   }
   for (const dpr of DASH_DPRS) {
-    parity.dashZooms.push({
-      zoom: 1,
-      dpr,
-      check: await page.evaluate((ratio) => window.dashParity(1, 0, 1, false, 'smooth', ratio), dpr),
-      control: await page.evaluate(
-        ([ratio, shift]) => window.dashParity(1, shift, 1, false, 'smooth', ratio),
-        [dpr, DASH_CONTROL_SHIFT_PX],
-      ),
-      zoomControl: await page.evaluate((ratio) => window.dashParity(1, 0, 1, false, 'smooth', ratio, 1), dpr),
-    });
+    for (const zoom of [1, ...DASH_ZOOMS]) {
+      const at = (shift, expectedZoom, expectedDpr) =>
+        page.evaluate((args) => window.dashParity(...args), [zoom, shift, expectedZoom, false, 'smooth', dpr, expectedDpr]);
+      parity.dashZooms.push({
+        zoom,
+        dpr,
+        check: await at(0, zoom, dpr),
+        control: await at(DASH_CONTROL_SHIFT_PX, zoom, dpr),
+        ratioControl: await at(0, zoom, 1),
+        ...(zoom === 1 ? {} : { zoomControl: await at(0, 1, dpr) }),
+      });
+    }
   }
   parity.smoothDashZooms = [];
   for (const zoom of SMOOTH_DASH_ZOOMS) {
@@ -986,7 +991,7 @@ if (cliArgs.includes('--parity')) {
       }
     }
   }
-  for (const { zoom, dpr, check, control, zoomControl } of parity.dashZooms) {
+  for (const { zoom, dpr, check, control, zoomControl, ratioControl } of parity.dashZooms) {
     const at = dpr === undefined ? `zoom ${zoom}` : `zoom ${zoom} and device pixel ratio ${dpr}`;
     if (!check.pass) {
       console.error(`the dash check at ${at} failed: ${dashFailure(check)}`);
@@ -994,11 +999,8 @@ if (cliArgs.includes('--parity')) {
     }
     for (const [run, aimedAt, what] of [
       [control, 'interior', `the dashes flowed ${DASH_CONTROL_SHIFT_PX} px further`],
-      [
-        zoomControl,
-        'dash colours',
-        dpr === undefined ? 'a period in world units expected' : 'a period that doubles with the ratio expected',
-      ],
+      ...(dpr === undefined || zoom !== 1 ? [[zoomControl, 'dash colours', 'a period in world units expected']] : []),
+      ...(dpr === undefined ? [] : [[ratioControl, 'dash colours', 'a period that doubles with the ratio expected']]),
     ]) {
       const failure = dashControlFailure(run, aimedAt);
       if (failure !== undefined) {
