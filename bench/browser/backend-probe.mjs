@@ -30,8 +30,8 @@
  * Chrome instead of launching one. The output
  * records the browser, mode and flags, because a backend result without them
  * cannot be reproduced. `--parity` adds M4.9b's backend comparison and exits
- * non-zero unless it passes and all one hundred of its controls fail on
- * what they change. It also exits non-zero when the adapter reports `isFallbackAdapter`: a software
+ * non-zero unless it passes and all one hundred and eight of its controls fail
+ * on what they change. It also exits non-zero when the adapter reports `isFallbackAdapter`: a software
  * adapter such as
  * SwiftShader still comes up on `webgpu`, so its side of the comparison would
  * not be a GPU's. The compared scene has two solid edge ribbons under the
@@ -69,10 +69,11 @@
  * 1's ribbons, and the three dashed ribbons alone, with a control that flows
  * one side's dashes further and one that expects a period that doubles with
  * the ratio, at zoom 1 and at zoom 0.5 and 1.2, where a third expects a period
- * in world units. At that ratio, and at zoom 1 only, so are the solid smooth
- * ribbon alone, with a control that shifts it,
- * one that expects ratio 1's curve and one that draws one side's as a
- * polyline, the smooth dashed ribbon alone, with a control that flows one
+ * in world units, and the solid smooth ribbon alone, with a control that
+ * shifts it, one that expects ratio 1's curve and one that draws one side's
+ * as a polyline, at zoom 1 and at zoom 0.5 and 1.2, where a fourth expects
+ * zoom 1's curve. At that ratio, and at zoom 1 only, so are the smooth dashed
+ * ribbon alone, with a control that flows one
  * side's dashes further, one that expects a period that doubles with the
  * ratio and one that draws one side's as a polyline, and the above-nodes
  * ribbon with the circle alone, with a control that shifts it, one that
@@ -152,7 +153,8 @@ const DASH_DPRS = [2];
 // Either side of zoom 1, with the whole curve inside the frame; above about
 // 1.21 its top leaves it.
 const SMOOTH_ZOOMS = [0.5, 1.2];
-// At zoom 1, where the frame covers the same world as at ratio 1.
+// At zoom 1 and at each of SMOOTH_ZOOMS, where the frame covers the same world
+// as at ratio 1.
 const SMOOTH_DPRS = [2];
 // Either side of zoom 1, with both of the curve's turns inside the frame. Above
 // about 1.08 its first cap starts to leave it, and at 1.2 so does about two
@@ -711,17 +713,19 @@ if (cliArgs.includes('--parity')) {
     });
   }
   for (const dpr of SMOOTH_DPRS) {
-    parity.smoothZooms.push({
-      zoom: 1,
-      dpr,
-      check: await page.evaluate((ratio) => window.ribbonParity(1, 0, 1, true, 'smooth', ratio), dpr),
-      control: await page.evaluate(
-        ([ratio, shift]) => window.ribbonParity(1, shift, 1, true, 'smooth', ratio),
-        [dpr, EDGE_CONTROL_SHIFT_PX / dpr],
-      ),
-      zoomControl: await page.evaluate((ratio) => window.ribbonParity(1, 0, 1, true, 'smooth', ratio, 1), dpr),
-      curveControl: await page.evaluate((ratio) => window.ribbonParity(1, 0, 1, true, 'polyline', ratio), dpr),
-    });
+    for (const zoom of [1, ...SMOOTH_ZOOMS]) {
+      const at = (shift, expectedZoom, expectedDpr, curve = 'smooth') =>
+        page.evaluate((args) => window.ribbonParity(...args), [zoom, shift, expectedZoom, true, curve, dpr, expectedDpr]);
+      parity.smoothZooms.push({
+        zoom,
+        dpr,
+        check: await at(0, zoom, dpr),
+        control: await at(EDGE_CONTROL_SHIFT_PX / (zoom * dpr), zoom, dpr),
+        ratioControl: await at(0, zoom, 1),
+        ...(zoom === 1 ? {} : { zoomControl: await at(0, 1, dpr) }),
+        curveControl: await at(0, zoom, dpr, 'polyline'),
+      });
+    }
   }
   parity.dashZooms = [];
   for (const zoom of DASH_ZOOMS) {
@@ -973,7 +977,7 @@ if (cliArgs.includes('--parity')) {
       }
     }
   }
-  for (const { zoom, dpr, check, control, zoomControl, curveControl } of parity.smoothZooms) {
+  for (const { zoom, dpr, check, control, zoomControl, ratioControl, curveControl } of parity.smoothZooms) {
     const at = dpr === undefined ? `zoom ${zoom}` : `zoom ${zoom} and device pixel ratio ${dpr}`;
     if (!check.pass) {
       console.error(`the smooth ribbon check at ${at} failed: ${ribbonFailure(check)}`);
@@ -981,7 +985,8 @@ if (cliArgs.includes('--parity')) {
     }
     for (const [run, aimedAt, what] of [
       [control, 'interior', `the ribbon shifted by ${EDGE_CONTROL_SHIFT_PX} px`],
-      [zoomControl, 'edge colour', dpr === undefined ? "zoom 1's ribbon expected" : "device pixel ratio 1's ribbon expected"],
+      ...(dpr === undefined || zoom !== 1 ? [[zoomControl, 'edge colour', "zoom 1's ribbon expected"]] : []),
+      ...(dpr === undefined ? [] : [[ratioControl, 'edge colour', "device pixel ratio 1's ribbon expected"]]),
       [curveControl, 'interior', "one side's ribbon drawn as a polyline"],
     ]) {
       const failure = ribbonControlFailure(run, aimedAt);
