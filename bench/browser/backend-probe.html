@@ -1454,10 +1454,11 @@
        * at the same ratio, still fills it pixel for pixel. The layer is laid
        * out in CSS pixels, so the expected rectangle, its corners and the
        * title's box scale by the zoom times the ratio, and the ring widens
-       * with the stroke. There the runner passes 1.5, which moves the
-       * outline 3 device pixels. `expectedDpr` expects ratio 1's outline, so
-       * it fails only if the placement check can see that the outline follows
-       * the ratio.
+       * with the stroke. There the runner passes 1.5 / zoom, which moves the
+       * outline 3 device pixels, at zoom 1 and at zoom 0.5 and 1.5.
+       * `expectedDpr` expects ratio 1's outline, so it fails only if the
+       * placement check can see that the outline follows the ratio, and away
+       * from zoom 1 `expectedZoom` still expects zoom 1's.
        */
       const GROUP = { id: 'group', nodeIds: ['rect'], label: 'group', padding: 24 };
       // Half the 1.5 CSS px stroke in device pixels plus one device pixel of

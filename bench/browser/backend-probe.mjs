@@ -30,7 +30,7 @@
  * Chrome instead of launching one. The output
  * records the browser, mode and flags, because a backend result without them
  * cannot be reproduced. `--parity` adds M4.9b's backend comparison and exits
- * non-zero unless it passes and all one hundred and twenty-four of its
+ * non-zero unless it passes and all one hundred and thirty-two of its
  * controls fail on what they change. It also exits non-zero when the adapter reports `isFallbackAdapter`: a software
  * adapter such as
  * SwiftShader still comes up on `webgpu`, so its side of the comparison would
@@ -86,7 +86,8 @@
  * placement control, and a control that expects zoom 1's outline, and at
  * device pixel ratio 2 on a page of that device scale factor, with a padding
  * control, a placement control, and a control that expects ratio 1's
- * outline. The tiers are checked at that ratio too, with a bounds control, a
+ * outline, at zoom 1 and at zoom 0.5 and 1.5, where a fourth expects zoom
+ * 1's outline. The tiers are checked at that ratio too, with a bounds control, a
  * placement control, a tier control, and a control that expects ratio 1's
  * boxes. The whole scene is compared at that ratio too, with the six
  * controls of ratio 1 and one that expects ratio 1's scene.
@@ -129,8 +130,8 @@ const RICH_DPRS = [2];
 // Either side of zoom 1, with the outline's corners scaled at 0.5; at 2 its
 // left side leaves the frame.
 const GROUP_ZOOMS = [0.5, 1.5];
-// At zoom 1, on a page whose device scale factor matches, so each screenshot
-// is the drawing buffer's size.
+// At zoom 1 and at each of GROUP_ZOOMS, on a page whose device scale factor
+// matches, so each screenshot is the drawing buffer's size.
 const GROUP_DPRS = [2];
 // Either side of zoom 1, with both shapes and their glow inside the frame.
 const SHAPE_ZOOMS = [0.5, 2];
@@ -832,19 +833,25 @@ if (cliArgs.includes('--parity')) {
     });
   }
   for (const dpr of GROUP_DPRS) {
-    const dprShots = await composedShots('groupFrame', 0, 1, dpr);
-    const shift = GROUP_CONTROL_SHIFT_PX;
-    parity.groupZooms.push({
-      zoom: 1,
-      dpr,
-      check: await composedParity('groupParity', dprShots, { dpr }),
-      placementControl: await composedParity('groupParity', dprShots, { dpr, expectedShift: shift }),
-      zoomControl: await composedParity('groupParity', dprShots, { dpr, expectedDpr: 1 }),
-      outlineControl: await composedParity('groupParity', await composedShots('groupFrame', shift, 1, dpr), {
+    for (const zoom of [1, ...GROUP_ZOOMS]) {
+      const dprShots = await composedShots('groupFrame', 0, zoom, dpr);
+      const shift = GROUP_CONTROL_SHIFT_PX / zoom;
+      parity.groupZooms.push({
+        zoom,
         dpr,
-        paddingShift: shift,
-      }),
-    });
+        check: await composedParity('groupParity', dprShots, { zoom, dpr }),
+        placementControl: await composedParity('groupParity', dprShots, { zoom, dpr, expectedShift: shift }),
+        ratioControl: await composedParity('groupParity', dprShots, { zoom, dpr, expectedDpr: 1 }),
+        ...(zoom === 1
+          ? {}
+          : { zoomControl: await composedParity('groupParity', dprShots, { zoom, dpr, expectedZoom: 1 }) }),
+        outlineControl: await composedParity('groupParity', await composedShots('groupFrame', shift, zoom, dpr), {
+          zoom,
+          dpr,
+          paddingShift: shift,
+        }),
+      });
+    }
   }
   const richShots = await composedShots('richFrame', 0);
   parity.rich = await composedParity('richParity', richShots, {});
@@ -1085,7 +1092,8 @@ if (cliArgs.includes('--parity')) {
     for (const [key, aimedAt, what] of [
       ['outlineControl', 'added', `one side's padding ${shiftPx} device px wider`],
       ['placementControl', 'placed', `the expected outline ${shiftPx} device px wider on both sides`],
-      ['zoomControl', 'placed', dpr === undefined ? "zoom 1's outline expected" : "device pixel ratio 1's outline expected"],
+      ...(dpr === undefined || zoom !== 1 ? [['zoomControl', 'placed', "zoom 1's outline expected"]] : []),
+      ...(dpr === undefined ? [] : [['ratioControl', 'placed', "device pixel ratio 1's outline expected"]]),
     ]) {
       const failure = groupControlFailure(controls[key], aimedAt);
       if (failure !== undefined) {
