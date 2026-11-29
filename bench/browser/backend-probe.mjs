@@ -76,9 +76,9 @@
  * flows one side's dashes further, one that expects a period that doubles
  * with the ratio and one that draws one side's as a polyline, at zoom 1 and
  * at zoom 0.5 and 1.2, where a fourth expects a period in world units. At that
- * ratio, and at zoom 1 only, so is the above-nodes ribbon with the circle alone, with a control that shifts it, one that
- * expects ratio 1's circle and ribbon and one that draws one side's below the
- * nodes.
+ * ratio, and at zoom 1 only, so is the above-nodes ribbon with the circle
+ * alone, with a control that shifts it, one that expects ratio 1's circle and
+ * ribbon and one that draws one side's below the nodes.
  * The tiers are checked again at zoom 0.5 and 2, each with a bounds control,
  * a placement control, and a control that expects zoom 1's tiers, and the
  * outline at zoom 0.5 and 1.5, each with a padding control, a

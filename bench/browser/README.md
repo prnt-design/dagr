@@ -1627,9 +1627,9 @@ GPU and no browser step. It is run by hand like the probe, and its scope is what
 an Apple M4 (the original probe also on AMD RDNA 2 on 2026-10-26, and
 the whole run as it stood on an NVIDIA RTX 4090 on 2026-11-27, before the
 shapes alone at DPR 2 and zoom 0.5 and 2, the solid straight ribbons
-alone at DPR 2 and zoom 0.5 and 1.5 and the three dashed ones alone at
-DPR 2 and zoom 0.5 and 1.2, and the solid smooth and smooth dashed ones
-alone at DPR 2 and zoom 0.5 and 1.2, joined it), the probe's two shapes with two solid straight ribbons since
+alone at DPR 2 and zoom 0.5 and 1.5 and the three dashed ones, the solid
+smooth one and the smooth dashed one alone at DPR 2 and zoom 0.5 and 1.2,
+joined it), the probe's two shapes with two solid straight ribbons since
 2026-11-17, two dashed straight ones, a dashed one through two joins and a
 smooth one since 2026-11-21, the dashes flowed by 4.5 pixels since
 2026-11-22 (so the dashes at rest are no longer compared), a smooth dashed
