@@ -568,7 +568,7 @@ zoom 0.5 and 1.2, compare within tolerance with the edge colour inside their das
 colour inside their gaps, the solid smooth ribbon alone at device pixel
 ratio 2, at zoom 1 and at zoom 0.5 and 1.2, compares within tolerance with the edge colour inside it and the
 clear colour just outside, the smooth dashed ribbon alone at device pixel
-ratio 2 compares within tolerance with the edge colour inside its dashes and
+ratio 2, at zoom 1 and at zoom 0.5 and 1.2, compares within tolerance with the edge colour inside its dashes and
 the clear colour inside its gaps, the above-nodes ribbon with the circle
 alone at device pixel ratio 2 compares within tolerance with the edge colour
 inside the ribbon and the fill colour inside the circle's fill clear of it,
@@ -577,7 +577,7 @@ and adds no difference between the backends, the rich-node tiers at device
 pixel ratio 2 land where the page expects them, show zoom 1's tiers and add
 no difference between the backends, the whole scene at device pixel ratio 2
 compares within tolerance on every frame with the same colour checks as at
-ratio 1, and all one hundred and eight controls (one moves a shape, one every ribbon, the curves included,
+ratio 1, and all one hundred and sixteen controls (one moves a shape, one every ribbon, the curves included,
 one the dash pattern, one draws the curves as polylines, one holds the flow,
 one draws the above-nodes ribbon below the nodes, one widens one side's
 outline, one the outline the page expects, one moves one side's tier boxes,
@@ -608,10 +608,14 @@ doubles with the ratio and one expects a period in world units, at that
 ratio and zoom 1 one moves the smooth ribbon, one expects ratio 1's curve and
 one draws one side's as a polyline, at that ratio and at zoom 0.5 and at
 zoom 1.2 one moves the smooth ribbon, one expects ratio 1's curve, one
-expects zoom 1's curve and one draws one side's as a polyline, and at that
-ratio and zoom 1 alone one flows one side's smooth dashes further, one
-expects a period that doubles with the ratio, one draws one side's smooth
-dashed ribbon as a polyline, one moves the above-nodes ribbon, one expects
+expects zoom 1's curve and one draws one side's as a polyline, at that
+ratio and zoom 1 one flows one side's smooth dashes further, one expects a
+period that doubles with the ratio and one draws one side's smooth dashed
+ribbon as a polyline, at that ratio and at zoom 0.5 and at zoom 1.2 one
+flows one side's smooth dashes further, one expects a period that doubles
+with the ratio, one expects a period in world units and one draws one
+side's smooth dashed ribbon as a polyline, and at that ratio and zoom 1
+alone one moves the above-nodes ribbon, one expects
 ratio 1's circle and ribbon, one draws one side's below the nodes, one
 widens one side's outline, one widens the outline the page expects, one
 expects ratio 1's outline, one moves one side's tier boxes, one widens the
@@ -1502,6 +1506,34 @@ fails with 304 interior pixels differing by up to 158, the curve control
 with 959, and the ratio control with 152 of 243 expected dash pixels in the
 edge colour and 61 of 251 gap pixels clear.
 
+The same smooth dashed ribbon alone was compared at device pixel ratio 2 and
+zoom 0.5 and 1.2 on 2026-11-28 UTC, on the same Apple M4 in Chrome
+158.0.8127.37 (`apple` `metal-3`, not a fallback adapter), headless and
+headed with the same counts. The drawing buffer is 960 by 640 as at zoom 1,
+and the frame covers the same world as at ratio 1 and the same zoom, so
+both of the curve's turns are inside it at both zooms, and at 1.2 its first
+cap and about two thirds of the way to its first turn are outside it as at
+ratio 1. Each zoom runs the check and four controls. The dash control flows
+one side's dashes 3 device pixels further and the curve control draws the
+WebGL2 side's ribbon as a polyline, which must both fail on the interior;
+the ratio control expects a period that doubles with the ratio and the zoom
+control a period in world units, and both must fail on the dash and gap
+colours alone. The zoom 1 entry at this ratio gave the same counts as on
+2026-11-26.
+
+At zoom 0.5 the check passes with 32 of 953 band pixels differing, by up to
+77, and none of 613,447 interior pixels; all 119 pixels inside the dashes
+hold the edge colour and all 125 inside the gaps the clear colour. The dash
+control fails with 151 interior pixels differing by up to 158, the curve
+control with 315, the ratio control with 66 of 110 expected dash pixels in
+the edge colour and 31 of 131 gap pixels clear, and the zoom control with
+59 of 121 and 35 of 117. At zoom 1.2 it passes with 33 of 1,716 band pixels
+differing, by up to 11, and none of 612,684 interior pixels, with all 230
+dash and all 232 gap pixels in their colours; the dash control fails with
+285 interior pixels differing by up to 158, the curve control with 1,033,
+the ratio control with 143 of 230 and 59 of 239, and the zoom control with
+108 of 247 and 102 of 236.
+
 The above-nodes ribbon was compared at zoom 0.5 and 2 on 2026-11-25 UTC, on
 the same Apple M4 in Chrome 158.0.8127.37 (`apple` `metal-3`, not a fallback
 adapter), headless and headed with the same counts. `aboveParity` draws the
@@ -1595,9 +1627,9 @@ GPU and no browser step. It is run by hand like the probe, and its scope is what
 an Apple M4 (the original probe also on AMD RDNA 2 on 2026-10-26, and
 the whole run as it stood on an NVIDIA RTX 4090 on 2026-11-27, before the
 shapes alone at DPR 2 and zoom 0.5 and 2, the solid straight ribbons
-alone at DPR 2 and zoom 0.5 and 1.5 and the three dashed ones alone at
-DPR 2 and zoom 0.5 and 1.2, and the solid smooth one alone at DPR 2 and
-zoom 0.5 and 1.2, joined it), the probe's two shapes with two solid straight ribbons since
+alone at DPR 2 and zoom 0.5 and 1.5 and the three dashed ones, the solid
+smooth one and the smooth dashed one alone at DPR 2 and zoom 0.5 and 1.2,
+joined it), the probe's two shapes with two solid straight ribbons since
 2026-11-17, two dashed straight ones, a dashed one through two joins and a
 smooth one since 2026-11-21, the dashes flowed by 4.5 pixels since
 2026-11-22 (so the dashes at rest are no longer compared), a smooth dashed
@@ -1610,8 +1642,9 @@ one alone and the above-nodes one with the circle since 2026-11-26, and
 the group outline, the rich-node tiers and the whole scene since
 2026-11-27, and the shapes alone at DPR 2 and zoom 0.5 and 2 since that
 day, and the solid straight ribbons alone at DPR 2 and zoom 0.5 and 1.5
-and the three dashed ones and the solid smooth one alone at DPR 2 and zoom
-0.5 and 1.2 since 2026-11-28, on the Apple M4 alone).
+and the three dashed ones, the solid smooth one and the smooth dashed one
+alone at DPR 2 and zoom 0.5 and 1.2 since 2026-11-28, on the Apple M4
+alone).
 The canvas comparison is at zoom
 1, the shapes alone also at zoom 0.5 and 2, the solid straight ribbons
 alone at zoom 0.5 and 1.5 and the three dashed ones and the solid smooth
@@ -1624,8 +1657,8 @@ dashed one alone, the above-nodes one with the circle and, since
 2026-11-27, the group outline, the rich-node tiers and the whole scene, at
 zoom 1, are compared, the shapes alone also at zoom 0.5 and 2 since
 that day, and the solid straight ribbons alone also at zoom 0.5 and 1.5 and
-the three dashed ones and the solid smooth one alone also at zoom 0.5 and
-1.2 since 2026-11-28.
+the three dashed ones, the solid smooth one and the smooth dashed one alone
+also at zoom 0.5 and 1.2 since 2026-11-28.
 
 ## Node picking (M4.8b)
 
