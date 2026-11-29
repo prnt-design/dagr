@@ -531,8 +531,8 @@ function buildIndex(input: RankedState): OrderIndex {
   let low = Infinity;
   let high = -Infinity;
   let integral = true;
-  // Indexed rather than through `ids.entries()`, whose destructured pairs were
-  // more than a quarter of this loop's time on the 10k corpus.
+  // Counted by number: destructuring `ids.entries()` pairs costs more than a
+  // quarter of this loop on the 10k corpus.
   for (let number = 0; number < count; number += 1) {
     const rank = requireRank(input.ranks, idAt(ids, number));
     rankOf[number] = rank;

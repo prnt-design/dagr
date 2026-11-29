@@ -264,10 +264,10 @@ On 2026-11-29 UTC, on the same Ryzen 9 9900X and Node, the index stopped
 reading ranks through `ids.entries()`. Its rank reads walked the roster as
 destructured index and id pairs, and on an added leaf that walk, rather than
 the 184,223 reads through the held map, was more than a quarter of their time.
-It now counts through the roster by number. Instrumented from the first rank read to
-the last layer written, that span of an added leaf's index took 11.7ms,
-11.8ms and 12.1ms before and 9.6ms, 9.1ms and 9.0ms after, alternating in one
-exclusive window at load averages 0.74 to 0.92. In the same runs the segment
+It now counts through the roster by number. Instrumented from the first rank
+read to the last layer written, that span of an added leaf's index took
+11.7ms, 11.8ms and 12.1ms before and 9.6ms, 9.1ms and 9.0ms after,
+alternating in one exclusive window at load averages 0.74 to 0.92. In the same runs the segment
 pass took about 14ms, and building the adjacency and grouping the segments by
 gap about 5ms to 9ms. Two alternating pairs of the same `MEASURE_COST=1`
 command, in that window at load averages 0.87 to 1.00, put the added leaf's
