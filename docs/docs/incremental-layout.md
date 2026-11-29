@@ -260,6 +260,23 @@ within run-to-run variation. A cold run measured 817ms and 799ms before and
 808ms and 811ms after. These timings include run-to-run variation and do not
 replace the Apple M4 table above.
 
+On 2026-11-29 UTC, on the same Ryzen 9 9900X and Node, the index stopped
+reading ranks through `ids.entries()`. Its rank reads walked the roster as
+destructured index and id pairs, and on an added leaf that walk, rather than
+the 184,223 reads through the held map, was more than a quarter of their time.
+It now counts through the roster by number. Instrumented from the first rank
+read to the last layer written, that span of an added leaf's index took
+11.7ms, 11.8ms and 12.1ms before and 9.6ms, 9.1ms and 9.0ms after,
+alternating in one exclusive window at load averages 0.74 to 0.92. In the same runs the segment
+pass took about 14ms, and building the adjacency and grouping the segments by
+gap about 5ms to 9ms. Two alternating pairs of the same `MEASURE_COST=1`
+command, in that window at load averages 0.87 to 1.00, put the added leaf's
+order stage at 81.2ms and 84.2ms before and 80.1ms and 75.9ms after, and its
+whole relayout at 268.3ms and 254.5ms before and 253.8ms and 235.9ms after,
+both within run-to-run variation. A cold run measured 803ms and 790ms before
+and 815ms and 810ms after. These timings include run-to-run variation and do
+not replace the Apple M4 table above.
+
 **A resize runs only position and route.** Neither the rank stage nor the order
 stage reads a size, and run again over an unchanged graph both would land where
 they are, so the engine positions and routes over the ranks and layers it
@@ -297,7 +314,7 @@ than by a comparison sort, then took that step from about 20ms to about 4ms and
 the stage to 86.8ms at a load average of 1.61. Building its index with each
 segment written into a typed array sized up front, rather than pushed onto
 growing arrays, then took the stage to 75.0ms at a load average of 2.95, and
-the index changes of 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27 and 2026-11-28 UTC above followed. The table measured it at 76.6ms on 2026-11-20
+the index changes of 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-11-28 and 2026-11-29 UTC above followed. The table measured it at 76.6ms on 2026-11-20
 UTC and 67.9ms on 2026-11-24 UTC, and loaded runs on the Apple M4 that second
 day put it at 73ms to 97ms, so that gap is the spread between runs rather than
 a change. What is
