@@ -1669,8 +1669,9 @@ tier changes 4,500 pixels spanning its 90 by 50 device pixel box to the half
 pixel and the circle's 3,600 spanning its 60 by 60, and at 2 they change
 72,000 spanning 360 by 200 and 57,600 spanning 240 by 240, with none
 elsewhere and every pixel further inside a box than one pixel in its tier's
-colour. The composed frames differ in the same pixels as the bare ones: 81
-(by up to 77) at 0.5 and 141 (by up to 34) at 2. The bounds control fails
+colour. At 0.5 the composed frames differ in the same 81 pixels as the bare
+ones (by up to 77), and at 2 in 133 of the bare ones' 141 (by up to 34),
+the cards covering the other 8. The bounds control fails
 with the tiers adding 1,032 differing pixels at 0.5 and 4,152 at 2, the
 placement control with each span 1.5 pixels inside the wider box, the zoom
 control with none of the rectangle's 4,224 inside pixels in the card's

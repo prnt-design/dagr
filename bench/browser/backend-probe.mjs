@@ -89,8 +89,8 @@
  * outline, at zoom 1 and at zoom 0.5 and 1.5, where a fourth expects zoom
  * 1's outline. The tiers are checked at that ratio too, with a bounds control, a
  * placement control and a control that expects ratio 1's boxes, at zoom 1,
- * with a tier control, and at zoom 0.5 and 2, with a control that expects
- * zoom 1's tiers. The whole scene is compared at that ratio too, with the six
+ * where a fourth swaps the tiers, and at zoom 0.5 and 2, where a fourth
+ * expects zoom 1's tiers. The whole scene is compared at that ratio too, with the six
  * controls of ratio 1 and one that expects ratio 1's scene.
  * `--pick` adds M4.8b's check of `pickNode` on both backends at device pixel
  * ratios 1 and 2, at zoom 1 and at zoom 0.5 and 1.2 with a panned camera,
