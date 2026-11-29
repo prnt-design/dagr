@@ -30,7 +30,7 @@
  * Chrome instead of launching one. The output
  * records the browser, mode and flags, because a backend result without them
  * cannot be reproduced. `--parity` adds M4.9b's backend comparison and exits
- * non-zero unless it passes and all one hundred and thirty-two of its
+ * non-zero unless it passes and all one hundred and forty of its
  * controls fail on what they change. It also exits non-zero when the adapter reports `isFallbackAdapter`: a software
  * adapter such as
  * SwiftShader still comes up on `webgpu`, so its side of the comparison would
@@ -88,8 +88,9 @@
  * control, a placement control, and a control that expects ratio 1's
  * outline, at zoom 1 and at zoom 0.5 and 1.5, where a fourth expects zoom
  * 1's outline. The tiers are checked at that ratio too, with a bounds control, a
- * placement control, a tier control, and a control that expects ratio 1's
- * boxes. The whole scene is compared at that ratio too, with the six
+ * placement control and a control that expects ratio 1's boxes, at zoom 1,
+ * where a fourth swaps the tiers, and at zoom 0.5 and 2, where a fourth
+ * expects zoom 1's tiers. The whole scene is compared at that ratio too, with the six
  * controls of ratio 1 and one that expects ratio 1's scene.
  * `--pick` adds M4.8b's check of `pickNode` on both backends at device pixel
  * ratios 1 and 2, at zoom 1 and at zoom 0.5 and 1.2 with a panned camera,
@@ -124,8 +125,9 @@ const GROUP_CONTROL_SHIFT_PX = 1.5;
 const RICH_CONTROL_SHIFT_PX = 1.5;
 // Either side of zoom 1, where the tiers both nodes show differ from zoom 1's.
 const RICH_ZOOMS = [0.5, 2];
-// At zoom 1, on a page whose device scale factor matches, where the gates,
-// read in CSS pixels, pick zoom 1's tiers.
+// At zoom 1 and at each of RICH_ZOOMS, on a page whose device scale factor
+// matches, where the gates, read in CSS pixels, pick the tiers of ratio 1 at
+// the same zoom.
 const RICH_DPRS = [2];
 // Either side of zoom 1, with the outline's corners scaled at 0.5; at 2 its
 // left side leaves the frame.
@@ -878,20 +880,29 @@ if (cliArgs.includes('--parity')) {
     });
   }
   for (const dpr of RICH_DPRS) {
-    const dprShots = await composedShots('richFrame', 0, 1, dpr);
-    const boundsShift = RICH_CONTROL_SHIFT_PX / dpr;
-    parity.richZooms.push({
-      zoom: 1,
-      dpr,
-      check: await composedParity('richParity', dprShots, { dpr }),
-      placementControl: await composedParity('richParity', dprShots, { dpr, expectedShift: RICH_CONTROL_SHIFT_PX }),
-      tierControl: await composedParity('richParity', dprShots, { dpr, swapTiers: true }),
-      zoomControl: await composedParity('richParity', dprShots, { dpr, expectedDpr: 1 }),
-      boundsControl: await composedParity('richParity', await composedShots('richFrame', boundsShift, 1, dpr), {
+    for (const zoom of [1, ...RICH_ZOOMS]) {
+      const dprShots = await composedShots('richFrame', 0, zoom, dpr);
+      const boundsShift = RICH_CONTROL_SHIFT_PX / (zoom * dpr);
+      parity.richZooms.push({
+        zoom,
         dpr,
-        boundsShift,
-      }),
-    });
+        check: await composedParity('richParity', dprShots, { zoom, dpr }),
+        placementControl: await composedParity('richParity', dprShots, {
+          zoom,
+          dpr,
+          expectedShift: RICH_CONTROL_SHIFT_PX,
+        }),
+        ...(zoom === 1
+          ? { tierControl: await composedParity('richParity', dprShots, { zoom, dpr, swapTiers: true }) }
+          : { zoomControl: await composedParity('richParity', dprShots, { zoom, dpr, expectedZoom: 1 }) }),
+        ratioControl: await composedParity('richParity', dprShots, { zoom, dpr, expectedDpr: 1 }),
+        boundsControl: await composedParity('richParity', await composedShots('richFrame', boundsShift, zoom, dpr), {
+          zoom,
+          dpr,
+          boundsShift,
+        }),
+      });
+    }
   }
   if (!parity.check.pass) {
     console.error(`the parity check failed: ${parityFailure(parity.check)}`);
@@ -1126,12 +1137,10 @@ if (cliArgs.includes('--parity')) {
     for (const [key, aimedAt, what] of [
       ['boundsControl', 'added', `one side's tier boxes moved ${RICH_CONTROL_SHIFT_PX} device px`],
       ['placementControl', 'placed', `the expected tier boxes ${RICH_CONTROL_SHIFT_PX} device px wider on both sides`],
-      ...(dpr === undefined
-        ? [['zoomControl', 'tiered', "zoom 1's tiers expected"]]
-        : [
-            ['tierControl', 'tiered', "each node expecting the other node's tier"],
-            ['zoomControl', 'placed', "device pixel ratio 1's boxes expected"],
-          ]),
+      ...(zoom === 1
+        ? [['tierControl', 'tiered', "each node expecting the other node's tier"]]
+        : [['zoomControl', 'tiered', "zoom 1's tiers expected"]]),
+      ...(dpr === undefined ? [] : [['ratioControl', 'placed', "device pixel ratio 1's boxes expected"]]),
     ]) {
       const failure = richControlFailure(controls[key], aimedAt);
       if (failure !== undefined) {
