@@ -2166,7 +2166,7 @@ complete, and `<DagrCanvas animate>` drives them from a graph a user is editing
   M4 throughout, AMD RDNA 2 for the original probe, and an NVIDIA RTX 4090
   for the whole run as it stood on 2026-11-27): other GPUs, other device
   pixel ratios, and DPR 2 at zooms other than 1, apart from the shapes alone
-  at 0.5 and 2, the solid straight ribbons alone at 0.5 and 1.5 and the
+  at 0.5 and 2, the solid straight ribbons alone at 0.5 and 1.5, the
   three dashed ones, the solid smooth one and the smooth dashed one alone at
   0.5 and 1.2 and the above-nodes one with the circle at 0.5 and 2 on the
   Apple M4. Beyond zoom 1, the shapes alone and the above-nodes ribbon with

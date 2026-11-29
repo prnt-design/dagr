@@ -145,7 +145,7 @@ one, and every check before the shapes alone at DPR 2 and zoom 0.5 and 2
 passed on an NVIDIA RTX 4090 in Chrome 158 on 2026-11-27 with no interior
 pixel differing. Other GPUs, other device pixel ratios, and DPR 2 at zooms
 other than 1, apart from the shapes alone at 0.5 and 2, the solid
-straight ribbons alone at 0.5 and 1.5 and the three dashed ones, the
+straight ribbons alone at 0.5 and 1.5, the three dashed ones, the
 solid smooth one and the smooth dashed one alone at 0.5 and 1.2 and the
 above-nodes one with the circle at 0.5 and 2 on the Apple M4, remain
 uncovered. A performance profile is published, and GPU node picking ships

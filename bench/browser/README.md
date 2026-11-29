@@ -1593,7 +1593,8 @@ headed with the same counts. The drawing buffer is 960 by 640 as at zoom 1,
 and the frame covers the same world as at ratio 1 and the same zoom, so
 zoom 2 still keeps the circle, its glow and the whole ribbon inside it.
 Each zoom runs the check and four controls: the edge control moves the
-WebGL2 side's ribbon by 2 device pixels and the layer control declares it
+WebGL2 side's ribbon by 2 device pixels along each axis and the layer
+control declares it
 on `below-nodes`, which must both fail on the interior; the ratio control
 expects ratio 1's circle and ribbon and the zoom control zoom 1's, and both
 must fail on the ribbon's colour alone. At zoom 2 both of those expect the
