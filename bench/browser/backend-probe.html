@@ -1702,12 +1702,14 @@
        * At device pixel ratio 2 the runner screenshots a page whose device
        * scale factor is 2, as for the outline. The overlay is laid out in CSS
        * pixels, so the expected boxes scale by the zoom times the ratio while
-       * the gates, read in CSS pixels, pick zoom 1's tiers. The bounds and
-       * placement controls run there too, still moving an edge 1.5 device
-       * pixels, with `boundsShift` passed as 1.5 / ratio world units, and
-       * `swapTiers` keeps its meaning. `expectedDpr` expects ratio 1's boxes,
-       * so it fails only if the placement check can see that the tiers follow
-       * the ratio.
+       * the gates, read in CSS pixels, pick ratio 1's tiers at the same
+       * zoom: at zoom 1 the card and the label, at 0.5 the label on both and
+       * at 2 the card on both. The bounds and placement controls run there
+       * too, still moving an edge 1.5 device pixels, with `boundsShift`
+       * passed as 1.5 / (zoom * ratio) world units. At zoom 1 `swapTiers`
+       * keeps its meaning, and at 0.5 and 2 `expectedZoom` stands in for it
+       * as at ratio 1. `expectedDpr` expects ratio 1's boxes, so it fails
+       * only if the placement check can see that the tiers follow the ratio.
        */
       const RICH_TIERS = [
         { name: 'label', color: 0xe63946, minScreenWidth: 24, maxScreenWidth: 75 },
