@@ -633,7 +633,8 @@ checks:
   alone at 2 and zoom 0.5 and 2 since that day and the solid straight
   ribbons alone at 2 and zoom 0.5 and 1.5 and the three dashed ones, the
   solid smooth one and the smooth dashed one alone at 2 and zoom 0.5 and
-  1.2 since 2026-11-28, on the Apple M4 alone), with two solid straight edge ribbons added to that scene on
+  1.2 since 2026-11-28, and the above-nodes one with the circle at 2 and
+  zoom 0.5 and 2 since 2026-11-29, on the Apple M4 alone), with two solid straight edge ribbons added to that scene on
   2026-11-17, and two dashed straight ones, a dashed one through two
   joins and a smooth one on 2026-11-21 (Chrome 157), the dashes flowed by
   4.5 pixels since 2026-11-22, and a smooth dashed one, the flow advancing
@@ -645,9 +646,9 @@ checks:
   have 120 interior pixels differing by 1, within the rounding tolerance.
   Other GPUs, other device pixel ratios, and DPR 2 at zooms other than 1,
   apart from the shapes alone at 0.5 and 2, the solid straight ribbons
-  alone at 0.5 and 1.5 and the three dashed ones, the solid smooth one and
-  the smooth dashed one alone at 0.5 and 1.2 on the Apple M4, are
-  unchecked.
+  alone at 0.5 and 1.5, the three dashed ones, the solid smooth one and
+  the smooth dashed one alone at 0.5 and 1.2 and the above-nodes one with
+  the circle at 0.5 and 2 on the Apple M4, are unchecked.
   See
   [What is verified, and on which backend](#what-is-verified-and-on-which-backend).
 - That a browser composes the overlay's two transforms the way the algebra says,
@@ -2167,9 +2168,9 @@ complete, and `<DagrCanvas animate>` drives them from a graph a user is editing
   pixel ratios, and DPR 2 at zooms other than 1, apart from the shapes alone
   at 0.5 and 2, the solid straight ribbons alone at 0.5 and 1.5 and the
   three dashed ones, the solid smooth one and the smooth dashed one alone at
-  0.5 and 1.2 on the Apple M4. Beyond zoom 1, the
-  shapes alone (at DPR 2 too), the above-nodes ribbon with the circle and the
-  rich-node tiers are compared at 0.5 and 2, the solid straight ribbons (at
+  0.5 and 1.2 and the above-nodes one with the circle at 0.5 and 2 on the
+  Apple M4. Beyond zoom 1, the shapes alone and the above-nodes ribbon with
+  the circle (both at DPR 2 too) and the rich-node tiers are compared at 0.5 and 2, the solid straight ribbons (at
   DPR 2 too) and the group outline at 0.5 and 1.5, and the three dashed
   ribbons, the solid smooth one and the smooth dashed one (at DPR 2 too) at
   0.5 and 1.2.
