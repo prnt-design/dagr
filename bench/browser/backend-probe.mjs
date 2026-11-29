@@ -303,9 +303,9 @@ function aboveFailure(check) {
 }
 
 /**
- * Why an above-nodes control at another zoom did not fail on the check it is
- * aimed at: the shift and the layer only on the interior, the expected zoom
- * only on the ribbon's colour.
+ * Why an above-nodes control did not fail on the check it is aimed at: the
+ * shift and the layer only on the interior, the expected zoom or ratio only
+ * on the ribbon's colour.
  */
 function aboveControlFailure(control, aimedAt) {
   if (control.pass) return 'passed, so the check cannot see what it changes';
