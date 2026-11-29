@@ -572,12 +572,12 @@ ratio 2, at zoom 1 and at zoom 0.5 and 1.2, compares within tolerance with the e
 the clear colour inside its gaps, the above-nodes ribbon with the circle
 alone at device pixel ratio 2, at zoom 1 and at zoom 0.5 and 2, compares within tolerance with the edge colour
 inside the ribbon and the fill colour inside the circle's fill clear of it,
-the group outline at device pixel ratio 2 lands where the page expects it
-and adds no difference between the backends, the rich-node tiers at device
+the group outline at device pixel ratio 2, at zoom 1 and at zoom 0.5 and
+1.5, lands where the page expects it and adds no difference between the backends, the rich-node tiers at device
 pixel ratio 2 land where the page expects them, show zoom 1's tiers and add
 no difference between the backends, the whole scene at device pixel ratio 2
 compares within tolerance on every frame with the same colour checks as at
-ratio 1, and all one hundred and twenty-four controls (one moves a shape, one every ribbon, the curves included,
+ratio 1, and all one hundred and thirty-two controls (one moves a shape, one every ribbon, the curves included,
 one the dash pattern, one draws the curves as polylines, one holds the flow,
 one draws the above-nodes ribbon below the nodes, one widens one side's
 outline, one the outline the page expects, one moves one side's tier boxes,
@@ -619,9 +619,12 @@ moves the above-nodes ribbon, one expects ratio 1's circle and ribbon and
 one draws one side's below the nodes, at that ratio and at zoom 0.5 and at
 zoom 2 one moves the above-nodes ribbon, one expects ratio 1's circle and
 ribbon, one expects zoom 1's circle and ribbon and one draws one side's
-below the nodes, and at that ratio and zoom 1 alone one
-widens one side's outline, one widens the outline the page expects, one
-expects ratio 1's outline, one moves one side's tier boxes, one widens the
+below the nodes, at that ratio and zoom 1 one widens one side's outline,
+one widens the outline the page expects and one expects ratio 1's outline,
+at that ratio and at zoom 0.5 and at zoom 1.5 one widens one side's
+outline, one widens the outline the page expects, one expects ratio 1's
+outline and one expects zoom 1's outline, and at that ratio and zoom 1
+alone one moves one side's tier boxes, one widens the
 boxes the page expects, one swaps the tiers the page expects, one expects
 ratio 1's boxes, and over the whole scene one moves a shape, one every
 ribbon, one the dash pattern, one draws the curves as polylines, one holds
@@ -1616,6 +1619,34 @@ the edge control fails with 690 interior pixels differing by up to 158, the
 layer control with 566 by up to 56, and the ratio and zoom controls each
 with none of 344 and 3,843 of 9,560.
 
+The group outline was checked at device pixel ratio 2 and zoom 0.5 and 1.5
+on 2026-11-29 UTC, on the same Apple M4 in Chrome 158.0.8127.37 (`apple`
+`metal-3`, not a fallback adapter), headless and headed, composed on the
+page whose device scale factor is 2 as at zoom 1. The expected rectangle,
+its corners and the title's box scale by the zoom times the ratio, the
+corners still scaled down below zoom 1 and the title still at its own CSS
+pixel size, and the ring stays 3 device pixels. The outline and placement
+controls move by 1.5 / zoom world units, 3 device pixels at either zoom, as
+at zoom 1. Each zoom also runs a ratio control, which expects ratio 1's
+outline at that zoom, and a zoom control, which expects zoom 1's at ratio 2,
+and both must fail on placement alone. Unlike the above-nodes ribbon at
+zoom 2, neither zoom here makes the two the same run.
+
+Both checks pass. At zoom 0.5 the layer changes 1,145 pixels on the outline,
+spanning its 138 by 122 device pixel rectangle to within 1.5 pixels, and at
+1.5 it changes 3,488, spanning 414 by 366, with 582 in the title at both
+headless (623 headed), as at zoom 1, and none elsewhere. The composed frames
+differ in the same pixels as the bare ones: 81 (by up to 77) at 0.5 and 57
+(by up to 34) at 1.5. At 0.5 the outline control fails with the layer
+adding 2,991 differing pixels by up to 204 (3,085 headed), the placement
+control with 595 changed pixels off the expected outline (598 headed), the
+ratio control with 1,599 off it (1,649 headed) and the zoom control with
+every changed pixel off it. At 1.5 the outline control fails with 7,085 (7,177
+headed), the placement control with 1,798 (1,801 headed), and the ratio and
+zoom controls each with every changed pixel off the expected outline. The
+zoom 1 entry at this ratio gave the same counts as on 2026-11-27, and every
+earlier check and control in the run still passes or fails as before.
+
 **The whole run on the NVIDIA RTX 4090, 2026-11-27 UTC**, on main
 `9949b1c`: the WSL2 machine's RTX 4090 (`nvidia` `lovelace`, not a fallback
 adapter) in Google Chrome 158.0.8127.38 on the Windows side, attached through
@@ -1662,8 +1693,8 @@ the whole run as it stood on an NVIDIA RTX 4090 on 2026-11-27, before the
 shapes alone at DPR 2 and zoom 0.5 and 2, the solid straight ribbons
 alone at DPR 2 and zoom 0.5 and 1.5 and the three dashed ones, the solid
 smooth one and the smooth dashed one alone at DPR 2 and zoom 0.5 and 1.2,
-and the above-nodes one with the circle at DPR 2 and zoom 0.5 and 2,
-joined it), the probe's two shapes with two solid straight ribbons since
+the above-nodes one with the circle at DPR 2 and zoom 0.5 and 2 and the
+group outline at DPR 2 and zoom 0.5 and 1.5 joined it), the probe's two shapes with two solid straight ribbons since
 2026-11-17, two dashed straight ones, a dashed one through two joins and a
 smooth one since 2026-11-21, the dashes flowed by 4.5 pixels since
 2026-11-22 (so the dashes at rest are no longer compared), a smooth dashed
@@ -1678,8 +1709,8 @@ the group outline, the rich-node tiers and the whole scene since
 day, and the solid straight ribbons alone at DPR 2 and zoom 0.5 and 1.5
 and the three dashed ones, the solid smooth one and the smooth dashed one
 alone at DPR 2 and zoom 0.5 and 1.2 since 2026-11-28, and the above-nodes
-one with the circle at DPR 2 and zoom 0.5 and 2 since 2026-11-29, on the
-Apple M4 alone).
+one with the circle at DPR 2 and zoom 0.5 and 2 and the group outline at
+DPR 2 and zoom 0.5 and 1.5 since 2026-11-29, on the Apple M4 alone).
 The canvas comparison is at zoom
 1, the shapes alone also at zoom 0.5 and 2, the solid straight ribbons
 alone at zoom 0.5 and 1.5 and the three dashed ones and the solid smooth
@@ -1694,7 +1725,8 @@ zoom 1, are compared, the shapes alone also at zoom 0.5 and 2 since
 that day, and the solid straight ribbons alone also at zoom 0.5 and 1.5 and
 the three dashed ones, the solid smooth one and the smooth dashed one alone
 also at zoom 0.5 and 1.2 since 2026-11-28, and the above-nodes one with the
-circle also at zoom 0.5 and 2 since 2026-11-29.
+circle also at zoom 0.5 and 2 and the group outline also at zoom 0.5 and
+1.5 since 2026-11-29.
 
 ## Node picking (M4.8b)
 
