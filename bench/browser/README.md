@@ -1622,10 +1622,10 @@ with none of 344 and 3,843 of 9,560.
 The group outline was checked at device pixel ratio 2 and zoom 0.5 and 1.5
 on 2026-11-29 UTC, on the same Apple M4 in Chrome 158.0.8127.37 (`apple`
 `metal-3`, not a fallback adapter), headless and headed, composed on the
-page whose device scale factor is 2 as at zoom 1. The expected rectangle,
-its corners and the title's box scale by the zoom times the ratio, the
-corners still scaled down below zoom 1 and the title still at its own CSS
-pixel size, and the ring stays 3 device pixels. The outline and placement
+page whose device scale factor is 2 as at zoom 1. The expected rectangle
+and its corners scale by the zoom times the ratio, the corners still scaled
+down below zoom 1, the title's box sits at the rectangle's corner at its
+own CSS pixel size times the ratio, and the ring stays 3 device pixels. The outline and placement
 controls move by 1.5 / zoom world units, 3 device pixels at either zoom, as
 at zoom 1. Each zoom also runs a ratio control, which expects ratio 1's
 outline at that zoom, and a zoom control, which expects zoom 1's at ratio 2,
@@ -1676,8 +1676,8 @@ before this; the band counts here are against the Apple M4 runs above
 | Smooth dashed ribbon alone | 1, 2 | 50 (77) | 34 (77) |
 | Above-nodes ribbon with the circle | 0.5 and 2 at DPR 1, 1 at DPR 2 | none | none |
 
-The group outline at zoom 0.5, 1 and 1.5 and at DPR 2, and the rich-node
-tiers at zoom 0.5, 1 and 2 and at DPR 2, land where the page expects them on
+The group outline at zoom 0.5, 1 and 1.5 and at DPR 2 and zoom 1, and the
+rich-node tiers at zoom 0.5, 1 and 2 and at DPR 2 and zoom 1, land where the page expects them on
 both backends and add no differing pixel, as on the Apple M4. The one place
 this GPU differs where the Apple M4 did not is the solid straight ribbons at
 DPR 2: 12 band pixels, each by 1, with every pixel inside the ribbons in the
