@@ -455,7 +455,8 @@ class RosterNumbering implements Numbering {
  * Graph nodes in graph order, then virtual ids in declared order, an id the
  * graph already holds keeping its graph number. The pipeline refuses such an
  * id, but a caller running the stage directly may pass one, and an order stage
- * may add one to the graph before the order check. It then gets one map built from scratch. `graphNumberOf` gives every graph node the
+ * may add one to the graph before the order check. Either way the numbering is
+ * one map built from scratch. `graphNumberOf` gives every graph node the
  * number `numberOf` does, without first missing in the virtual roster.
  */
 export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>): {

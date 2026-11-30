@@ -27,7 +27,8 @@ import type {
  * anything a stage declared in `virtualNodes`.
  *
  * The rank and position checks run over this, and the order check over the same
- * roster through {@link numberRoster}, rather than over the graph, which is what let M2.4b add dummy-node chains without weakening a
+ * roster through {@link numberRoster}, rather than over the graph, which is what
+ * let M2.4b add dummy-node chains without weakening a
  * single check: a dummy is an id the source graph does not hold, so a check
  * phrased as "the graph holds it" would have had to be deleted for M2.4b to
  * land, and a check phrased as "the roster holds it" did not. What it still catches

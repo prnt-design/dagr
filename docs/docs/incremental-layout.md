@@ -397,10 +397,10 @@ alternating pairs of the `MEASURE_COST=1` command at load averages 1.37 to 1.76,
 medians over eleven cycles, put the work outside the stages for an added leaf at
 84.0ms to 89.2ms before and 77.6ms to 81.8ms after, and did not separate its
 whole relayout (235ms to 249ms before, 226ms to 245ms after) or the cold run
-(796ms to 817ms before, 793ms to 802ms after). There the removed leaf went from
-122ms to 128ms up to 126ms to 131ms and the resize from 132ms to 140ms up to
-137ms to 144ms. Why either would rise is not established. These timings do not
-replace the Apple M4 table above.
+(796ms to 817ms before, 793ms to 802ms after). The removed leaf (122ms to 128ms
+before, 126ms to 131ms after) and the resize (132ms to 140ms before, 137ms to
+144ms after) overlap too but lean higher, and why is not established. These
+timings do not replace the Apple M4 table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
