@@ -382,19 +382,25 @@ second run beside it agreed within 4.5ms on every whole relayout.
 After that, on 2026-11-30 UTC, the order check stopped filling a set with the
 roster and emptying it again. It looks each id up in the numbering the order
 stage builds, whose dummies are held per declared set, and throws the same
-errors. On a Ryzen 9 9900X under Node 22.22.1, four alternating pairs of a
-scratch probe that timed the check, 50 added leaves a run at load averages 1.27
-to 2.09, put the check at a mean of 29.6ms to 30.1ms before and 16.9ms to
-18.3ms after, and the added leaf at 253ms to 263ms before and 228ms to 236ms
-after. Adding the leaf and removing it again took 387ms to 396ms before and
-370ms to 377ms after. The removed leaf alone, which runs no order check, took
-131ms to 137ms before and 134ms to 145ms after, so some of the saving may come
-back there. The same probe put a cold run at a median of 907ms to 924ms before
-and 826ms to 891ms after. Three alternating pairs of the `MEASURE_COST=1`
-command at load averages 1.37 to 1.76 put the work outside the stages for an
-added leaf at 84.0ms to 89.2ms before and 77.6ms to 81.8ms after, with its
-whole relayout, the removed leaf, the resize and the cold run within or near
-run-to-run variation. These timings do not replace the Apple M4 table above.
+errors. On a Ryzen 9 9900X under Node 22.22.1, six pairs of a scratch probe that
+timed the check, alternating in one exclusive window, 40 cycles a run at load
+averages 1.06 to 1.43, put the check at a mean of 27.9ms to 30.5ms before and
+16.8ms to 18.8ms after, and the added leaf at 248ms to 267ms before and 228ms
+to 250ms after. The added leaf moved by more than the check did, and the
+removed leaf, which runs no order check, went from 125ms to 132ms up to 130ms
+to 138ms, so the whole cycle is the safer figure: one added leaf, two resizes
+and the removal took 668ms to 694ms before and 644ms to 686ms after, less in
+five of the six pairs. Garbage collection in a cycle took 71ms to 88ms before
+and 66ms to 70ms after, and the resizes did not separate. The probe put a cold
+run at a median of 889ms to 928ms before and 851ms to 901ms after. Three
+alternating pairs of the `MEASURE_COST=1` command at load averages 1.37 to 1.76,
+medians over eleven cycles, put the work outside the stages for an added leaf at
+84.0ms to 89.2ms before and 77.6ms to 81.8ms after, and did not separate its
+whole relayout (235ms to 249ms before, 226ms to 245ms after) or the cold run
+(796ms to 817ms before, 793ms to 802ms after). There the removed leaf went from
+122ms to 128ms up to 126ms to 131ms and the resize from 132ms to 140ms up to
+137ms to 144ms. Why either would rise is not established. These timings do not
+replace the Apple M4 table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
