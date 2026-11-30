@@ -2719,8 +2719,9 @@ dividing every elapsed time.
 
 Chrome 157 on the Apple M4 exposed the extension with no flags, headed and
 headless, through ANGLE's Metal backend, with 64 counter bits. Chrome 158 on
-an NVIDIA RTX 4090 exposes it through ANGLE's D3D11 backend too, but the
-readings there are rounded to 1,024 ns and cannot be read as GPU work time
+an NVIDIA RTX 4090 exposes it through ANGLE's D3D11 backend (measured only
+with `--enable-webgpu-developer-features`), but the readings there are mostly
+rounded to 1,024 ns and cannot be read as GPU work time
 ([the fallback on that
 adapter](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30)).
 
@@ -6781,9 +6782,9 @@ runs one for one. Two of its WebGL2 runs missed 30.0% (DPR 1) and 40.7% (DPR
 and 2.9% and 3.3% on smooth with a tenth moving. Its other runs missed 2.3% to
 7.2% on the smooth all-moving row on WebGL2 and 2.9% to 6.9% on WebGPU, apart
 from one WebGPU run's 20.2%, and at most 0.3% on any other row. WebGL2 missed
-more in two of its three pairs at each DPR.
-The whole set was repeated rather than picked from, and the bullets below are
-about the repeat.
+more in two of its three pairs at each DPR. The whole set was repeated rather
+than picked from, and the bullets on missed ticks and steps below are about
+the repeat.
 
 **GPU time per frame**, from `--gpu` in a separate launch that day, 09:59
 to 10:20 UTC, before the runs above, with the helper started with
@@ -6829,9 +6830,9 @@ against 4.2% and 5.5% on WebGPU; every other row missed none.
   1.6 and 2.3 to 2.9 on WebGPU; at DPR 2 its p99 is 12.9, 7.8 and 1.5 over the
   three runs, falling as the misses fall, against 1.5. On every other WebGL2
   row `render` stays at or below 1.7 ms. So at least 1% of WebGL2 frames at
-  DPR 1 spend about a tick inside the call that issues the frame, about the
-  size of the DPR 1 gap. What blocks there, and on which frames, was not
-  traced.
+  DPR 1 spend about a tick inside the call that issues the frame, against a
+  gap of 1.5 to 2.5 points, so it could account for part or all of it. What
+  blocks there, and on which frames, was not traced.
 - **The medians alone favour WebGL2.** Between retargets that row's step
   medians sum to 14.2 to 15.2 ms on WebGL2 against 15.7 to 15.9 on WebGPU
   (13.6 to 13.9 against 14.3 to 14.6 at DPR 2), with `setEdges` 0.6 to 0.9 ms
