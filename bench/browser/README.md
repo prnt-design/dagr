@@ -6850,6 +6850,114 @@ Hit testing is not in these rows. Still not covered, all on the NVIDIA
 adapter: unrounded GPU timestamps, a usable GPU time on the WebGL2 fallback,
 and the fallback at zoom 1, below 10,000 and with rich nodes.
 
+### The WebGL2 fallback at zoom 1 on the NVIDIA RTX 4090 (2026-11-30)
+
+`tsk_f57f88aafd7f`, the next fallback rows of the matrix (`tsk_ad4b7ce0d93b`)
+on its first machine.
+The rows of [the fallback at
+10,000](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30) above
+at zoom 1, the zoom of the [WebGPU zoom 1
+rows](#zoom-1-at-10000-nodes-on-the-nvidia-rtx-4090-2026-11-18), each WebGL2
+run paired with a WebGPU run in the same launch, on main `ac3f7f7`, nothing
+changed.
+
+```
+export WSL_INTEROP=/run/WSL/1_interop          # only from an SSH session
+python3 -m http.server 8733 --bind 127.0.0.1   # from the repo root
+node bench/browser/windows-chrome.mjs          # headed, left running
+DAGR_CDP=http://127.0.0.1:9445 node bench/browser/backend-probe.mjs --parity
+DAGR_CDP=http://127.0.0.1:9445 node bench/browser/frame-profile.mjs --backend=webgl2 \
+  --motion=springs --sizes=10000 --edges=straight,smooth --moving=1,0.1 --frames=1200 --zoom=1 --dpr=1
+  # then --backend=webgpu, and both again with --dpr=2
+```
+
+The WSL2 machine (AMD Ryzen 9 9900X), driven over SSH from the Mac mini and
+started in the signed-in session as [the smaller
+sizes](#sizes-below-10000-on-the-nvidia-rtx-4090-2026-11-17) describe, driving
+Google Chrome 158.0.8127.38 on the Windows side, headed, no flags beyond the
+helper's. The parity check passed before the runs. `renderer.backend` was the
+backend asked for on every row of every run. Every WebGL2 context named
+`ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0,
+D3D11)`, not SwiftShader, and on the WebGPU runs the adapter was `nvidia`
+`lovelace`, not a fallback. Every row's first frame lit the same number of
+pixels on both backends: 348,688 with straight edges and 353,428 with smooth
+at DPR 1, 1,395,816 and 1,405,048 at DPR 2. Viewport 1280 by 720, zoom 1 about
+the fitted view's centre, 13,169 edges, 60 warm-up and 1,200 measured frames
+per mode.
+
+Three pairs at each DPR, DPR 1 and 2 alternating, WebGPU first in the first
+and third pairs and WebGL2 first in the second, one run at a time. The twelve
+runs took from 21:02 to 21:44 UTC, the whole set, with none repeated or set
+aside. Each waited for a one-minute load average under 0.5 in WSL2, and that
+load, sampled every 10 seconds during the runs, never passed 0.63; it does not
+see work on the Windows side. The control tick read 17.6 to 17.9 ms in every
+run, as at `fit`, still not traced. Columns as at 10,000, the still rows
+folding both still passes of each run.
+
+| Backend | DPR | Edges | Motion | Interval p95 | Past one tick | `apply` | `advance` | `setNodes` | `setEdges` | `render` | Holds the tick |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `webgl2` | 1 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | straight | all moving | 18.1 | 0%, 0%, 0% | 11.4 to 12.4 | 2.3 to 2.8 | 1.2 | 1.1 | 0.4 | yes |
+| `webgl2` | 1 | straight | a tenth | 18.1 | 0%, 0%, 0% | 1.3 | 0.5 | 1.2 | 0.7 | 0.3 | yes |
+| `webgl2` | 1 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | smooth | all moving | 35.3 to 36.0 | 6.6%, 5.7%, 6.3% | 17.0 to 17.3 | 3.7 to 3.9 | 1.3 | 8.1 to 8.3 | 0.8 | **no** |
+| `webgl2` | 1 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 2.1 | 0.5 to 0.7 | 1.1 | 2.1 to 2.3 | 0.8 | yes |
+| `webgl2` | 2 | straight | still | 18.1 | 0% | | | | | 0.1 to 0.2 | yes |
+| `webgl2` | 2 | straight | all moving | 18.1 | 0%, 0%, 0% | 12.9 to 13.7 | 1.6 to 2.0 | 1.2 | 1.2 | 0.3 to 0.4 | yes |
+| `webgl2` | 2 | straight | a tenth | 18.1 | 0%, 0%, 0% | 1.3 to 1.4 | 0.4 to 0.5 | 1.1 to 1.2 | 0.7 to 0.8 | 0.3 | yes |
+| `webgl2` | 2 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | smooth | all moving | 18.1 to 18.4 | 2.5%, 3.8%, 4.3% | 16.5 to 17.8 | 2.5 to 2.7 | 1.3 | 8.4 to 8.9 | 0.8 | **no** |
+| `webgl2` | 2 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 1.9 to 2.2 | 0.5 to 0.6 | 1.1 to 1.2 | 2.0 to 2.3 | 0.8 | yes |
+| `webgpu` | 1 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | straight | all moving | 18.1 | 0%, 0%, 0% | 10.9 to 13.1 | 2.0 to 2.5 | 1.2 | 1.2 | 0.5 | yes |
+| `webgpu` | 1 | straight | a tenth | 18.1 | 0%, 0%, 0% | 1.3 | 0.4 to 0.5 | 1.1 | 0.7 | 0.4 | yes |
+| `webgpu` | 1 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | smooth | all moving | 18.2 to 35.6 | 5.8%, 4.5%, 5.8% | 17.1 to 18.5 | 3.8 to 4.1 | 1.3 | 9.1 to 9.4 | 1.1 | **no** |
+| `webgpu` | 1 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 2.0 to 2.1 | 0.6 | 1.1 to 1.2 | 2.2 | 1.1 | yes |
+| `webgpu` | 2 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | straight | all moving | 18.1 | 0%, 0%, 0% | 13.1 to 13.3 | 1.7 to 1.8 | 1.2 | 1.2 | 0.5 | yes |
+| `webgpu` | 2 | straight | a tenth | 18.1 | 0%, 0%, 0% | 1.3 | 0.4 | 1.0 to 1.1 | 0.7 to 0.8 | 0.4 | yes |
+| `webgpu` | 2 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | smooth | all moving | 18.1 | 3.0%, 2.5%, 3.7% | 16.8 to 18.0 | 2.3 to 2.4 | 1.3 to 1.4 | 8.9 to 9.1 | 1.1 | **no** |
+| `webgpu` | 2 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 1.6 to 1.7 | 0.4 to 0.5 | 1.2 | 2.2 to 2.5 | 1.1 | yes |
+
+On the animated rows `input` was 0.5 to 0.7 ms and the interval median 17.7 to
+18.0, with 47 to 49 retargets per mode with smooth edges all moving and 44 on
+the others. The longest interval in each run of the smooth all-moving rows was
+54.0 to 72.1 ms on WebGL2 and 36.6 to 72.0 on WebGPU, and at most 18.8 ms on
+every other row.
+
+No GPU time, since `--gpu` was not run on either backend: the fallback's timer
+query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30).
+
+- **Zoom 1 holds the same rows as `fit`, on both backends.** Every row but
+  smooth edges with every node moving missed no tick in any of the twelve
+  runs.
+- **On that row the fallback misses slightly more at DPR 1, and does not
+  separate at DPR 2.** At DPR 1 it missed 6.6%, 5.7% and 6.3% of ticks against
+  its pair's 5.8%, 4.5% and 5.8%, more in all three pairs but by 0.5 to 1.2
+  points, and the ranges overlap. At DPR 2 it missed 2.5%, 3.8% and 4.3%
+  against 3.0%, 2.5% and 3.7%, more in two pairs and less in one. `fit` that
+  day read 5.3% to 7.2% against 3.8% to 5.1%, and 1.6% to 4.6% against 3.2% to
+  3.9%, in another launch and on main `6bd21ee`, so the zooms are not paired
+  and no difference between them is established.
+- **The `render` tail is there at zoom 1 too.** On that row its p99 on WebGL2
+  is 15.4 to 16.6 ms at DPR 1 and 9.1 to 9.9 at DPR 2, and its longest 17.9 to
+  21.0 and 14.2 to 22.2. On WebGPU, over both ratios, the p99 is 1.4 to 1.7
+  and the longest 2.1 to 3.3. WebGL2's p95 stays at 1.0 ms (1.3 on WebGPU), so
+  the tail is at most 5% of frames. On every other WebGL2 row `render` stays at
+  or below 2.2 ms. Since most of the graph is off screen at zoom 1, the tail
+  does not need the whole graph in view. What blocks there was not traced.
+- **The medians alone favour WebGL2, as at `fit`.** Between retargets that
+  row's step medians sum to 14.5 to 14.9 ms on WebGL2 against 16.0 to 16.5 at
+  DPR 1, and 13.6 to 14.2 against 14.3 to 14.5 at DPR 2. A retarget's `apply`
+  overlaps at both ratios (17.0 to 17.3 ms against 17.1 to 18.5, and 16.5 to
+  17.8 against 16.8 to 18.0).
+
+Hit testing is not in these rows. Still not covered, all on the NVIDIA
+adapter: unrounded GPU timestamps, a usable GPU time on the WebGL2 fallback,
+and the fallback below 10,000 and with rich nodes.
+
 ### PR #159 refreshed with reclaimable, partial-motion spares (2026-11-18)
 
 At measurement time PR #159 was unmerged. This is not acceptance of the
