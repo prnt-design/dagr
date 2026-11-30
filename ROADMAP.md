@@ -734,17 +734,16 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     `lovelace`, not a fallback adapter), paced at a 17.6 to 17.9 ms tick.
     Every row holds the tick on both backends except smooth edges with every
     node moving: at DPR 1 it misses 5.3% to 7.2% of ticks against WebGPU's
-    3.8% to 5.1%, more in every pair, though its timed steps sum to less, and
-    at DPR 2 1.6% to 4.6% against 3.2% to 3.9%, which do not separate. The
-    WebGL2 timer query reads about a tick at p95 on still frames there, so it
-    does not measure the GPU's work. See
+    3.8% to 5.1%, more in every pair, with `render`'s p99 at 16.4 to 17.0 ms
+    against 1.4 to 1.6 (not traced), and at DPR 2 1.6% to 4.6% against 3.2%
+    to 3.9%, which do not separate. The WebGL2 timer query reads about a tick
+    at p95 on still frames there, so it is not read as GPU work. See
     [the fallback on the NVIDIA adapter](bench/browser/README.md#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30).
 
   Remaining task: `tsk_ad4b7ce0d93b` (Backlog, behind the 2026-10-29 priority
   refresh), complete the matrix with, on the NVIDIA adapter, unrounded GPU
-  timestamps, and the WebGL2 fallback at zoom 1, below 10,000 and with rich
-  nodes. The Apple M4
-  cells are done. The 10k slice is merged; the whole matrix is not done.
+  timestamps, a usable GPU time on the WebGL2 fallback, and the fallback at
+  zoom 1, below 10,000 and with rich nodes. The Apple M4 cells are done. The 10k slice is merged; the whole matrix is not done.
   The [browser measurement record](bench/browser/README.md#springs-in-flight-on-webgpu-m410)
   preserves the optimization sequence, rejected experiments and reproduction
   details; [working notes](specs/roadmap-notes.md#m4-renderer-dagrrender)

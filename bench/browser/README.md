@@ -2718,7 +2718,11 @@ extension is reported as `untimed`. `grainNs` is the largest power of two
 dividing every elapsed time.
 
 Chrome 157 on the Apple M4 exposed the extension with no flags, headed and
-headless, through ANGLE's Metal backend, with 64 counter bits.
+headless, through ANGLE's Metal backend, with 64 counter bits. Chrome 158 on
+an NVIDIA RTX 4090 exposes it through ANGLE's D3D11 backend too, but the
+readings there are rounded to 1,024 ns and cannot be read as GPU work time
+([the fallback on that
+adapter](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30)).
 
 ## Springs in flight on WebGPU (M4.10)
 
@@ -6727,9 +6731,10 @@ more on WebGL2 with smooth edges, of 362,426 and 1,195,557. Viewport 1280 by
 per mode.
 
 Three pairs at each DPR, DPR 1 and 2 alternating, WebGPU first in the first
-and third pairs and WebGL2 first in the second, one run at a time. Each run
-waited for a one-minute load average under 0.5, and the load sampled every 10
-seconds during the runs never passed 0.73. The control tick read 17.6 to 17.9
+and third pairs and WebGL2 first in the second, one run at a time. The twelve
+runs took from 15:48 to 16:33 UTC. Each waited for a one-minute load average
+under 0.5 in WSL2, and that load, sampled every 10 seconds during the runs,
+never passed 0.73; it does not see work on the Windows side. The control tick read 17.6 to 17.9
 ms in every run, the slower pacing the [rich-node
 rows](#rich-nodes-at-10000-on-the-nvidia-rtx-4090-2026-11-18) also had, still
 not traced, so ticks are counted at that rate. Columns as at 10,000, the still
@@ -6762,25 +6767,31 @@ rows folding both still passes of each run.
 | `webgpu` | 2 | smooth | all moving | 18.1 to 18.2 | 3.9%, 3.2%, 3.2% | 16.8 to 17.3 | 2.5 to 2.6 | 1.3 | 8.8 to 9.0 | 1.1 | **no** |
 | `webgpu` | 2 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 1.6 to 1.8 | 0.4 | 1.1 to 1.2 | 2.3 to 2.5 | 1.1 | yes |
 
-`input` was 0.5 to 0.7 ms on every animated row, and the interval median 17.7
-to 18.0. The longest interval on the smooth all-moving rows was 36.2 to 108.0
-ms on WebGL2 and 54.0 to 54.6 on WebGPU, and 18.9 ms on every other row.
+On the animated rows `input` was 0.5 to 0.7 ms and the interval median 17.7 to
+18.0, with 46 to 49 retargets per mode with smooth edges all moving and 44 on
+the others. The longest interval in each run of the smooth all-moving rows was
+36.2 to 108.0 ms on WebGL2 and 54.0 to 54.6 on WebGPU, and at most 18.9 ms on
+every other row.
 
 **An earlier set the same day is set aside.** Three pairs at each DPR, from
 09:16 to 09:58 UTC in another launch, overlapped other work on the machine,
-with a load average of 0.0 to 11.8 at their starts. Two of its WebGL2
-runs missed 30.0% (DPR 1) and 40.7% (DPR 2) of ticks on smooth edges with
-every node moving, and 5.1% and 5.2% on straight. Its other runs missed 2.3%
-to 7.2% on that smooth row on WebGL2 and 2.9% to 6.9% on WebGPU, apart from one
-WebGPU run's 20.2%. The whole set was repeated rather than picked from.
+with a load average of 0.0 to 11.8 at their starts, which does not predict the
+runs one for one. Two of its WebGL2 runs missed 30.0% (DPR 1) and 40.7% (DPR
+2) of ticks on smooth edges with every node moving, 5.1% and 5.2% on straight,
+and 2.9% and 3.3% on smooth with a tenth moving. Its other runs missed 2.3% to
+7.2% on the smooth all-moving row on WebGL2 and 2.9% to 6.9% on WebGPU, apart
+from one WebGPU run's 20.2%, and at most 0.3% on any other row. WebGL2 missed
+more in two of its three pairs at each DPR.
+The whole set was repeated rather than picked from, and the bullets below are
+about the repeat.
 
-**GPU time per frame**, from `--gpu` in a third launch that day, 09:59 to
-10:20 UTC, with the helper started with
+**GPU time per frame**, from `--gpu` in a separate launch that day, 09:59
+to 10:20 UTC, before the runs above, with the helper started with
 `DAGR_CHROMIUM_ARGS=--enable-webgpu-developer-features`, two WebGL2 runs and
 one WebGPU run at each DPR, load average 0.0 to 0.7 at the start of each. The
 parity check passed before them. The runner exits non-zero on all six: the
-readings were rounded to 1,024 ns on both backends, as on WebGPU in the
-earlier NVIDIA sections. On WebGL2 every frame had a reading. Medians / 95th
+readings were rounded to 1,024 ns on both backends (128 ns in one WebGL2 still
+mode), as on WebGPU in the earlier NVIDIA sections. On WebGL2 every frame had a reading. Medians / 95th
 percentiles in milliseconds, the WebGL2 column
 [a timer query per frame](#gpu-time-per-frame-on-the-webgl2-fallback) over two
 runs, the WebGPU column the frame's passes summed:
@@ -6811,26 +6822,32 @@ against 4.2% and 5.5% on WebGPU; every other row missed none.
 - **That row misses more on WebGL2 at DPR 1, and does not separate at DPR
   2.** At DPR 1 WebGL2 missed more in all three pairs: 7.2%, 6.5% and 5.3%
   against 5.1%, 4.0% and 3.8%. At DPR 2 it missed 4.6%, 2.3% and 1.6% against
-  3.9%, 3.2% and 3.2%, more in one pair and less in two. On the Apple M4 the gap
-  was at DPR 2.
-- **The timed steps do not explain the DPR 1 gap.** Between retargets that
-  row's step medians sum to 14.2 to 15.2 ms on WebGL2 against 15.7 to 15.9 on
-  WebGPU (13.6 to 13.9 against 14.3 to 14.6 at DPR 2), with `setEdges` 0.2 to
-  0.9 ms lower on WebGL2 and `render` 0.3 ms lower. At DPR 1 a retarget's
-  `apply` was higher on WebGL2 in two pairs of three (16.4 to 19.0 ms against
-  17.3 to 17.4). What the browser does after the frame's callback is not timed
-  here, and the gap was not traced.
-- **The WebGL2 GPU readings are not GPU work time on this machine.** Still
-  frames, which hold every tick and cost WebGPU 2.6 ms or less at p95, read
-  17.9 to 20.6 ms there, about one tick, so the query's begin-to-end time
-  includes something other than drawing this frame. Whether that is waiting,
-  other frames' work or the query itself was not established, so the WebGL2
-  column is an upper bound only and does not rank the two backends' GPU cost.
-  On the Apple M4 the still p95 stayed below 7.4 ms.
+  3.9%, 3.2% and 3.2%, more in one pair and less in two. On the Apple M4 the
+  fallback missed more at both DPRs, by far more at DPR 2.
+- **On that row `render` has a long tail on WebGL2 that medians hide.** At DPR
+  1 its p99 is 16.4 to 17.0 ms and its longest 22.3 to 29.3, against 1.4 to
+  1.6 and 2.3 to 2.9 on WebGPU; at DPR 2 its p99 is 12.9, 7.8 and 1.5 over the
+  three runs, falling as the misses fall, against 1.5. On every other WebGL2
+  row `render` stays at or below 1.7 ms. So at least 1% of WebGL2 frames at
+  DPR 1 spend about a tick inside the call that issues the frame, about the
+  size of the DPR 1 gap. What blocks there, and on which frames, was not
+  traced.
+- **The medians alone favour WebGL2.** Between retargets that row's step
+  medians sum to 14.2 to 15.2 ms on WebGL2 against 15.7 to 15.9 on WebGPU
+  (13.6 to 13.9 against 14.3 to 14.6 at DPR 2), with `setEdges` 0.6 to 0.9 ms
+  lower (0.2 to 0.6 at DPR 2) and `render` 0.3 ms lower. A retarget's `apply`
+  at DPR 1 was higher on WebGL2 in two pairs of three (16.4 to 19.0 ms against
+  17.3 to 17.4).
+- **The WebGL2 GPU readings cannot be read as GPU work time on this machine.**
+  Still frames, which hold every tick, read 17.9 to 20.6 ms at p95, about one
+  tick, where WebGPU's read 2.6 ms or less, which suggests the query brackets
+  something other than this frame's drawing; what was not established. So the
+  WebGL2 column does not rank the two backends' GPU cost. On the Apple M4 the
+  still p95 stayed below 7.4 ms.
 
 Hit testing is not in these rows. Still not covered, all on the NVIDIA
-adapter: unrounded GPU timestamps, and the WebGL2 fallback at zoom 1, below
-10,000 and with rich nodes.
+adapter: unrounded GPU timestamps, a usable GPU time on the WebGL2 fallback,
+and the fallback at zoom 1, below 10,000 and with rich nodes.
 
 ### PR #159 refreshed with reclaimable, partial-motion spares (2026-11-18)
 
