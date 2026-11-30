@@ -636,8 +636,9 @@ checks:
   1.2 since 2026-11-28, and the above-nodes one with the circle at 2 and
   zoom 0.5 and 2, the group outline at 2 and zoom 0.5 and 1.5 and the
   rich-node tiers at 2 and zoom 0.5 and 2 since 2026-11-29), with two
-  solid straight edge ribbons added to that scene on 2026-11-17, and two dashed straight ones, a dashed one through two
-  joins and a smooth one on 2026-11-21 (Chrome 157), the dashes flowed by
+  solid straight edge ribbons added to that scene on 2026-11-17, and two
+  dashed straight ones, a dashed one through two joins and a smooth one on
+  2026-11-21 (Chrome 157), the dashes flowed by
   4.5 pixels since 2026-11-22, and a smooth dashed one, the flow advancing
   over three frames and a ribbon on the above-nodes layer since that day.
   A group outline and rich-node tiers, drawn by the browser rather than by

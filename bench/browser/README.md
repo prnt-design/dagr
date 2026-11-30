@@ -1723,9 +1723,9 @@ attachment, `'auto'` and `'webgpu'` on `'webgpu'` and `'webgl2'` on
 `'webgl2'`, each lighting 10,780 pixels, not a fallback adapter. Headless and
 headed gave the same output apart from the user agent. All 44 checks pass and
 all 140 controls fail, no interior pixel differs in any check that counts
-them, the outline and tiers add none, and the 28 checks of the first run gave
-the same counts as then. The band counts of the DPR 2 checks at zooms other
-than 1, against the Apple M4 runs above:
+them, the outline and tiers add none, and the first run's table came out the
+same. The pixels differing in the DPR 2 checks at zooms other than 1, on the
+edge band unless marked, against the Apple M4 runs above:
 
 | Piece alone, at DPR 2 | Zoom | Apple M4 | RTX 4090 |
 | --- | --- | --- | --- |
