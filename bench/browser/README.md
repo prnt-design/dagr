@@ -1716,19 +1716,40 @@ this GPU differs where the Apple M4 did not is the solid straight ribbons at
 DPR 2: 12 band pixels, each by 1, with every pixel inside the ribbons in the
 edge colour and the strip beside them clear.
 
+**The whole run again on the NVIDIA RTX 4090, 2026-11-30 UTC**, on main
+`02b4bcd`, with every check at DPR 2 and a zoom other than 1 that had
+joined since: the same machine, the same Chrome 158.0.8127.38 and the same
+attachment, `'auto'` and `'webgpu'` on `'webgpu'` and `'webgl2'` on
+`'webgl2'`, each lighting 10,780 pixels, not a fallback adapter. Headless and
+headed gave the same output apart from the user agent. All 44 checks pass and
+all 140 controls fail, no interior pixel differs in any check that counts
+them, the outline and tiers add none, and the 28 checks of the first run gave
+the same counts as then. The band counts of the DPR 2 checks at zooms other
+than 1, against the Apple M4 runs above:
+
+| Piece alone, at DPR 2 | Zoom | Apple M4 | RTX 4090 |
+| --- | --- | --- | --- |
+| Shapes | 0.5, 2 | none, 8 (1) and 120 interior (1) | none, none |
+| Solid straight ribbons | 0.5, 1.5 | none, none | none, 11 (1) |
+| Three dashed ribbons | 0.5, 1.2 | 12 (40), 38 (39) | 4 (40), 4 (3) |
+| Solid smooth ribbon | 0.5, 1.2 | 37 (35), 29 (35) | 32 (34), 21 (34) |
+| Smooth dashed ribbon | 0.5, 1.2 | 32 (77), 33 (11) | 17 (77), 25 (4) |
+| Above-nodes ribbon with the circle | 0.5, 2 | none | none |
+
+The group outline at zoom 0.5 and 1.5 and the rich-node tiers at zoom 0.5 and
+2 land where the page expects them at DPR 2 on both backends and add no
+differing pixel, as on the Apple M4. Again only the solid straight ribbons
+differ where the Apple M4's do not: 11 band pixels at zoom 1.5, each by 1,
+with every pixel inside the ribbons in the edge colour and the strip beside
+them clear.
+
 **Not a gate.** `bench/README.md`'s argument against a browser measurement in
 `bench:ci` is about timings, and a parity check is not a timing, so that
 argument does not carry. What does is the runner: the check needs a full Chrome
 with a WebGPU adapter, and CI runs on a GitHub `ubuntu-latest` runner with no
 GPU and no browser step. It is run by hand like the probe, and its scope is what it compared:
 an Apple M4 (the original probe also on AMD RDNA 2 on 2026-10-26, and
-the whole run as it stood on an NVIDIA RTX 4090 on 2026-11-27, before the
-shapes alone at DPR 2 and zoom 0.5 and 2, the solid straight ribbons
-alone at DPR 2 and zoom 0.5 and 1.5 and the three dashed ones, the solid
-smooth one and the smooth dashed one alone at DPR 2 and zoom 0.5 and 1.2,
-the above-nodes one with the circle at DPR 2 and zoom 0.5 and 2, the
-group outline at DPR 2 and zoom 0.5 and 1.5 and the rich-node tiers at DPR
-2 and zoom 0.5 and 2 joined it), the probe's two shapes with two solid straight ribbons since
+the whole run on an NVIDIA RTX 4090 on 2026-11-30), the probe's two shapes with two solid straight ribbons since
 2026-11-17, two dashed straight ones, a dashed one through two joins and a
 smooth one since 2026-11-21, the dashes flowed by 4.5 pixels since
 2026-11-22 (so the dashes at rest are no longer compared), a smooth dashed
@@ -1745,7 +1766,7 @@ and the three dashed ones, the solid smooth one and the smooth dashed one
 alone at DPR 2 and zoom 0.5 and 1.2 since 2026-11-28, and the above-nodes
 one with the circle at DPR 2 and zoom 0.5 and 2, the group outline at
 DPR 2 and zoom 0.5 and 1.5 and the rich-node tiers at DPR 2 and zoom 0.5
-and 2 since 2026-11-29, on the Apple M4 alone).
+and 2 since 2026-11-29).
 The canvas comparison is at zoom
 1, the shapes alone also at zoom 0.5 and 2, the solid straight ribbons
 alone at zoom 0.5 and 1.5 and the three dashed ones and the solid smooth
