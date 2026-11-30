@@ -617,8 +617,8 @@ checks:
   Deleting it leaves the suite green, which was measured rather than assumed.
   The abort check before `init()` is tested.
 - That the two backends agree beyond what the parity check has compared:
-  an Apple M4 in Chrome 155 (and on 2026-11-27 the whole run as it then
-  stood on an NVIDIA RTX 4090 too), the two-shape probe scene, zoom 1
+  an Apple M4 in Chrome 155 (and on 2026-11-30 the whole run on an
+  NVIDIA RTX 4090 too), the two-shape probe scene, zoom 1
   (the rich-node tiers below also at 0.5 and 2, and in Chrome 158 the group
   outline at 0.5 and 1.5, the shapes alone at 0.5 and 2 and, since
   2026-11-24, the solid straight ribbons named next alone at 0.5 and 1.5
@@ -635,10 +635,10 @@ checks:
   solid smooth one and the smooth dashed one alone at 2 and zoom 0.5 and
   1.2 since 2026-11-28, and the above-nodes one with the circle at 2 and
   zoom 0.5 and 2, the group outline at 2 and zoom 0.5 and 1.5 and the
-  rich-node tiers at 2 and zoom 0.5 and 2 since 2026-11-29, on the Apple
-  M4 alone), with two solid straight edge ribbons added to that scene on
-  2026-11-17, and two dashed straight ones, a dashed one through two
-  joins and a smooth one on 2026-11-21 (Chrome 157), the dashes flowed by
+  rich-node tiers at 2 and zoom 0.5 and 2 since 2026-11-29), with two
+  solid straight edge ribbons added to that scene on 2026-11-17, and two
+  dashed straight ones, a dashed one through two joins and a smooth one on
+  2026-11-21 (Chrome 157), the dashes flowed by
   4.5 pixels since 2026-11-22, and a smooth dashed one, the flow advancing
   over three frames and a ribbon on the above-nodes layer since that day.
   A group outline and rich-node tiers, drawn by the browser rather than by
@@ -651,7 +651,7 @@ checks:
   alone at 0.5 and 1.5, the three dashed ones, the solid smooth one and
   the smooth dashed one alone at 0.5 and 1.2, the above-nodes one with
   the circle at 0.5 and 2, the group outline at 0.5 and 1.5 and the
-  rich-node tiers at 0.5 and 2 on the Apple M4, are unchecked.
+  rich-node tiers at 0.5 and 2, are unchecked.
   See
   [What is verified, and on which backend](#what-is-verified-and-on-which-backend).
 - That a browser composes the overlay's two transforms the way the algebra says,
@@ -2167,13 +2167,13 @@ complete, and `<DagrCanvas animate>` drives them from a graph a user is editing
   `pickNode` only behind its opt-in `hitTesting="gpu"`. See [Picking](#picking).
 - Backend parity beyond the probe scene and the GPUs it has run on (an Apple
   M4 throughout, AMD RDNA 2 for the original probe, and an NVIDIA RTX 4090
-  for the whole run as it stood on 2026-11-27): other GPUs, other device
+  for the whole run on 2026-11-30): other GPUs, other device
   pixel ratios, and DPR 2 at zooms other than 1, apart from the shapes alone
   at 0.5 and 2, the solid straight ribbons alone at 0.5 and 1.5, the
   three dashed ones, the solid smooth one and the smooth dashed one alone at
   0.5 and 1.2, the above-nodes one with the circle at 0.5 and 2, the
-  group outline at 0.5 and 1.5 and the rich-node tiers at 0.5 and 2 on the
-  Apple M4. Beyond zoom 1, the shapes alone, the above-nodes ribbon with
+  group outline at 0.5 and 1.5 and the rich-node tiers at 0.5 and 2.
+  Beyond zoom 1, the shapes alone, the above-nodes ribbon with
   the circle and the rich-node tiers (all at DPR 2 too) are compared at 0.5 and 2, the solid straight ribbons (at
   DPR 2 too) and the group outline (at DPR 2 too) at 0.5 and 1.5, and the three dashed
   ribbons, the solid smooth one and the smooth dashed one (at DPR 2 too) at
