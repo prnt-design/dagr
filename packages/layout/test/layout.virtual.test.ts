@@ -141,6 +141,37 @@ describe('virtual nodes', () => {
     expect(error.message).toContain('size');
   });
 
+  it.each([
+    ['drops', [['a'], ['b']], 'ab#1', 'missing from the layers'],
+    ['repeats', [['a'], ['ab#1', 'ab#1'], ['b']], 'ab#1', 'listed in the layers twice'],
+    ['invents', [['a'], ['ab#1', 'ab#2'], ['b']], 'ab#2', 'not in the roster'],
+  ])('catches an order stage that %s a virtual node after the default numbered the roster', (_, layers, id, message) => {
+    const order: OrderStage = {
+      name: 'tampering-order',
+      run: (input) => {
+        defaultStages.order.run(input);
+        return { layers };
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect({ stage: error.stage, id: error.id }).toEqual({ stage: 'tampering-order', id });
+    expect(error.message).toContain(message);
+  });
+
+  it('numbers the roster again when an order stage adds to the declared set after the default numbered it', () => {
+    const order: OrderStage = {
+      name: 'declaring-order',
+      run: (input) => {
+        const output = defaultStages.order.run(input);
+        (input.virtualNodes as Set<NodeId>).add('ghost');
+        return output;
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect({ stage: error.stage, id: error.id }).toEqual({ stage: 'declaring-order', id: 'ghost' });
+    expect(error.message).toContain('missing from the layers');
+  });
+
   it('lets a rank stage omit virtualNodes and hands the next stage an empty set', () => {
     // The field is optional because a ranker with nothing to declare has
     // nothing to say, and a required field it can only answer with an empty set

@@ -1,6 +1,7 @@
 import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-graph';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
+import { numberRoster } from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -25,8 +26,9 @@ import type {
  * Every node the pipeline has to place: the source graph's own nodes, then
  * anything a stage declared in `virtualNodes`.
  *
- * The rank, order, and position checks all run over this rather than over the
- * graph, which is what let M2.4b add dummy-node chains without weakening a
+ * The rank and position checks run over this, and the order check over the same
+ * roster through {@link numberRoster}, rather than over the graph, which is what
+ * let M2.4b add dummy-node chains without weakening a
  * single check: a dummy is an id the source graph does not hold, so a check
  * phrased as "the graph holds it" would have had to be deleted for M2.4b to
  * land, and a check phrased as "the roster holds it" did not. What it still catches
@@ -43,7 +45,7 @@ import type {
  * walk and the order stage alike, and the reason it matters is there.
  *
  * A callback rather than a generator, for the reason `forEachSegment` gives:
- * the 10k bench corpus has 184,222 roster members, up to three checks walk
+ * the 10k bench corpus has 184,222 roster members, up to two checks walk
  * them on each run, and the position check alone took 27ms resuming a generator once
  * per member against about 12ms through this callback, on a Ryzen 9 9900X.
  */
@@ -445,12 +447,11 @@ function checkRanked(
  * consume a row of vertical space downstream.
  */
 function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void {
-  // One set, emptied as the layers place its members, rather than a roster set
-  // and a placed set beside it: on the 10k corpus that halves the inserts. An id
-  // the set does not hold is either foreign or a repeat, and telling those apart
-  // takes the roster, which only an error has to build.
-  const unplaced = new Set<NodeId>();
-  forEachRosterMember(graph, ordered.virtualNodes, (id) => unplaced.add(id));
+  // Looked up in the order stage's numbering rather than in a set of the roster,
+  // because it holds the dummies per declared set and the default order stage has
+  // just numbered them: a set would insert 184,222 ids on the 10k corpus.
+  const { ids, numberOf } = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
+  const placed = new Uint8Array(ids.length);
   let previousRank: number | undefined;
   for (const [index, layer] of ordered.layers.entries()) {
     if (layer.length === 0) {
@@ -462,14 +463,12 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
     }
     let layerRank: number | undefined;
     for (const id of layer) {
-      if (!unplaced.delete(id)) {
-        const roster = new Set<NodeId>();
-        forEachRosterMember(graph, ordered.virtualNodes, (member) => roster.add(member));
-        if (!roster.has(id)) {
-          throw new StageContractError(stage, id, 'the layers list a node that is not in the roster');
-        }
-        throw new StageContractError(stage, id, 'listed in the layers twice');
+      const number = numberOf.get(id);
+      if (number === undefined) {
+        throw new StageContractError(stage, id, 'the layers list a node that is not in the roster');
       }
+      if (placed[number] === 1) throw new StageContractError(stage, id, 'listed in the layers twice');
+      placed[number] = 1;
       const rank = ordered.ranks.get(id);
       if (rank === undefined) throw new StageContractError(stage, id, 'no rank was assigned');
       if (layerRank === undefined) layerRank = rank;
@@ -491,8 +490,8 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
     }
     previousRank = layerRank;
   }
-  const missing = unplaced.values().next();
-  if (missing.done !== true) throw new StageContractError(stage, missing.value, 'missing from the layers');
+  const missing = ids[placed.indexOf(0)];
+  if (missing !== undefined) throw new StageContractError(stage, missing, 'missing from the layers');
 }
 
 /** Checks the position stage gave every roster member a usable coordinate. */

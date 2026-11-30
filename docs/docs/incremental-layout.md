@@ -379,6 +379,29 @@ and a removed leaf's from 60.8ms to 43.4ms and from 46.2ms to 37.7ms. The table
 above was measured on the Apple M4 after this change, later that day, and a
 second run beside it agreed within 4.5ms on every whole relayout.
 
+After that, on 2026-11-30 UTC, the order check stopped filling a set with the
+roster and emptying it again. It looks each id up in the numbering the order
+stage builds, whose dummies are held per declared set, and throws the same
+errors. On a Ryzen 9 9900X under Node 22.22.1, six pairs of a scratch probe that
+timed the check, alternating in one exclusive window, 40 cycles a run at load
+averages 1.06 to 1.43, put the check at a mean of 27.9ms to 30.5ms before and
+16.8ms to 18.8ms after, and the added leaf at 248ms to 267ms before and 228ms
+to 250ms after. The added leaf moved by more than the check did, and the
+removed leaf, which runs no order check, went from 125ms to 132ms up to 130ms
+to 138ms, so the whole cycle is the safer figure: one added leaf, two resizes
+and the removal took 668ms to 694ms before and 644ms to 686ms after, less in
+five of the six pairs. Garbage collection in a cycle took 71ms to 88ms before
+and 66ms to 70ms after, and the resizes did not separate. The probe put a cold
+run at a median of 889ms to 928ms before and 851ms to 901ms after. Three
+alternating pairs of the `MEASURE_COST=1` command at load averages 1.37 to 1.76,
+medians over eleven cycles, put the work outside the stages for an added leaf at
+84.0ms to 89.2ms before and 77.6ms to 81.8ms after, and did not separate its
+whole relayout (235ms to 249ms before, 226ms to 245ms after) or the cold run
+(796ms to 817ms before, 793ms to 802ms after). The removed leaf (122ms to 128ms
+before, 126ms to 131ms after) and the resize (132ms to 140ms before, 137ms to
+144ms after) overlap too but lean higher, and why is not established. These
+timings do not replace the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

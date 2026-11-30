@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The order check looks each id up in the order stage's roster numbering
+  rather than in the one set of the roster described below. It throws the same
+  errors for the same ids; on the 10k corpus the check drops from about 30ms to
+  about 17ms to 19ms for an added leaf (Ryzen 9 9900X, Node 22.22.1). An engine
+  with its own order stage now holds that numbering while it holds the dummies.
 - The stage contract checks walk the roster through a callback rather than a
   generator, and the order check keeps one set of the roster, emptied as the
   layers place it, rather than a roster set and a placed set. They throw the
