@@ -6852,7 +6852,8 @@ and the fallback at zoom 1, below 10,000 and with rich nodes.
 
 ### The WebGL2 fallback at zoom 1 on the NVIDIA RTX 4090 (2026-11-30)
 
-`tsk_f57f88aafd7f`, the next fallback rows of the matrix on its first machine.
+`tsk_f57f88aafd7f`, the next fallback rows of the matrix (`tsk_ad4b7ce0d93b`)
+on its first machine.
 The rows of [the fallback at
 10,000](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30) above
 at zoom 1, the zoom of the [WebGPU zoom 1
@@ -6926,8 +6927,8 @@ the others. The longest interval in each run of the smooth all-moving rows was
 54.0 to 72.1 ms on WebGL2 and 36.6 to 72.0 on WebGPU, and at most 18.8 ms on
 every other row.
 
-No GPU time: the fallback's timer query [cannot be read as GPU work on this
-machine](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30).
+No GPU time, since `--gpu` was not run on either backend: the fallback's timer
+query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30).
 
 - **Zoom 1 holds the same rows as `fit`, on both backends.** Every row but
   smooth edges with every node moving missed no tick in any of the twelve
@@ -6938,14 +6939,15 @@ machine](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30).
   points, and the ranges overlap. At DPR 2 it missed 2.5%, 3.8% and 4.3%
   against 3.0%, 2.5% and 3.7%, more in two pairs and less in one. `fit` that
   day read 5.3% to 7.2% against 3.8% to 5.1%, and 1.6% to 4.6% against 3.2% to
-  3.9%, in another launch, so the zooms are not paired and no difference
-  between them is established.
+  3.9%, in another launch and on main `6bd21ee`, so the zooms are not paired
+  and no difference between them is established.
 - **The `render` tail is there at zoom 1 too.** On that row its p99 on WebGL2
-  is 15.4 to 16.6 ms at DPR 1 and 9.1 to 9.9 at DPR 2, its longest 14.2 to
-  22.2, against a p99 of 1.4 to 1.7 and a longest of 2.1 to 3.3 on WebGPU,
-  while its p95 stays at 1.0 ms. On every other WebGL2 row `render` stays at or
-  below 2.2 ms. Since most of the graph is off screen at zoom 1, the tail does
-  not need the whole graph in view. What blocks there was not traced.
+  is 15.4 to 16.6 ms at DPR 1 and 9.1 to 9.9 at DPR 2, and its longest 17.9 to
+  21.0 and 14.2 to 22.2. On WebGPU, over both ratios, the p99 is 1.4 to 1.7
+  and the longest 2.1 to 3.3. WebGL2's p95 stays at 1.0 ms (1.3 on WebGPU), so
+  the tail is at most 5% of frames. On every other WebGL2 row `render` stays at
+  or below 2.2 ms. Since most of the graph is off screen at zoom 1, the tail
+  does not need the whole graph in view. What blocks there was not traced.
 - **The medians alone favour WebGL2, as at `fit`.** Between retargets that
   row's step medians sum to 14.5 to 14.9 ms on WebGL2 against 16.0 to 16.5 at
   DPR 1, and 13.6 to 14.2 against 14.3 to 14.5 at DPR 2. A retarget's `apply`

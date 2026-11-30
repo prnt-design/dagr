@@ -743,11 +743,11 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     UTC on main `ac3f7f7`: the same machine, Chrome and pairing, 17.6 to 17.9
     ms tick. Every row holds the tick on both backends except smooth edges
     with every node moving: at DPR 1 it misses 5.7% to 6.6% of ticks against
-    WebGPU's 4.5% to 5.8%, more in every pair by 0.5 to 1.2 points, and at DPR
-    2 2.5% to 4.3% against 2.5% to 3.7%, which do not separate. `render`'s p99
-    there is 15.4 to 16.6 ms at DPR 1 and 9.1 to 9.9 at DPR 2 against 1.4 to
-    1.7 (not traced). See
-    [the fallback at zoom 1](bench/browser/README.md#the-webgl2-fallback-at-zoom-1-on-the-nvidia-rtx-4090-2026-11-30).
+    WebGPU's 4.5% to 5.8%, more in every pair by 0.5 to 1.2 points though the
+    ranges overlap, and at DPR 2 it misses 2.5% to 4.3% against 2.5% to 3.7%,
+    which do not separate. `render`'s p99 there is 15.4 to 16.6 ms at DPR 1
+    and 9.1 to 9.9 at DPR 2 against 1.4 to 1.7 (not traced). See
+    [the fallback at zoom 1 on the NVIDIA adapter](bench/browser/README.md#the-webgl2-fallback-at-zoom-1-on-the-nvidia-rtx-4090-2026-11-30).
 
   Remaining task: `tsk_ad4b7ce0d93b` (Backlog, behind the 2026-10-29 priority
   refresh), complete the matrix with, on the NVIDIA adapter, unrounded GPU
