@@ -6735,8 +6735,8 @@ Three pairs at each DPR, DPR 1 and 2 alternating, WebGPU first in the first
 and third pairs and WebGL2 first in the second, one run at a time. The twelve
 runs took from 15:48 to 16:33 UTC. Each waited for a one-minute load average
 under 0.5 in WSL2, and that load, sampled every 10 seconds during the runs,
-never passed 0.73; it does not see work on the Windows side. The control tick read 17.6 to 17.9
-ms in every run, the slower pacing the [rich-node
+never passed 0.73; it does not see work on the Windows side. The control tick
+read 17.6 to 17.9 ms in every run, the slower pacing the [rich-node
 rows](#rich-nodes-at-10000-on-the-nvidia-rtx-4090-2026-11-18) also had, still
 not traced, so ticks are counted at that rate. Columns as at 10,000, the still
 rows folding both still passes of each run.
@@ -6786,15 +6786,15 @@ more in two of its three pairs at each DPR. The whole set was repeated rather
 than picked from, and the bullets on missed ticks and steps below are about
 the repeat.
 
-**GPU time per frame**, from `--gpu` in a separate launch that day, 09:59
-to 10:20 UTC, before the runs above, with the helper started with
+**GPU time per frame**, from `--gpu` in a separate launch that day, 09:59 to
+10:20 UTC, before the runs above, with the helper started with
 `DAGR_CHROMIUM_ARGS=--enable-webgpu-developer-features`, two WebGL2 runs and
 one WebGPU run at each DPR, load average 0.0 to 0.7 at the start of each. The
 parity check passed before them. The runner exits non-zero on all six: the
 readings were rounded to 1,024 ns on both backends (128 ns in one WebGL2 still
-mode), as on WebGPU in the earlier NVIDIA sections. On WebGL2 every frame had a reading. Medians / 95th
-percentiles in milliseconds, the WebGL2 column
-[a timer query per frame](#gpu-time-per-frame-on-the-webgl2-fallback) over two
+mode), as on WebGPU in the earlier NVIDIA sections. On WebGL2 every frame had
+a reading. Medians / 95th percentiles in milliseconds, the WebGL2 column [a
+timer query per frame](#gpu-time-per-frame-on-the-webgl2-fallback) over two
 runs, the WebGPU column the frame's passes summed:
 
 | DPR | Edges | Motion | WebGL2 | WebGPU |
