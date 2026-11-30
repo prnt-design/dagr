@@ -1,6 +1,7 @@
 import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-graph';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
+import { numberRoster } from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -445,12 +446,11 @@ function checkRanked(
  * consume a row of vertical space downstream.
  */
 function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void {
-  // One set, emptied as the layers place its members, rather than a roster set
-  // and a placed set beside it: on the 10k corpus that halves the inserts. An id
-  // the set does not hold is either foreign or a repeat, and telling those apart
-  // takes the roster, which only an error has to build.
-  const unplaced = new Set<NodeId>();
-  forEachRosterMember(graph, ordered.virtualNodes, (id) => unplaced.add(id));
+  // Looked up in the order stage's numbering rather than in a set of the roster,
+  // because that numbering holds its dummies per declared set: on the 10k corpus
+  // building a set instead inserts 184,222 ids to answer the same question.
+  const { ids, numberOf } = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
+  const placed = new Uint8Array(ids.length);
   let previousRank: number | undefined;
   for (const [index, layer] of ordered.layers.entries()) {
     if (layer.length === 0) {
@@ -462,14 +462,12 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
     }
     let layerRank: number | undefined;
     for (const id of layer) {
-      if (!unplaced.delete(id)) {
-        const roster = new Set<NodeId>();
-        forEachRosterMember(graph, ordered.virtualNodes, (member) => roster.add(member));
-        if (!roster.has(id)) {
-          throw new StageContractError(stage, id, 'the layers list a node that is not in the roster');
-        }
-        throw new StageContractError(stage, id, 'listed in the layers twice');
+      const number = numberOf.get(id);
+      if (number === undefined) {
+        throw new StageContractError(stage, id, 'the layers list a node that is not in the roster');
       }
+      if (placed[number] === 1) throw new StageContractError(stage, id, 'listed in the layers twice');
+      placed[number] = 1;
       const rank = ordered.ranks.get(id);
       if (rank === undefined) throw new StageContractError(stage, id, 'no rank was assigned');
       if (layerRank === undefined) layerRank = rank;
@@ -491,8 +489,8 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
     }
     previousRank = layerRank;
   }
-  const missing = unplaced.values().next();
-  if (missing.done !== true) throw new StageContractError(stage, missing.value, 'missing from the layers');
+  const missing = ids[placed.indexOf(0)];
+  if (missing !== undefined) throw new StageContractError(stage, missing, 'missing from the layers');
 }
 
 /** Checks the position stage gave every roster member a usable coordinate. */

@@ -379,6 +379,23 @@ and a removed leaf's from 60.8ms to 43.4ms and from 46.2ms to 37.7ms. The table
 above was measured on the Apple M4 after this change, later that day, and a
 second run beside it agreed within 4.5ms on every whole relayout.
 
+After that, on 2026-11-30 UTC, the order check stopped filling a set with the
+roster and emptying it again. It looks each id up in the numbering the order
+stage builds, whose dummies are held per declared set, and throws the same
+errors. On a Ryzen 9 9900X under Node 22.22.1, four alternating pairs of a
+scratch probe that timed the check, 50 added leaves a run at load averages 1.27
+to 2.09, put the check at a mean of 29.6ms to 30.1ms before and 16.9ms to
+18.3ms after, and the added leaf at 253ms to 263ms before and 228ms to 236ms
+after. Adding the leaf and removing it again took 387ms to 396ms before and
+370ms to 377ms after. The removed leaf alone, which runs no order check, took
+131ms to 137ms before and 134ms to 145ms after, so some of the saving may come
+back there. The same probe put a cold run at a median of 907ms to 924ms before
+and 826ms to 891ms after. Three alternating pairs of the `MEASURE_COST=1`
+command at load averages 1.37 to 1.76 put the work outside the stages for an
+added leaf at 84.0ms to 89.2ms before and 77.6ms to 81.8ms after, with its
+whole relayout, the removed leaf, the resize and the cold run within or near
+run-to-run variation. These timings do not replace the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

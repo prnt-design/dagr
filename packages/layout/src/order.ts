@@ -458,7 +458,7 @@ class RosterNumbering implements Numbering {
  * one map built from scratch. `graphNumberOf` gives every graph node the
  * number `numberOf` does, without first missing in the virtual roster.
  */
-function numberRoster(input: RankedState): {
+export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>): {
   ids: readonly NodeId[];
   numberOf: Numbering;
   graphNumberOf: ReadonlyMap<NodeId, number>;
