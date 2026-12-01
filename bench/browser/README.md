@@ -7361,8 +7361,8 @@ a flush had been issued by then was not recorded. The same variant had finished
 twice before (600 frames at DPR 1). No such event was in that log between
 2026-11-24 and then, though profiles ran there on 2026-11-30 and 2026-12-01.
 The runs were unattended and did not stop at the first reset: the script
-started that variant three more times, one of which met the second reset, and
-the other two failed as follows. From each reset on, creating a context failed
+started that variant four more times, one of which met the second reset, and
+the other three failed as follows. From each reset on, creating a context failed
 on both backends, except for one WebGPU run between them (21:22:55 to 21:24:45,
 within 0.06 ms of the table's column, where the smallest values are 0.15), so 18
 of the 24 planned runs failed, the two that met the resets included, and
@@ -7371,8 +7371,8 @@ such resets under other workloads, so the variant is not shown to cause them.
 The flush is not in the page. A script that repeats any of this should stop at
 the first failed run.
 
-Open: what selects the step, what the fallback's query
-covers, and whether the flush is safe. Measuring that needs the maintainer's
+Open: what selects the step, what the fallback's query covers,
+and whether the flush is safe. Measuring that needs the maintainer's
 agreement, since the GPU is in a desktop, or a machine without that history.
 
 ### PR #159 refreshed with reclaimable, partial-motion spares (2026-11-18)
