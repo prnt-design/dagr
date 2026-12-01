@@ -6958,6 +6958,169 @@ Hit testing is not in these rows. Still not covered, all on the NVIDIA
 adapter: unrounded GPU timestamps, a usable GPU time on the WebGL2 fallback,
 and the fallback below 10,000 and with rich nodes.
 
+### The WebGL2 fallback below 10,000 on the NVIDIA RTX 4090 (2026-12-01)
+
+`tsk_62d78abc69bc`, the next fallback rows of the matrix (`tsk_ad4b7ce0d93b`)
+on its first machine. The [smaller
+sizes](#sizes-below-10000-on-the-nvidia-rtx-4090-2026-11-17) at `fit`, drawn
+through `--backend=webgl2` as [on the Apple
+M4](#the-webgl2-fallback-below-10000-on-the-apple-m4-2026-11-14), each WebGL2
+run paired with a WebGPU run in the same launch, on main `c0697c7`, nothing
+changed.
+
+```
+export WSL_INTEROP=/run/WSL/1_interop          # only from an SSH session
+python3 -m http.server 8733 --bind 127.0.0.1   # from the repo root
+node bench/browser/windows-chrome.mjs          # headed, left running
+DAGR_CDP=http://127.0.0.1:9445 node bench/browser/backend-probe.mjs --parity
+DAGR_CDP=http://127.0.0.1:9445 node bench/browser/frame-profile.mjs --backend=webgl2 \
+  --motion=springs --sizes=1000,2500,5000 --edges=straight,smooth --moving=1,0.1 --frames=1200 --dpr=1
+  # then --backend=webgpu, and both again with --dpr=2
+```
+
+The WSL2 machine (AMD Ryzen 9 9900X), driven over SSH from the Mac mini and
+started in the signed-in session as the smaller sizes describe, driving Google
+Chrome 158.0.8127.38 on the Windows side, headed, no flags beyond the
+helper's, NVIDIA driver 621.40. The parity check passed before the runs.
+`renderer.backend` was the backend asked for on every row of every run. Every
+WebGL2 context named `ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684)
+Direct3D11 vs_5_0 ps_5_0, D3D11)`, not SwiftShader, and on the WebGPU runs the
+adapter was `nvidia` `lovelace`, not a fallback. Every row's first frame lit
+pixels, between 249,599 and 1,079,926: with straight edges the same number on
+both backends at every size and DPR but 1,000 at DPR 1, where WebGL2 lit one
+more, and with smooth edges within 11 of each other. Viewport 1280 by 720,
+`fit` (zoom 0.2215, 0.1407 and 0.1007 at the three sizes), 1,281, 3,238 and
+6,551 edges, 60 warm-up and 1,200 measured frames per mode, 44 retargets per
+animated mode.
+
+Three pairs at each DPR, DPR 1 and 2 alternating, WebGPU first in the first
+and third pairs and WebGL2 first in the second, one run at a time. The twelve
+runs took from 03:15 to 05:07 UTC, none of them repeated or set aside. An
+earlier attempt, started at 03:03, was stopped at 03:13, because the SSH
+session holding it would have ended before the set did, and the set was
+started again from the beginning; the attempt's one finished run, WebGPU at
+DPR 1, missed no tick and is not in the table. Each run waited for a
+one-minute load average under 0.5 in WSL2, and that load, sampled every 10
+seconds during the runs, never passed 0.73; it does not see work on the
+Windows side. The control tick read 17.6 to 17.8 ms in every run, as at
+10,000, still not traced. Columns as at 10,000, the still rows folding both
+still passes of each run.
+
+| Backend | DPR | Nodes | Edges | Motion | Interval p95 | Past one tick | `apply` | `advance` | `setNodes` | `setEdges` | `render` | Holds the tick |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `webgl2` | 1 | 1,000 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | 1,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 0.9 to 1.1 | 0.2 to 0.3 | 0.1 to 0.2 | 0.2 | 0.2 | yes |
+| `webgl2` | 1 | 1,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.2 | 0.1 | 0.2 | 0.2 | 0.2 | yes |
+| `webgl2` | 1 | 1,000 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | 1,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 1.6 to 1.8 | 0.3 | 0.1 to 0.2 | 0.9 to 1.0 | 0.2 | yes |
+| `webgl2` | 1 | 1,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.3 | 0.1 | 0.2 | 0.3 | 0.2 | yes |
+| `webgl2` | 1 | 2,500 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | 2,500 | straight | all moving | 18.1 | 0%, 0%, 0% | 2.0 to 2.2 | 0.5 to 0.6 | 0.3 | 0.5 | 0.2 | yes |
+| `webgl2` | 1 | 2,500 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.4 | 0.1 | 0.3 to 0.4 | 0.2 | 0.2 | yes |
+| `webgl2` | 1 | 2,500 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | 2,500 | smooth | all moving | 18.1 | 0%, 0%, 0% | 3.4 to 3.9 | 0.7 to 0.9 | 0.3 | 1.8 | 0.3 | yes |
+| `webgl2` | 1 | 2,500 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.6 | 0.2 | 0.3 to 0.4 | 0.6 | 0.3 | yes |
+| `webgl2` | 1 | 5,000 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | 5,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 3.8 to 4.1 | 0.9 to 1.0 | 0.6 to 0.7 | 0.8 | 0.2 | yes |
+| `webgl2` | 1 | 5,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.6 to 0.7 | 0.2 | 0.6 to 0.7 | 0.4 | 0.2 | yes |
+| `webgl2` | 1 | 5,000 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 1 | 5,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 7.9 to 8.0 | 1.3 to 1.9 | 0.6 | 3.2 | 0.4 | yes |
+| `webgl2` | 1 | 5,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 1.1 | 0.3 | 0.6 to 0.7 | 1.1 to 1.2 | 0.4 | yes |
+| `webgl2` | 2 | 1,000 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | 1,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 1.1 | 0.2 to 0.3 | 0.1 to 0.2 | 0.2 | 0.2 | yes |
+| `webgl2` | 2 | 1,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.2 | 0.1 | 0.2 | 0.2 | 0.2 | yes |
+| `webgl2` | 2 | 1,000 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | 1,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 1.7 | 0.3 to 0.4 | 0.1 to 0.2 | 1.0 | 0.2 | yes |
+| `webgl2` | 2 | 1,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.3 | 0.1 | 0.2 | 0.3 | 0.2 | yes |
+| `webgl2` | 2 | 2,500 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | 2,500 | straight | all moving | 18.1 | 0%, 0%, 0% | 2.1 to 2.2 | 0.5 to 0.6 | 0.3 to 0.4 | 0.4 to 0.5 | 0.2 | yes |
+| `webgl2` | 2 | 2,500 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.4 | 0.1 | 0.3 to 0.4 | 0.2 | 0.2 | yes |
+| `webgl2` | 2 | 2,500 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | 2,500 | smooth | all moving | 18.1 | 0%, 0%, 0% | 3.5 to 3.6 | 0.8 to 1.0 | 0.3 | 1.8 to 1.9 | 0.3 | yes |
+| `webgl2` | 2 | 2,500 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.6 | 0.2 | 0.3 to 0.4 | 0.6 to 0.7 | 0.3 | yes |
+| `webgl2` | 2 | 5,000 | straight | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | 5,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 3.8 to 4.1 | 0.9 to 1.2 | 0.6 to 0.7 | 0.8 | 0.2 | yes |
+| `webgl2` | 2 | 5,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.6 to 0.7 | 0.2 | 0.6 to 0.7 | 0.4 | 0.2 | yes |
+| `webgl2` | 2 | 5,000 | smooth | still | 18.1 | 0% | | | | | 0.1 | yes |
+| `webgl2` | 2 | 5,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 7.4 to 7.9 | 1.9 to 2.0 | 0.6 | 3.2 to 3.3 | 0.4 to 0.5 | yes |
+| `webgl2` | 2 | 5,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 1.1 | 0.3 | 0.6 | 1.1 to 1.2 | 0.4 | yes |
+| `webgpu` | 1 | 1,000 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | 1,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 0.9 | 0.2 | 0.1 | 0.2 | 0.2 | yes |
+| `webgpu` | 1 | 1,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.2 | 0.1 | 0.2 | 0.1 to 0.2 | 0.2 | yes |
+| `webgpu` | 1 | 1,000 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | 1,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 1.4 to 1.5 | 0.3 | 0.1 to 0.2 | 1.0 to 1.1 | 0.2 | yes |
+| `webgpu` | 1 | 1,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.3 | 0.1 | 0.2 | 0.3 | 0.2 | yes |
+| `webgpu` | 1 | 2,500 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | 2,500 | straight | all moving | 18.1 | 0%, 0%, 0% | 1.8 to 1.9 | 0.4 to 0.5 | 0.3 | 0.4 to 0.5 | 0.2 | yes |
+| `webgpu` | 1 | 2,500 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.3 to 0.4 | 0.1 | 0.3 | 0.2 | 0.2 | yes |
+| `webgpu` | 1 | 2,500 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | 2,500 | smooth | all moving | 18.1 | 0%, 0%, 0% | 2.9 to 3.2 | 0.6 to 0.8 | 0.3 | 1.8 to 2.2 | 0.3 | yes |
+| `webgpu` | 1 | 2,500 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.5 to 0.6 | 0.1 to 0.2 | 0.3 to 0.4 | 0.5 to 0.6 | 0.3 | yes |
+| `webgpu` | 1 | 5,000 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | 5,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 3.2 to 3.6 | 0.8 to 1.1 | 0.6 | 0.8 | 0.3 | yes |
+| `webgpu` | 1 | 5,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.5 to 0.6 | 0.2 | 0.6 | 0.4 | 0.3 | yes |
+| `webgpu` | 1 | 5,000 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 1 | 5,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 6.3 to 7.3 | 1.0 to 1.6 | 0.6 | 3.4 to 4.1 | 0.5 to 0.6 | yes |
+| `webgpu` | 1 | 5,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.9 to 1.0 | 0.3 | 0.6 | 1.1 | 0.5 | yes |
+| `webgpu` | 2 | 1,000 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | 1,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 1.0 to 1.1 | 0.2 to 0.3 | 0.1 | 0.2 | 0.2 | yes |
+| `webgpu` | 2 | 1,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.2 | 0.1 | 0.2 | 0.2 | 0.2 | yes |
+| `webgpu` | 2 | 1,000 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | 1,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 1.5 | 0.3 | 0.1 | 1.1 | 0.2 | yes |
+| `webgpu` | 2 | 1,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.3 | 0.1 | 0.2 | 0.3 | 0.2 | yes |
+| `webgpu` | 2 | 2,500 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | 2,500 | straight | all moving | 18.1 | 0%, 0%, 0% | 1.9 to 2.0 | 0.4 to 0.5 | 0.3 | 0.4 to 0.5 | 0.2 | yes |
+| `webgpu` | 2 | 2,500 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.3 to 0.4 | 0.1 | 0.3 | 0.2 | 0.2 | yes |
+| `webgpu` | 2 | 2,500 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | 2,500 | smooth | all moving | 18.1 | 0%, 0%, 0% | 3.1 to 3.4 | 0.8 | 0.3 | 2.0 to 2.2 | 0.3 to 0.4 | yes |
+| `webgpu` | 2 | 2,500 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.5 to 0.6 | 0.1 to 0.2 | 0.3 to 0.4 | 0.6 | 0.3 | yes |
+| `webgpu` | 2 | 5,000 | straight | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | 5,000 | straight | all moving | 18.1 | 0%, 0%, 0% | 3.2 to 3.4 | 0.8 to 1.0 | 0.6 | 0.8 | 0.3 | yes |
+| `webgpu` | 2 | 5,000 | straight | a tenth | 18.1 | 0%, 0%, 0% | 0.6 | 0.2 | 0.6 | 0.4 | 0.3 | yes |
+| `webgpu` | 2 | 5,000 | smooth | still | 18.1 | 0% | | | | | 0.2 | yes |
+| `webgpu` | 2 | 5,000 | smooth | all moving | 18.1 | 0%, 0%, 0% | 6.0 to 8.1 | 1.6 | 0.6 | 3.4 to 3.5 | 0.5 to 0.6 | yes |
+| `webgpu` | 2 | 5,000 | smooth | a tenth | 18.1 | 0%, 0%, 0% | 0.9 to 1.0 | 0.3 | 0.6 to 0.7 | 1.1 | 0.5 | yes |
+
+On the animated rows `input` was 0.3 ms or less. The interval median was 17.6
+to 18.0 ms on every row, and the longest interval 19.4 ms on an animated row
+and 19.3 on a still one.
+
+No GPU time, since `--gpu` was not run on either backend: the fallback's timer
+query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30).
+
+- **Every row holds the tick on both backends at all three sizes.** No row
+  missed a tick in any of the twelve runs, smooth edges with every node moving
+  included. That row misses on both backends at 10,000.
+- **The `render` tail seen at 10,000 is not there.** On smooth edges with
+  every node moving, `render`'s p99 on WebGL2 is 0.4 to 0.9 ms over the three
+  sizes and both ratios and its longest 1.3, against 0.4 to 0.8 and 1.3 on
+  WebGPU. At 10,000 and `fit` on that row, in another launch, its p99 was 16.4
+  to 17.0 ms at DPR 1, and 12.9, 7.8 and 1.5 over the three runs at DPR 2. The
+  longest `render` on any WebGL2 row here is 2.9 ms, on smooth edges with a
+  tenth moving at 5,000, where the six runs' longest were 1.0 to 2.9 (0.8 to
+  1.1 on WebGPU). Sizes between 5,000 and 10,000 were not measured, and what
+  blocks at 10,000 was not traced.
+- **A retarget's `apply` reads higher on the fallback with every node
+  moving.** It is higher in every pair at 2,500 and 5,000 but one, by 0.1 to
+  0.9 ms with straight edges and 0.1 to 1.7 with smooth. The one is smooth
+  edges at 5,000, DPR 2, where WebGL2 read 0.2 ms lower and the ranges
+  overlap (7.4 to 7.9 ms against 6.0 to 8.1). At 1,000 it is 0.2 to 0.3
+  higher in every pair with smooth edges and 0.0 to 0.2 with straight.
+  `advance` is 0.2 to 0.4 ms higher in every pair on smooth edges with every
+  node moving at 5,000. These steps do not call the backend; as on the Apple
+  M4, where the rise comes from was not traced.
+- **At 5,000 `render` reads slightly lower on the fallback, and so does
+  `setEdges` on the heaviest row.** `render` is 0 to 0.2 ms lower on every
+  animated row. On smooth edges with every node moving `setEdges` is 0.1 to
+  0.9 ms lower in every pair. Between retargets that row's step medians,
+  `input` included, sum to 5.8 to 6.6 ms on WebGL2 and 5.8 to 7.2 on WebGPU,
+  and with a retarget's `apply` to 13.8 to 14.4 and 12.1 to 14.6, both inside
+  one tick.
+
+Hit testing is not in these rows. Still not covered, all on the NVIDIA
+adapter: unrounded GPU timestamps, a usable GPU time on the WebGL2 fallback,
+and the fallback with rich nodes.
+
 ### PR #159 refreshed with reclaimable, partial-motion spares (2026-11-18)
 
 At measurement time PR #159 was unmerged. This is not acceptance of the
