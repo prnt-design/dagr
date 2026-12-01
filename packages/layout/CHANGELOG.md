@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The route check, the bounds assertion and the delta's route comparison no
+  longer read each route point through an `entries()` pair. They report the
+  same errors and the same delta; on the 10k corpus the work outside the stages
+  drops from about 78ms to about 66ms for an added leaf and from about 60ms to
+  about 50ms for a resize or a removed leaf (Ryzen 9 9900X, Node 22.22.1).
 - The order check looks each id up in the order stage's roster numbering
   rather than in the one set of the roster described below. It throws the same
   errors for the same ids; on the 10k corpus the check drops from about 30ms to
