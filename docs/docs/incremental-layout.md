@@ -403,36 +403,38 @@ before, 126ms to 131ms after) and the resize (132ms to 140ms before, 137ms to
 timings do not replace the Apple M4 table above.
 
 After that, on 2026-12-01 UTC, the route check, the bounds assertion and the
-delta's route comparison stopped reading each route point through an
-`entries()` pair. The first two walk all of the 10k corpus's 254,222 route points
-on every relayout that runs the route stage, and the third walks each kept route
-up to its first difference. They report the same errors and the same delta. On a Ryzen 9 9900X under Node 22.22.1, six pairs of a
-scratch probe, alternating in one exclusive window, medians of 40 cycles a run at
-load averages 1.24 to 1.85, put an added leaf's route check at 10.4ms to 11.4ms
-before and 5.7ms to 5.9ms after, its bounds assertion at 3.0ms to 3.3ms before
-and 1.1ms after, and its delta at 11.6ms to 13.1ms before and 10.5ms to 11.0ms
-after. The added leaf went from 225ms to 237ms down to 215ms to 220ms, a resize
-from 131ms to 136ms down to 125ms to 128ms, the removed leaf from 123ms to 128ms
-down to 116ms to 118ms, and the whole cycle from 627ms to 652ms down to 594ms to
-610ms, less in all six pairs. Assembly, which did not change, also read lower
-(8.8ms to 10.8ms before and 7.0ms to 7.3ms after for an added leaf), so the
-totals hold more than the three walks, and why is not established. The position
-check read 11.0ms to 12.5ms before and 11.3ms to 11.6ms after. A form of the
-delta's walk that used `for...of` with a counter read slower than the pairs
-(14.0ms to 14.9ms against 12.2ms to 13.4ms), so it counts by index. Three alternating pairs of the `MEASURE_COST=1`
-command at load averages 1.10 to 1.36, medians over eleven cycles, put the work
-outside the stages for an added leaf at 77.1ms to 79.8ms before and 65.1ms to
-68.6ms after, for a resize at 59.7ms to 61.3ms before and 49.5ms to 51.5ms after,
-and for a removed leaf at 59.7ms to 61.7ms before and 48.9ms to 51.4ms after.
-Stages this did not change read higher in the same runs: the position stage
-36.1ms to 37.7ms before and 41.6ms to 42.9ms after for a resize and 31.2ms to
-32.5ms before and 36.1ms to 37.1ms after for a removed leaf, the added leaf's
-order stage 76.5ms to 79.8ms before and 80.7ms to 81.5ms after, and the cold run
-784ms to 788ms before and 789ms to 797ms after. Why is not established, and it
-gives back part of the saving: the whole resize went from 132ms to 136ms down to
-127ms to 131ms and the removed leaf from 124ms to 133ms down to 117ms to 123ms,
-while the added leaf (225ms to 230ms before, 217ms to 226ms after) did not
-separate. These timings do not replace the Apple M4 table above.
+delta's route comparison stopped reading each route point through an `entries()`
+pair. The first two walk all of the 10k corpus's 254,222 route points on every
+relayout that runs the route stage, and the third walks each kept route up to
+its first difference. They report the same errors and the same delta. On a Ryzen
+9 9900X under Node 22.22.1, six pairs of a scratch probe, alternating in one
+exclusive window, medians over 40 cycles a run at load averages 1.24 to 1.85,
+put an added leaf's route check at 10.4ms to 11.4ms before and 5.7ms to 5.9ms
+after, its bounds assertion at 3.0ms to 3.3ms before and 1.1ms after, and its
+delta at 11.6ms to 13.1ms before and 10.5ms to 11.0ms after. The added leaf went
+from 225ms to 237ms down to 215ms to 220ms, a resize from 131ms to 136ms down to
+125ms to 128ms, the removed leaf from 123ms to 128ms down to 116ms to 118ms, and
+the whole cycle from 627ms to 652ms down to 594ms to 610ms, less in all six
+pairs. Assembly, which did not change, also read lower (8.8ms to 10.8ms before
+and 7.0ms to 7.3ms after for an added leaf), so the totals hold more than the
+three walks, and why is not established. The position check of an added leaf
+read 11.0ms to 12.5ms before and 11.3ms to 11.6ms after. A form of the delta's
+walk that used `for...of` with a counter read slower than the pairs for an added
+leaf in a separate six pairs (14.0ms to 14.9ms against 12.2ms to 13.4ms), so it
+counts by index. Three alternating pairs of the `MEASURE_COST=1` command at load
+averages 1.10 to 1.36, medians over eleven cycles, put the work outside the
+stages for an added leaf at 77.1ms to 79.8ms before and 65.1ms to 68.6ms after,
+for a resize at 59.7ms to 61.3ms before and 49.5ms to 51.5ms after, and for a
+removed leaf at 59.7ms to 61.7ms before and 48.9ms to 51.4ms after. Stages this
+did not change read higher in the same runs: the position stage 36.1ms to 37.7ms
+before and 41.6ms to 42.9ms after for a resize and 31.2ms to 32.5ms before and
+36.1ms to 37.1ms after for a removed leaf, and the added leaf's order stage
+76.5ms to 79.8ms before and 80.7ms to 81.5ms after. Why is not established, and
+it gives back part of the saving: the whole resize went from 132ms to 136ms down
+to 127ms to 131ms and the removed leaf from 124ms to 133ms down to 117ms to
+123ms, while the added leaf (225ms to 230ms before, 217ms to 226ms after) did
+not separate. The cold run read higher too, 784ms to 788ms before and 789ms to
+797ms after. These timings do not replace the Apple M4 table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
