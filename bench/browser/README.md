@@ -2618,7 +2618,9 @@ what the page uses and when the runner fails.
   too coarse for passes that take a tenth of a millisecond. The page reports
   the largest power of two dividing every tick as `grainNs`, and the runner
   exits non-zero at 1,000 ns or more. With `--enable-webgpu-developer-features` it
-  was 1 ns.
+  was 1 ns. On an NVIDIA RTX 4090 the flag takes it to 1,024 ns and no
+  further, which is [not Chrome's
+  rounding](#timestamp-steps-and-the-webgl2-timer-query-on-the-nvidia-rtx-4090-2026-12-01).
 - **A pass with no draw call gets an end of 0.** That is why there is no
   `--parts` for an empty scene: its scene pass has no draw. The page files such
   a pass as `noReading`, and the runner exits non-zero if any pass has one.
@@ -2723,7 +2725,9 @@ an NVIDIA RTX 4090 exposes it through ANGLE's D3D11 backend (measured only
 with `--enable-webgpu-developer-features`), but the readings there are mostly
 rounded to 1,024 ns and cannot be read as GPU work time
 ([the fallback on that
-adapter](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30)).
+adapter](#the-webgl2-fallback-at-10000-on-the-nvidia-rtx-4090-2026-11-30);
+[what was
+tried](#timestamp-steps-and-the-webgl2-timer-query-on-the-nvidia-rtx-4090-2026-12-01)).
 
 ## Springs in flight on WebGPU (M4.10)
 
@@ -7273,6 +7277,96 @@ query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000
 
 Hit testing is not in these rows. Still not covered, all on the NVIDIA
 adapter: unrounded GPU timestamps and a usable GPU time on the WebGL2 fallback.
+
+### Timestamp steps and the WebGL2 timer query on the NVIDIA RTX 4090 (2026-12-01)
+
+`tsk_d6038eef08ea`, the last two NVIDIA cells of the matrix (`tsk_ad4b7ce0d93b`),
+at main `6c1a212`. The WSL2 machine (AMD Ryzen 9 9900X), driving Google Chrome
+158.0.8127.38 on the Windows side, headed, driver 621.40, adapter `nvidia`
+`lovelace`, not a fallback. WebGL2 contexts named ANGLE's D3D11 renderer for the
+RTX 4090. **Two driver resets stopped the work**; see the end of the section
+before running any of it again.
+
+**The 1,024 ns step is not Chrome's rounding.** A page outside the renderer, one
+canvas pass per frame (and twenty back to back in one mode), took the largest
+number dividing every WebGPU timestamp, over three modes per launch:
+
+| Launch flags | Divisor of every timestamp |
+| --- | --- |
+| none | 65,536 ns |
+| `--enable-webgpu-developer-features` | 1,024 ns |
+| `--enable-unsafe-webgpu` | 1,024 ns |
+| `--enable-webgpu-developer-features --disable-dawn-features=timestamp_quantization` | 1,024 ns |
+
+So the developer flag does turn Chrome's rounding off here, as the [GPU time
+section](#gpu-time-per-pass-on-webgpu-m410) says, and 1,024 ns is what is left.
+With no flags the WebGL2 elapsed times on the same page were also multiples of
+1,024 ns, apart from one of 64. A D3D11 program outside Chrome, issuing timestamp queries on the
+default adapter, read a 1 GHz clock: 1,067 of 2,000 timestamps taken back to
+back were multiples of 1,024, and the rest had a step of 32 to 512; of 300
+taken about 16 ms apart, 263 were, and the rest had a step of 32 to 256. So the
+clock moves in steps of 1,024 ns at some times and 32 at others,
+which is also what the 32 ns modes in earlier sections show. What selects the
+step was not traced, and whether the clock belongs to the driver or the GPU was
+not separated. The runner still exits non-zero at 1,000 ns or more, so every
+NVIDIA `--gpu` run fails on the step; its message now says which rounding it saw.
+
+**The timer query can be read when the pass is simple.** On the same page a
+full-screen draw of a loop-heavy shader read 1.444 ms at the median from the
+WebGL2 query and 1.444 ms from the WebGPU timestamps with the developer flag, so
+the query is not wrong in general. The bracket of a real frame is where it
+differs.
+
+**A flush after the query removes the one-tick readings.** With the profile's
+page edited (not committed) to call `gl.flush()` before the query begins or
+after it ends, `--motion=springs --sizes=10000 --edges=straight,smooth
+--moving=1,0.1 --frames=600 --dpr=1`, one run each in one launch with the
+developer flag, parity check passed first, load average at most 0.58. Medians /
+95th percentiles in milliseconds, the WebGPU column the frame's passes summed
+in the same launch:
+
+| Edges | Moving | Mode | No flush | Flush before | Flush after | WebGPU |
+| --- | --- | --- | --- | --- | --- | --- |
+| straight | all | still | 0.33 / 18.10 | 0.27 / 0.37 | 0.37 / 0.59 | 0.16 / 0.22 |
+| straight | all | animated | 1.29 / 1.31 | 1.30 / 1.30 | 1.29 / 1.31 | 0.14 / 0.15 |
+| straight | a tenth | still | 0.36 / 18.15 | 0.35 / 0.38 | 0.44 / 0.54 | 0.17 / 0.22 |
+| straight | a tenth | animated | 1.30 / 14.19 | 1.30 / 14.12 | 1.29 / 1.30 | 0.15 / 0.15 |
+| smooth | all | still | 0.80 / 18.20 | 0.73 / 0.77 | 0.86 / 1.09 | 1.22 / 1.24 |
+| smooth | all | animated | 3.77 / 4.05 | 3.78 / 4.06 | 3.77 / 4.06 | 0.49 / 0.53 |
+| smooth | a tenth | still | 0.87 / 18.12 | 0.75 / 0.79 | 0.86 / 1.10 | 1.22 / 1.25 |
+| smooth | a tenth | animated | 4.82 / 11.56 | 4.96 / 11.62 | 4.42 / 4.46 | 0.56 / 0.57 |
+
+An earlier pass over straight edges with every node moving, without the developer
+flag, agreed: still p95 18.06 with no flush, 0.63 with one after, 0.40 with one
+before. Ending the query when three binds the canvas and beginning another left
+the readings in the first part (still p95 18.03) and in the second (14.07). This
+fits a query whose two ends are submitted at different times, which was not
+traced. With a flush after it, the 95th percentile is at most 1.31 ms on the
+straight and still rows and 4.46 on the smooth animated ones, where without it
+the still rows read 18.1 to 18.2. A flush before it leaves the rows with a
+tenth moving at 11.6 and 14.1.
+The median with smooth edges animated is 3.8 to 4.4 ms against WebGPU's 0.5, so
+**the fallback's GPU time is still not established**: the query covers the
+uploads of `setNodes` and `setEdges`, which the WebGPU passes leave out, and
+how much that is was not measured.
+At DPR 2 only the run with no flush finished (still p95 19.86 to 22.28).
+
+**Two driver resets stopped it.** Windows logged `nvlddmkm` 14 and 153
+(`UCodeReset TDR`, then a reset) at 21:20:39 and 21:24:48 UTC, 4 and 3 seconds
+into runs with the flush after the query, at DPR 2 and DPR 1. The same variant
+had finished twice before (600 frames at DPR 1). No such event was in that log
+between 2026-11-24 and then, though profiles ran there on 2026-11-30 and 2026-12-01.
+Afterwards WebGL2 context creation returned null in Chrome and 18 of the 24
+planned runs failed, so nothing here has the planned three repeats; the WebGPU
+run at 21:22:55 to 21:24:45 between the resets is within 0.06 ms of the table's
+column.
+That machine has an open history of such resets under other workloads, so the
+variant is not shown to cause them. It is not in the page, and was not run
+again: a reset there can take down what shares the GPU.
+
+Open: what selects the 32 ns and 1,024 ns steps, what the fallback's query
+covers, and whether the flush is safe. Measuring that needs the maintainer's
+agreement, since the GPU is in a desktop, or a machine without that history.
 
 ### PR #159 refreshed with reclaimable, partial-motion spares (2026-11-18)
 
