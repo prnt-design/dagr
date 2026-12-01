@@ -445,6 +445,7 @@ describe('layout result', () => {
     } catch (error) {
       expect(error).toBeInstanceOf(StageContractError);
       expect((error as StageContractError).stage).toBe('infinite-route');
+      expect((error as StageContractError).message).toContain('route point 1 (NaN, 0)');
       return;
     }
     throw new Error('layout should have rejected the non-finite route point');

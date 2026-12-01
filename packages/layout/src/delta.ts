@@ -194,10 +194,12 @@ function boxDiffers(left: NodeGeometry, right: NodeGeometry, epsilon: number): b
  */
 function routeDiffers(left: readonly Point[], right: readonly Point[], epsilon: number): boolean {
   if (left.length !== right.length) return true;
-  for (const [index, point] of left.entries()) {
+  // Counted by index: `for...of` was measured slower here than `entries()` pairs.
+  for (let index = 0; index < left.length; index += 1) {
+    const point = left[index];
     const other = right[index];
     // Unreachable: the lengths are equal, so the index is in both.
-    if (other === undefined) return true;
+    if (point === undefined || other === undefined) return true;
     if (differs(point.x, other.x, epsilon) || differs(point.y, other.y, epsilon)) return true;
   }
   return false;
