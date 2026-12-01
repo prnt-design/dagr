@@ -760,12 +760,16 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     2026-12-01 UTC on main `f03c12f`: the same machine, Chrome and pairing,
     `fit` and zoom 1, every node moving, 17.6 to 17.9 ms tick. Straight edges
     hold the tick on both backends. Smooth edges with every node moving miss
-    less on the fallback in eleven pairs of twelve: at zoom 1 13.3% to 22.9%
-    of ticks at DPR 1 and 13.4% to 20% at DPR 2 against WebGPU's 25% to 27.1%
-    and 23.6% to 25.8%, at `fit` and DPR 2 10.2% to 16.5% against 16.9% to
-    19.1%, and at `fit` and DPR 1 17.6% to 18.7% against 16% to 21.3%, which
-    do not separate. Its step medians sum lower in every pair, with `setEdges`
-    0.1 to 1.4 ms lower (not traced). See
+    less on the fallback in eleven pairs of twelve, by 0.4 to 13.6 points: at
+    zoom 1 13.3% to 22.9% of ticks at DPR 1 and 13.4% to 20.0% at DPR 2
+    against WebGPU's 25.0% to 27.1% and 23.6% to 25.8%, at `fit` and DPR 2
+    10.2% to 16.5% against 16.9% to 19.1%, and at `fit` and DPR 1 17.6% to
+    18.7% against 16.0% to 21.3%, which do not separate. That is against this
+    launch's WebGPU, which misses more than the 2026-11-18 rows everywhere but
+    `fit` and DPR 1 (unpaired, not traced). The fallback's step medians sum
+    lower in every pair, with `setEdges` 0.1 to 1.4 ms lower, and `advance`
+    0.6 to 1.6 ms lower in the five pairs with the widest gaps (not traced).
+    `render`'s p99 on the fallback is 6.4 to 12.3 ms against 1.5 to 1.6. See
     [the fallback with rich nodes on the NVIDIA adapter](bench/browser/README.md#the-webgl2-fallback-with-rich-nodes-at-10000-on-the-nvidia-rtx-4090-2026-12-01).
 
   Remaining task: `tsk_ad4b7ce0d93b` (Backlog, behind the 2026-10-29 priority
