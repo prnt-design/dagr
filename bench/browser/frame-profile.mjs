@@ -494,7 +494,9 @@ if (gpu) {
   if (coarsest >= 1000) {
     console.error(
       backend === 'webgpu'
-        ? `timestamps are rounded to ${coarsest} ns; DAGR_CHROMIUM_ARGS=--enable-webgpu-developer-features turns that off`
+        ? coarsest >= 65536
+          ? `timestamps are rounded to ${coarsest} ns; DAGR_CHROMIUM_ARGS=--enable-webgpu-developer-features turns Chrome's rounding off`
+          : `timestamps step by ${coarsest} ns, finer than Chrome's 65,536 ns rounding`
         : `timer query readings are rounded to ${coarsest} ns`,
     );
     process.exitCode = 1;
