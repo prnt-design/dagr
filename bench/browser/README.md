@@ -6995,10 +6995,11 @@ animated mode.
 
 Three pairs at each DPR, DPR 1 and 2 alternating, WebGPU first in the first
 and third pairs and WebGL2 first in the second, one run at a time. The twelve
-runs took from 03:15 to 05:08 UTC, the whole set, with none repeated or set
-aside. An attempt started at 03:03 was stopped at 03:13, because the SSH
-session holding it would have ended before the set did; its one finished run,
-WebGPU at DPR 1, missed no tick and is not in the table. Each run waited for a
+runs took from 03:15 to 05:07 UTC, none of them repeated or set aside. An
+earlier attempt, started at 03:03, was stopped at 03:13, because the SSH
+session holding it would have ended before the set did, and the set was
+started again from the beginning; the attempt's one finished run, WebGPU at
+DPR 1, missed no tick and is not in the table. Each run waited for a
 one-minute load average under 0.5 in WSL2, and that load, sampled every 10
 seconds during the runs, never passed 0.73; it does not see work on the
 Windows side. The control tick read 17.6 to 17.8 ms in every run, as at
@@ -7094,24 +7095,26 @@ query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000
   every node moving, `render`'s p99 on WebGL2 is 0.4 to 0.9 ms over the three
   sizes and both ratios and its longest 1.3, against 0.4 to 0.8 and 1.3 on
   WebGPU. At 10,000 and `fit` on that row, in another launch, its p99 was 16.4
-  to 17.0 ms at DPR 1. The longest `render` on any WebGL2 row here is 2.9 ms,
-  on smooth edges with a tenth moving at 5,000 (1.3 on WebGPU, over every
-  row). Sizes between 5,000 and 10,000 were not measured, and what blocks at
-  10,000 was not traced.
+  to 17.0 ms at DPR 1, and 12.9, 7.8 and 1.5 over the three runs at DPR 2. The
+  longest `render` on any WebGL2 row here is 2.9 ms, on smooth edges with a
+  tenth moving at 5,000, where the six runs' longest were 1.0 to 2.9 (0.8 to
+  1.1 on WebGPU). Sizes between 5,000 and 10,000 were not measured, and what
+  blocks at 10,000 was not traced.
 - **A retarget's `apply` reads higher on the fallback with every node
-  moving.** It is higher in every pair at 2,500 and 5,000 but one (smooth at
-  5,000, DPR 2), by 0.1 to 0.9 ms with straight edges and 0.1 to 1.7 with
-  smooth. At 1,000 it is 0.2 to 0.3 higher in every pair with smooth edges and
+  moving.** It is higher in every pair at 2,500 and 5,000 but one, by 0.1 to
+  0.9 ms with straight edges and 0.1 to 1.7 with smooth. The one is smooth
+  edges at 5,000, DPR 2, where WebGL2 read 0.2 ms lower and the ranges
+  overlap (7.4 to 7.9 ms against 6.0 to 8.1). At 1,000 it is 0.2 to 0.3 higher in every pair with smooth edges and
   0.0 to 0.2 with straight. `advance` is 0.2 to 0.4 ms higher in every pair on
   smooth edges with every node moving at 5,000. These steps do not call the
   backend; as on the Apple M4, where the rise comes from was not traced.
-- **`setEdges` and `render` read slightly lower on the fallback at 5,000.** On
-  smooth edges with every node moving `setEdges` is 0.1 to 0.9 ms lower in
-  every pair, and `render` is 0 to 0.2 ms lower on every animated row.
-  Between retargets the smooth all-moving row's step
-  medians, `input` included, sum to 5.8 to 6.6 ms on WebGL2 and 5.8 to 7.2 on
-  WebGPU, and with a retarget's `apply` to 13.8 to 14.4 and 12.1 to 14.6, both
-  inside one tick.
+- **At 5,000 `render` reads slightly lower on the fallback, and so does
+  `setEdges` on the heaviest row.** `render` is 0 to 0.2 ms lower on every
+  animated row. On smooth edges with every node moving `setEdges` is 0.1 to
+  0.9 ms lower in every pair. Between retargets that row's step medians,
+  `input` included, sum to 5.8 to 6.6 ms on WebGL2 and 5.8 to 7.2 on WebGPU,
+  and with a retarget's `apply` to 13.8 to 14.4 and 12.1 to 14.6, both inside
+  one tick.
 
 Hit testing is not in these rows. Still not covered, all on the NVIDIA
 adapter: unrounded GPU timestamps, a usable GPU time on the WebGL2 fallback,
