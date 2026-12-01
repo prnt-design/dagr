@@ -765,8 +765,8 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     against WebGPU's 25.0% to 27.1% and 23.6% to 25.8%, at `fit` and DPR 2
     10.2% to 16.5% against 16.9% to 19.1%, and at `fit` and DPR 1 17.6% to
     18.7% against 16.0% to 21.3%, which do not separate. That is against this
-    launch's WebGPU, which misses more than the 2026-11-18 rows everywhere but
-    `fit` and DPR 1 (unpaired, not traced). The fallback's step medians sum
+    launch's WebGPU, which misses more on this row than on 2026-11-18, without
+    overlap except at `fit` and DPR 1 (unpaired, not traced). The fallback's step medians sum
     lower in every pair, with `setEdges` 0.1 to 1.4 ms lower, and `advance`
     0.6 to 1.6 ms lower in the five pairs with the widest gaps (not traced).
     `render`'s p99 on the fallback is 6.4 to 12.3 ms against 1.5 to 1.6. See

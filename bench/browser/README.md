@@ -7144,18 +7144,18 @@ DAGR_CDP=http://127.0.0.1:9445 node bench/browser/frame-profile.mjs --backend=we
 
 The WSL2 machine (AMD Ryzen 9 9900X), driven over SSH from the Mac mini and
 started in the signed-in session as [the smaller
-sizes](#sizes-below-10000-on-the-nvidia-rtx-4090-2026-11-17) describe, driving Google Chrome 158.0.8127.38 on the Windows side, headed, no
-flags beyond the helper's. The parity check passed before the runs.
-`renderer.backend` was the backend asked for on every row of every run. Every
-WebGL2 context named `ANGLE (NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684)
-Direct3D11 vs_5_0 ps_5_0, D3D11)`, not SwiftShader, and on the WebGPU runs the
-adapter was `nvidia` `lovelace`, not a fallback. Every row's first frame lit
-pixels: 348,126 to 362,451 at DPR 1 and 1,157,790 to 1,405,048 at DPR 2, the
-same number on both backends except smooth edges at `fit`, where WebGL2 lit
-25 more at DPR 1 and 34 more at DPR 2. Viewport 1280 by 720, 13,169 edges, 60
-warm-up and 1,200 measured frames per mode. At `fit` (zoom 0.0715) the overlay
-held no elements; at zoom 1 it had 85 to 88 labels attached at the end of each
-mode.
+sizes](#sizes-below-10000-on-the-nvidia-rtx-4090-2026-11-17) describe, driving
+Google Chrome 158.0.8127.38 on the Windows side, headed, no flags beyond the
+helper's. The parity check passed before the runs. `renderer.backend` was the
+backend asked for on every row of every run. Every WebGL2 context named `ANGLE
+(NVIDIA, NVIDIA GeForce RTX 4090 (0x00002684) Direct3D11 vs_5_0 ps_5_0,
+D3D11)`, not SwiftShader, and on the WebGPU runs the adapter was `nvidia`
+`lovelace`, not a fallback. Every row's first frame lit pixels: 348,126 to
+362,451 at DPR 1 and 1,157,790 to 1,405,048 at DPR 2, the same number on both
+backends except smooth edges at `fit`, where WebGL2 lit 25 more at DPR 1 and 34
+more at DPR 2. Viewport 1280 by 720, 13,169 edges, 60 warm-up and 1,200
+measured frames per mode. At `fit` (zoom 0.0715) the overlay held no elements;
+at zoom 1 it had 85 to 88 labels attached at the end of each mode.
 
 Three pairs at each zoom and DPR, in the order `fit` DPR 1, `fit` DPR 2, zoom
 1 DPR 1, zoom 1 DPR 2, three times over, WebGPU first in the first and third
@@ -7227,7 +7227,7 @@ query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000
   19.1%, less in all three pairs but by 0.4 points in the first, and at `fit`
   and DPR 1 17.6% to 18.7% against 16.0% to 21.3%, less in two pairs and more
   in one, which does not separate. At DPR 2 this is the reverse of the Apple
-  M4, where the fallback missed more than its one WebGPU run at both zooms. At
+  M4, where the fallback missed more than the one WebGPU run at each zoom. At
   zoom 1 and DPR 1 it is the reverse of this machine's plain shapes, where the
   fallback missed more in all three pairs.
 - **WebGPU itself misses more here than in the [2026-11-18
@@ -7238,7 +7238,8 @@ query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000
   overlapping; only `fit` and DPR 1 overlaps (16.0% to 21.3% against 12.1% to
   18.1%). The two dates are not paired and the rise was not traced, so the
   comparison with the fallback rests on this launch's pairs alone. WebGL2 here
-  reads above those WebGPU rows at `fit` and DPR 2 too.
+  also reads above those WebGPU rows at `fit` and DPR 2, and overlaps them
+  elsewhere.
 - **The step medians are lower on the fallback, and the sums sit at the
   tick.** Between retargets that row's medians (`advance`, `setNodes`,
   `setEdges`, `richNodes`, `sync`, `render` and `input`) sum to less on WebGL2
@@ -7250,15 +7251,15 @@ query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000
   runs whose `advance` read 2.9 to 3.2 ms, against 4.3 to 5.9 in the other
   seven and 3.8 to 4.7 on WebGPU. Neither `advance` nor `setEdges` calls the
   backend, and where either gap comes from was not traced.
-- **`render`'s tail is there with rich nodes too, and reaches p95.** On that
-  row on WebGL2 its p95 is 8.0 to 9.3 ms at `fit` and 1.1 to 4.7 at zoom 1, its
-  p99 9.7 to 12.3 and 6.4 to 7.3, and its longest 12.2 to 18.9 and 8.5 to
-  13.1, against 1.3 to 1.4, 1.5 to 1.6 and 2.1 to 6.0 on WebGPU over both
-  zooms. Without rich nodes, in other launches, the zoom 1 p95 was 1.0 ms, and
-  the p99 15.4 to 17.0 at DPR 1 and, at DPR 2, 9.1 to 9.9 at zoom 1 and 12.9,
-  7.8 and 1.5 at `fit`, so the p99 is lower here except at `fit` and DPR 2
-  (10.3 to 12.1). Not traced. On the straight rows `render` stays at or below
-  3.3 ms on both backends.
+- **`render`'s tail is there with rich nodes too, and reaches p95 in eleven
+  runs of twelve.** On that row on WebGL2 its p95 is 8.0 to 9.3 ms at `fit` and
+  1.1 to 4.7 at zoom 1, its p99 9.7 to 12.3 and 6.4 to 7.3, and its longest
+  12.2 to 18.9 and 8.5 to 13.1, against 1.3 to 1.4, 1.5 to 1.6 and 2.1 to 6.0
+  on WebGPU over both zooms. Without rich nodes, in other launches, the zoom 1
+  p95 was 1.0 ms, and the p99 15.4 to 17.0 at DPR 1 and, at DPR 2, 9.1 to 9.9
+  at zoom 1 and 12.9, 7.8 and 1.5 at `fit`, so the p99 is lower here except at
+  `fit` and DPR 2 (10.3 to 12.1). Not traced. On the straight rows `render`
+  stays at or below 3.3 ms on both backends.
 - **A retarget's `apply` separates only at `fit` and DPR 1, where it is higher
   on the fallback.** There it read 22.2 to 23.1 ms against 19.6 to 19.9; at
   the other three zoom and ratio combinations the ranges overlap (17.7 to 23.0
