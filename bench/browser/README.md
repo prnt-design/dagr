@@ -7104,10 +7104,11 @@ query [cannot be read as GPU work on this machine](#the-webgl2-fallback-at-10000
   moving.** It is higher in every pair at 2,500 and 5,000 but one, by 0.1 to
   0.9 ms with straight edges and 0.1 to 1.7 with smooth. The one is smooth
   edges at 5,000, DPR 2, where WebGL2 read 0.2 ms lower and the ranges
-  overlap (7.4 to 7.9 ms against 6.0 to 8.1). At 1,000 it is 0.2 to 0.3 higher in every pair with smooth edges and
-  0.0 to 0.2 with straight. `advance` is 0.2 to 0.4 ms higher in every pair on
-  smooth edges with every node moving at 5,000. These steps do not call the
-  backend; as on the Apple M4, where the rise comes from was not traced.
+  overlap (7.4 to 7.9 ms against 6.0 to 8.1). At 1,000 it is 0.2 to 0.3
+  higher in every pair with smooth edges and 0.0 to 0.2 with straight.
+  `advance` is 0.2 to 0.4 ms higher in every pair on smooth edges with every
+  node moving at 5,000. These steps do not call the backend; as on the Apple
+  M4, where the rise comes from was not traced.
 - **At 5,000 `render` reads slightly lower on the fallback, and so does
   `setEdges` on the heaviest row.** `render` is 0 to 0.2 ms lower on every
   animated row. On smooth edges with every node moving `setEdges` is 0.1 to
