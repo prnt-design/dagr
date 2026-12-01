@@ -766,10 +766,11 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     10.2% to 16.5% against 16.9% to 19.1%, and at `fit` and DPR 1 17.6% to
     18.7% against 16.0% to 21.3%, which do not separate. That is against this
     launch's WebGPU, which misses more on this row than on 2026-11-18, without
-    overlap except at `fit` and DPR 1 (unpaired, not traced). The fallback's step medians sum
-    lower in every pair, with `setEdges` 0.1 to 1.4 ms lower, and `advance`
-    0.6 to 1.6 ms lower in the five pairs with the widest gaps (not traced).
-    `render`'s p99 on the fallback is 6.4 to 12.3 ms against 1.5 to 1.6. See
+    overlap except at `fit` and DPR 1 (unpaired, not traced). The fallback's
+    step medians sum lower in every pair, with `setEdges` 0.1 to 1.4 ms lower,
+    and `advance` 0.6 to 1.6 ms lower in the five pairs with the widest gaps
+    (not traced). `render`'s p99 on the fallback is 6.4 to 12.3 ms against 1.5
+    to 1.6. See
     [the fallback with rich nodes on the NVIDIA adapter](bench/browser/README.md#the-webgl2-fallback-with-rich-nodes-at-10000-on-the-nvidia-rtx-4090-2026-12-01).
 
   Remaining task: `tsk_ad4b7ce0d93b` (Backlog, behind the 2026-10-29 priority
