@@ -773,19 +773,23 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     to 1.6. See
     [the fallback with rich nodes on the NVIDIA adapter](bench/browser/README.md#the-webgl2-fallback-with-rich-nodes-at-10000-on-the-nvidia-rtx-4090-2026-12-01).
   - Timestamp steps and the WebGL2 timer query on the NVIDIA RTX 4090,
-    2026-12-01 UTC on main `6c1a212`: Chrome 158 headed, WebGPU, `nvidia`
-    `lovelace`, not a fallback adapter. The developer flag turns Chrome's 65,536
-    ns rounding off and 1,024 ns remains, a step a D3D11 program outside Chrome
-    also reads. A `gl.flush()` after the timer query removes the one-tick
-    readings (one run per row), but two NVIDIA driver resets during that
-    variant stopped the runs, cause not established. The flush is not shipped
+    2026-12-01 UTC on main `6c1a212`: Chrome 158 headed, `nvidia`
+    `lovelace`, not a fallback adapter. On WebGPU the
+    developer flag turns Chrome's 65,536 ns rounding off and 1,024 ns remains, a step most timestamps
+    of a D3D11 program outside Chrome share. On WebGL2 (ANGLE D3D11) a
+    `gl.flush()` removes the one-tick readings on still frames, and after the
+    timer query those with a tenth moving (DPR 1, one run per row), but two
+    NVIDIA driver resets in runs of that variant stopped the work, cause not
+    established. The flush is not shipped
     and the fallback's GPU time stays open. See
     [the section](bench/browser/README.md#timestamp-steps-and-the-webgl2-timer-query-on-the-nvidia-rtx-4090-2026-12-01).
 
   Remaining task: `tsk_ad4b7ce0d93b` (Backlog, behind the 2026-10-29 priority
-  refresh), complete the matrix with, on the NVIDIA adapter, unrounded GPU
-  timestamps and a usable GPU time on the WebGL2 fallback. The Apple M4 cells
-  are done. The 10k slice is merged; the whole matrix is not done.
+  refresh), complete the matrix with, on the NVIDIA adapter, a usable GPU
+  time on the WebGL2 fallback (`tsk_d6038eef08ea`) and what selects the 1,024 ns
+  step. After the two driver resets, measuring either on that desktop waits for
+  the maintainer's agreement, or for another NVIDIA machine, so it is not ready
+  for an unattended run. The Apple M4 cells are done. The 10k slice is merged; the whole matrix is not done.
   The [browser measurement record](bench/browser/README.md#springs-in-flight-on-webgpu-m410)
   preserves the optimization sequence, rejected experiments and reproduction
   details; [working notes](specs/roadmap-notes.md#m4-renderer-dagrrender)
