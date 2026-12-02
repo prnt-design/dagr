@@ -993,7 +993,8 @@ function cohortsOf(
   const impose = (layer: number[], position: Int32Array): void => {
     if (!any) return;
     cohorts.clear();
-    for (const [slot, node] of layer.entries()) {
+    for (let slot = 0; slot < layer.length; slot += 1) {
+      const node = at(layer, slot);
       const cohort = at(cohortOf, node);
       if (cohort === -1) continue;
       const found = cohorts.get(cohort);
@@ -1006,7 +1007,8 @@ function cohortsOf(
     for (const { members, slots } of cohorts.values()) {
       if (members.length < 2) continue;
       byKey(members);
-      for (const [rank, node] of members.entries()) {
+      for (let rank = 0; rank < members.length; rank += 1) {
+        const node = at(members, rank);
         const slot = at(slots, rank);
         layer[slot] = node;
         position[node] = slot;
