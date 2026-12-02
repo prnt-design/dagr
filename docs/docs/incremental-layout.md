@@ -493,8 +493,12 @@ both versions alternately inside the same relayouts put `influenceRegion` for
 an added leaf at 4.28ms to 4.32ms before and 2.79ms to 2.90ms after, and for a
 removed leaf at 3.73ms to 3.84ms before and 3.39ms to 3.42ms after, medians
 over about twenty calls, with a resize at 4.60ms to 4.82ms before and 4.74ms
-to 4.76ms after, within run-to-run variation. The whole relayout was not timed, since 1.4ms is under 1% of
-an added leaf. These timings do not replace the Apple M4 table above.
+to 4.76ms after, within run-to-run variation. The whole relayout was not
+timed, since 1.4ms is under 1% of an added leaf. Testing each edge's rank band
+before looking its endpoints up in the named nodes was tried first and measured
+slower, about 5.2ms for an added leaf, since the previous ranks hold every dummy
+and the named nodes only the graph's. These timings do not replace the Apple M4
+table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:

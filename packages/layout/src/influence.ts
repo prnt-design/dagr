@@ -346,6 +346,9 @@ function requireRankWindow(rankWindow: number | undefined): number {
  * graph's nodes it is 7ms to 9ms, most of what is left the edge pass. Both
  * passes are proportional to the drawing where a fast path is supposed to be
  * proportional to the patch.
+ * When the node pass names every node of the graph, the edge pass only
+ * collects ids, which took an added leaf's region on the 10k corpus from about
+ * 4.3ms to about 2.9ms (Apple M4, Node 25.6.1, 2026-12-02 UTC).
  *
  * ## What it names
  *
