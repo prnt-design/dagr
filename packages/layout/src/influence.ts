@@ -588,6 +588,7 @@ export function influenceRegion(input: InfluenceRegionInput): InfluenceSet {
   // patch or one the engine has not laid out yet, and either way its
   // coordinates are new.
   let ranked = 0;
+  let everyNode = true;
   for (const node of graph.nodes()) {
     const rank = previous.ranks.get(node.id);
     if (rank === undefined) {
@@ -595,6 +596,9 @@ export function influenceRegion(input: InfluenceRegionInput): InfluenceSet {
     } else if (!previous.virtualNodes.has(node.id)) {
       ranked += 1;
       if (rank >= lowest && rank <= deepest) nodes.add(node.id);
+      else if (!seedNodes.has(node.id)) everyNode = false;
+    } else if (!seedNodes.has(node.id)) {
+      everyNode = false;
     }
   }
   // The pass names every node of the previous run except those the graph no
@@ -614,6 +618,12 @@ export function influenceRegion(input: InfluenceRegionInput): InfluenceSet {
   }
 
   const edges = new Set<EdgeId>(seedEdges);
+  // An edge's endpoints are nodes of the graph, so when the pass named every
+  // one of them it named every edge, and no edge needs testing.
+  if (everyNode) {
+    for (const edge of graph.edges()) edges.add(edge.id);
+    return { nodes, edges };
+  }
   for (const edge of graph.edges()) {
     if (edges.has(edge.id)) continue;
     if (nodes.has(edge.source) || nodes.has(edge.target)) {

@@ -11,6 +11,10 @@ of doc prose.
 
 ## Unreleased
 
+- `influenceRegion` no longer tests each edge when it has already named every
+  node of the graph, since every edge is then named. The region is the same;
+  on the 10k corpus an added leaf's region drops from about 4.3ms to about
+  2.9ms (Apple M4, Node 25.6.1).
 - `diffLayout` no longer walks the previous result's nodes and edges when the
   counts show nothing was removed. The delta is the same; on the 10k corpus a
   resize's delta drops from about 3.2ms to about 2.2ms (Apple M4, Node
