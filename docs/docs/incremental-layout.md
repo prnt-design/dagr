@@ -438,17 +438,19 @@ not separate. The cold run read higher too, 784ms to 788ms before and 789ms to
 
 On 2026-12-02 UTC, the order stage's cohort imposition stopped reading each
 slot of a layer, and each member of a cohort, through an `entries()` pair. A
-warm run walks every node of every layer there, 184,222 on the 10k corpus. The
-layers it produces are unchanged. On the same Ryzen 9 9900X and Node, three
+warm run walks every node of every layer there, 184,222 on the 10k corpus, and
+again for each layer a sweep reorders. The layers it produces are unchanged. On the same Ryzen 9 9900X and Node, three
 alternating pairs of the `MEASURE_COST=1` command at load averages 0.77 to
 1.32, with the imposition instrumented, put its median over a run's warm order
-stages at 16.7ms to 17.1ms before and 9.3ms to 9.7ms after, and the added leaf's
+stages (both walks) at 16.7ms to 17.1ms before and 9.3ms to 9.7ms after, and the added leaf's
 order stage at 77.3ms to 79.1ms before and 69.1ms to 72.2ms after. The whole
-added leaf read 214ms to 220ms before and 210ms after in those pairs, but did
-not separate in an earlier three (207ms to 222ms before, 212ms to 220ms after).
-Reading the warm layering by `for...of` rather than `entries()`, which visits
-each layer rather than each node, made no difference (10.6ms to 11.6ms both
-ways) and was left as it was. These timings do not replace the Apple M4 table
+added leaf read 214ms to 220ms before and 210ms after in those pairs. An
+earlier three pairs measured the same change together with reading the warm
+layering by `for...of` rather than `entries()`, which visits each layer rather
+than each node. That read made no difference (10.6ms to 11.6ms both ways) and
+was left as it was. The imposition read 16.6ms to 18.1ms before and 9.6ms to
+10.4ms after in those pairs, and the whole added leaf did not separate (208ms to
+222ms before, 212ms to 221ms after). These timings do not replace the Apple M4 table
 above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
