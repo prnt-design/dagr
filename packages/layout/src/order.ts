@@ -1753,7 +1753,7 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
       const position = new Int32Array(count);
       const reposition = (): void => {
         for (const layer of layers) {
-          for (const [slot, node] of layer.entries()) position[node] = slot;
+          for (let slot = 0; slot < layer.length; slot += 1) position[at(layer, slot)] = slot;
         }
       };
       reposition();
@@ -1831,7 +1831,8 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
         const next = fromAbove ? index.upNext : index.downNext;
         movable.length = 0;
         slots.length = 0;
-        for (const [slot, node] of layer.entries()) {
+        for (let slot = 0; slot < layer.length; slot += 1) {
+          const node = at(layer, slot);
           const first = at(start, node);
           const last = at(start, node + 1);
           if (first === last) continue;
@@ -1858,7 +1859,8 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
             at(barycenter, left) - at(barycenter, right) ||
             at(median, left) - at(median, right),
         );
-        for (const [rank, node] of movable.entries()) {
+        for (let rank = 0; rank < movable.length; rank += 1) {
+          const node = at(movable, rank);
           const slot = at(slots, rank);
           layer[slot] = node;
           position[node] = slot;
