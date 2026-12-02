@@ -468,6 +468,20 @@ after. The whole added leaf read 211ms to 213ms before and 207ms to 212ms after,
 which does not separate, and a resize and a removed leaf, which skip the order
 stage, did not move. These timings do not replace the Apple M4 table above.
 
+Also on 2026-12-02 UTC, `diffLayout` stopped walking the previous result's
+nodes and edges to collect removals when the counts already show nothing was
+removed: every id the next result holds that was not added is one of the
+previous result's, so when those account for all of it there is nothing to
+find. For a resize or an added leaf on the 10k corpus that skips 10,000 node
+lookups and 40,000 edge lookups; a removed leaf, or an edge whose endpoints
+changed, still walks. The deltas are unchanged. On the Apple M4 under Node
+25.6.1 at a load average of about 3, three alternating pairs put `diffLayout`
+on a 10k resize at 3.06ms to 3.37ms before and 2.13ms to 2.19ms after, medians
+over sixty calls. Medians over thirty relayouts put an added leaf at 155ms to
+158ms before and 151ms to 155ms after, less in all three pairs, and a whole
+resize, 84ms to 86ms, did not separate. These timings do not replace the Apple
+M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
