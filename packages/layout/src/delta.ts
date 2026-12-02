@@ -282,8 +282,8 @@ export function diffLayout(
     }
   }
   // Every id in `next` that was not added is a distinct id of `previous`, so
-  // when those account for all of `previous` nothing left and the walk is
-  // skipped: 10,000 lookups on the 10k corpus, and 40,000 for its edges below,
+  // when those account for all of `previous` nothing was removed and the walk
+  // is skipped: 10,000 lookups on the 10k corpus, and 40,000 for its edges below,
   // where a rebound id counts as added and so always forces the walk.
   const removedNodes: NodeId[] = [];
   if (next.nodes.size - addedNodes.length !== previous.nodes.size) {
