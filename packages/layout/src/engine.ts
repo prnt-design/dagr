@@ -74,10 +74,10 @@ const nothingMoved = (): InfluenceSet => ({ nodes: new Set(), edges: new Set() }
 /**
  * The delta of a relayout that changed nothing.
  *
- * Built rather than diffed: `diffLayout(previous, previous)` walks both rosters
- * to produce this, which is the pass the fast path exists to avoid, and it
- * would be walking a result against itself to learn what this file already
- * knows.
+ * Built rather than diffed: `diffLayout(previous, previous)` compares every
+ * node and edge to produce this, which is the pass the fast path exists to
+ * avoid, and it would be walking a result against itself to learn what this
+ * file already knows.
  */
 const noChange = (): LayoutDelta => ({
   nodes: { added: [], removed: [], moved: [] },

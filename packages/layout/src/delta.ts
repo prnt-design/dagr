@@ -256,7 +256,8 @@ export function requireEpsilon(epsilon: number | undefined): number {
  * matching case, since a node is an id and nothing else.
  *
  * Cost is one pass over each result, so O(nodes + edges) with a map lookup per
- * entry and no allocation for anything unchanged.
+ * entry and no allocation for anything unchanged. The pass over `previous` is
+ * skipped when the counts already show nothing was removed.
  *
  * @throws {InvalidConfigError} when `epsilon` is not a finite number that is
  * zero or greater.
@@ -280,9 +281,15 @@ export function diffLayout(
       movedNodes.push({ id, from: geometryOf(before), to: geometryOf(node) });
     }
   }
+  // Every id in `next` that was not added is a distinct id of `previous`, so
+  // when those account for all of `previous` nothing was removed and the walk
+  // is skipped: 10,000 lookups on the 10k corpus, and 40,000 for its edges below,
+  // where a rebound id counts as added and so always forces the walk.
   const removedNodes: NodeId[] = [];
-  for (const id of previous.nodes.keys()) {
-    if (!next.nodes.has(id)) removedNodes.push(id);
+  if (next.nodes.size - addedNodes.length !== previous.nodes.size) {
+    for (const id of previous.nodes.keys()) {
+      if (!next.nodes.has(id)) removedNodes.push(id);
+    }
   }
 
   const addedEdges: RoutedEdge[] = [];
@@ -307,8 +314,10 @@ export function diffLayout(
     }
   }
   const removedEdges: EdgeId[] = [];
-  for (const id of previous.edges.keys()) {
-    if (!next.edges.has(id) || rebound.has(id)) removedEdges.push(id);
+  if (next.edges.size - addedEdges.length !== previous.edges.size) {
+    for (const id of previous.edges.keys()) {
+      if (!next.edges.has(id) || rebound.has(id)) removedEdges.push(id);
+    }
   }
 
   const bounds = boundsChange(previous.bounds, next.bounds, epsilon);

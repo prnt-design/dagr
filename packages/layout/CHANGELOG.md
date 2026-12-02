@@ -11,6 +11,10 @@ of doc prose.
 
 ## Unreleased
 
+- `diffLayout` no longer walks the previous result's nodes and edges when the
+  counts show nothing was removed. The delta is the same; on the 10k corpus a
+  resize's delta drops from about 3.2ms to about 2.2ms (Apple M4, Node
+  25.6.1).
 - The order stage no longer reads each node's position, or each reordered
   node and its slot, through an `entries()` pair. The layers are the same; on
   the 10k corpus a cold run drops from about 798ms to about 775ms, and an added
