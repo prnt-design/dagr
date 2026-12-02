@@ -11,8 +11,8 @@ of doc prose.
 
 ## Unreleased
 
-- The order stage's cohort imposition no longer reads each layer slot through
-  an `entries()` pair. The layers are the same; on the 10k corpus the
+- The order stage's cohort imposition no longer reads each layer slot, or
+  each cohort member, through an `entries()` pair. The layers are the same; on the 10k corpus the
   imposition drops from about 17ms to about 9.5ms on a warm run, and an added
   leaf's order stage from about 78ms to about 70ms (Ryzen 9 9900X, Node 22.22.1).
 - The route check, the bounds assertion and the delta's route comparison no

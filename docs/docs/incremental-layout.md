@@ -439,19 +439,21 @@ not separate. The cold run read higher too, 784ms to 788ms before and 789ms to
 On 2026-12-02 UTC, the order stage's cohort imposition stopped reading each
 slot of a layer, and each member of a cohort, through an `entries()` pair. A
 warm run walks every node of every layer there, 184,222 on the 10k corpus, and
-again for each layer a sweep reorders. The layers it produces are unchanged. On the same Ryzen 9 9900X and Node, three
-alternating pairs of the `MEASURE_COST=1` command at load averages 0.77 to
-1.32, with the imposition instrumented, put its median over a run's warm order
-stages (both walks) at 16.7ms to 17.1ms before and 9.3ms to 9.7ms after, and the added leaf's
-order stage at 77.3ms to 79.1ms before and 69.1ms to 72.2ms after. The whole
-added leaf read 214ms to 220ms before and 210ms after in those pairs. An
-earlier three pairs measured the same change together with reading the warm
-layering by `for...of` rather than `entries()`, which visits each layer rather
-than each node. That read made no difference (10.6ms to 11.6ms both ways) and
-was left as it was. The imposition read 16.6ms to 18.1ms before and 9.6ms to
-10.4ms after in those pairs, and the whole added leaf did not separate (208ms to
-222ms before, 212ms to 221ms after). These timings do not replace the Apple M4 table
-above.
+again for each layer a sweep reorders. The layers it produces are unchanged.
+On the same Ryzen 9 9900X and Node, three alternating pairs of the
+`MEASURE_COST=1` command at load averages 0.77 to 1.32, with the imposition
+instrumented, put its time in a warm order stage (the first pass and every
+sweep's, summed; the median over a run) at 16.7ms to 17.1ms before and 9.3ms
+to 9.7ms after. That is the whole walk, where the 2026-11-20 figure of about
+4ms above was its sort step alone, on the Apple M4. The added leaf's order
+stage went from 77.3ms to 79.1ms down to 69.1ms to 72.2ms, and the whole added
+leaf from 214ms to 220ms down to 210ms. An earlier three pairs measured the
+same change together with reading the warm layering by `for...of` rather than
+`entries()`, which visits each layer rather than each node. That read made no
+difference (10.6ms to 11.6ms both ways) and was left as it was. In those pairs
+the imposition read 16.6ms to 18.1ms before and 9.6ms to 10.4ms after, and the
+whole added leaf did not separate (208ms to 222ms before, 212ms to 221ms
+after). These timings do not replace the Apple M4 table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
