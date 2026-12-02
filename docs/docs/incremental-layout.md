@@ -455,6 +455,19 @@ the imposition read 16.6ms to 18.1ms before and 9.6ms to 10.4ms after, and the
 whole added leaf did not separate (208ms to 222ms before, 212ms to 221ms
 after). These timings do not replace the Apple M4 table above.
 
+On 2026-12-02 UTC, the order stage's two other per-node walks, the one that
+reads each node's position off the layers and the reorder that collects a
+layer's movable nodes and writes their sorted slots back, stopped reading
+through `entries()` pairs too. A cold run reorders every layer on every sweep,
+and a warm one only the layers it does not hold whole. The layers are
+unchanged. On the same Ryzen 9 9900X and Node, three alternating pairs of the
+`MEASURE_COST=1` command at load averages 1.22 to 1.93 put the cold run at
+795ms to 800ms before and 766ms to 778ms after, and the added leaf's order
+stage at 72.1ms to 73.8ms before and 68.8ms to 69.3ms after. The whole added
+leaf read 211ms to 213ms before and 207ms to 212ms after, which does not
+separate, and a resize and a removed leaf, which skip the order stage, did not
+move. These timings do not replace the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The order stage no longer reads each node's position, or each reordered
+  node and its slot, through an `entries()` pair. The layers are the same; on
+  the 10k corpus a cold run drops from about 798ms to about 775ms, and an added
+  leaf's order stage from about 73ms to about 69ms (Ryzen 9 9900X, Node
+  22.22.1).
 - The order stage's cohort imposition no longer reads each layer slot, or
   each cohort member, through an `entries()` pair. The layers are the same; on the 10k corpus the
   imposition drops from about 17ms to about 9.5ms on a warm run, and an added
