@@ -198,7 +198,7 @@ function attachment(centre: Point, size: Size, toward: Point, other: Point): Poi
  *
  * Each end is aimed at its own neighbour along the polyline, which for a route
  * with bends is the nearest dummy and for a bendless one is the other endpoint.
- * That is the only reason the chain is read before the first point is written.
+ * That is the only reason the bends are written before the first point.
  * {@link attachment} is handed BOTH, the neighbour it walks toward and the
  * edge's far endpoint, because its two caps bound distances to each of them and
  * on a chained edge those are not the same distance.
@@ -215,17 +215,17 @@ export const polylineRouteStage: RouteStage = authored({
       const from = requirePoint(input.positions, edge.source);
       const to = requirePoint(input.positions, edge.target);
       const chain = input.virtualChains.get(edge.id);
-      const head = chain?.[0];
-      const tail = chain?.at(-1);
-      const first = head === undefined ? to : requirePoint(input.positions, head);
-      const last = tail === undefined ? from : requirePoint(input.positions, tail);
-      const points: Point[] = [attachment(from, requireSize(input.sizes, edge.source), first, to)];
+      const points: Point[] = [from];
       if (chain !== undefined) {
         for (const id of chain) {
           const bend = requirePoint(input.positions, id);
           points.push({ x: bend.x, y: bend.y });
         }
       }
+      const bent = points.length > 1;
+      const first = bent ? points[1]! : to;
+      const last = bent ? points[points.length - 1]! : from;
+      points[0] = attachment(from, requireSize(input.sizes, edge.source), first, to);
       points.push(attachment(to, requireSize(input.sizes, edge.target), last, from));
       routes.set(edge.id, points);
     }
