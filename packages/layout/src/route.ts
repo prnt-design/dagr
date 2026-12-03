@@ -198,7 +198,7 @@ function attachment(centre: Point, size: Size, toward: Point, other: Point): Poi
  *
  * Each end is aimed at its own neighbour along the polyline, which for a route
  * with bends is the nearest dummy and for a bendless one is the other endpoint.
- * That is the only reason the bends are written before the first point.
+ * That is the only reason the bends are written before the first point is computed.
  * {@link attachment} is handed BOTH, the neighbour it walks toward and the
  * edge's far endpoint, because its two caps bound distances to each of them and
  * on a chained edge those are not the same distance.
