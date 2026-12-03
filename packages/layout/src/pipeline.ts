@@ -1044,12 +1044,12 @@ class HeldSizes implements ReadonlyMap<NodeId, Size> {
   readonly base: ReadonlyMap<NodeId, Size>;
   readonly size: number;
   readonly #added: ReadonlyMap<NodeId, Size>;
-  readonly #resized: ReadonlyMap<NodeId, Size>;
-  readonly #gone: ReadonlySet<NodeId>;
-  readonly #nodes: ReadonlyMap<NodeId, Size>;
   // Kept apart from the added ids so that a read of an id `base` holds, which
   // is every held dummy, is one lookup on `base` when nothing was resized or
   // removed, as on an added leaf.
+  readonly #resized: ReadonlyMap<NodeId, Size>;
+  readonly #gone: ReadonlySet<NodeId>;
+  readonly #nodes: ReadonlyMap<NodeId, Size>;
   readonly #exact: boolean;
 
   constructor(
