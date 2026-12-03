@@ -534,10 +534,10 @@ stage's two endpoint reads for each of 40,000 edges), through an added leaf's
 view took 10.15ms before and 7.05ms to 7.09ms after, medians over fifty reads in
 each of two processes, and a resize's view 9.93ms to 10.01ms before and 10.06ms
 to 10.10ms after. Seven alternating pairs of processes, a separate session from
-the grid position paragraph's at a load average of 2 to 2.7, put a whole added leaf at
-145.8ms to 153.9ms before and 142.3ms to 151.5ms after, less in five of them, so
-it does not separate from run-to-run variation. These timings do not replace the
-Apple M4 table above.
+the grid position paragraph's at a load average of 2 to 2.7, put a whole added
+leaf at 145.8ms to 153.9ms before and 142.3ms to 151.5ms after, less in five of
+them, so it does not separate from run-to-run variation. These timings do not
+replace the Apple M4 table above.
 
 Keeping the previous run's routes was measured, also on 2026-12-03 UTC, and not
 adopted. After an added leaf on the 10k corpus, 38,362 of the 40,001 routes and
@@ -545,16 +545,16 @@ adopted. After an added leaf on the 10k corpus, 38,362 of the 40,001 routes and
 resize to 400 by 300, 8,860 of the 40,001 routes do. A route stage that kept an
 edge's previous route whenever its bends and both recomputed attachments matched
 it exactly gave the same routes, but checking a route looks up every bend on it
-and recomputes both ends, which is the work keeping it was meant to save. On the Apple M4 under Node
-25.6.1 at load averages of 2 to 2.7, three alternating pairs of processes put an
-added leaf at 148.6ms to 160.1ms before and 150.7ms to 151.1ms after and a
-removed leaf at 73.3ms to 79.5ms before and 77.6ms to 79.5ms after, neither
-separating, a resize to 400 by 300 at 81.2ms to 82.0ms before and 86.4ms to
-88.6ms after, and the resize back at 75.6ms to 78.9ms before and 83.6ms to
-86.7ms after, both slower in all three pairs, medians over eleven relayouts.
-Keeping routes, and likely positions too, would pay only once a run can name
-what moved without visiting every roster member. These timings do not replace
-the Apple M4 table above.
+and recomputes both ends, which is the work keeping it was meant to save. On the
+Apple M4 under Node 25.6.1 at load averages of 2 to 2.7, three alternating pairs
+of processes put an added leaf at 148.6ms to 160.1ms before and 150.7ms to
+151.1ms after and a removed leaf at 73.3ms to 79.5ms before and 77.6ms to 79.5ms
+after, neither separating, a resize to 400 by 300 at 81.2ms to 82.0ms before and
+86.4ms to 88.6ms after, and the resize back at 75.6ms to 78.9ms before and
+83.6ms to 86.7ms after, both slower in all three pairs, medians over eleven
+relayouts. Keeping routes, and likely positions too, would pay only once a run
+can name what moved without visiting every roster member. These timings do not
+replace the Apple M4 table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
