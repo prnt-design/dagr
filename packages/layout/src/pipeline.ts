@@ -1016,16 +1016,17 @@ export function heldSizes(
   held: ReadonlyMap<NodeId, Size>,
 ): ReadonlyMap<NodeId, Size> {
   const base = held instanceof HeldSizes ? held.base : held;
-  const changed = new Map<NodeId, Size>();
+  const added = new Map<NodeId, Size>();
+  const resized = new Map<NodeId, Size>();
   let kept = 0;
   for (const [id, size] of nodes) {
     const was = base.get(id);
     if (was === undefined) {
-      changed.set(id, size);
+      added.set(id, size);
       continue;
     }
     kept += 1;
-    if (was.width !== size.width || was.height !== size.height) changed.set(id, size);
+    if (was.width !== size.width || was.height !== size.height) resized.set(id, size);
   }
   const gone = new Set<NodeId>();
   if (kept + dummies.size < base.size) {
@@ -1034,30 +1035,38 @@ export function heldSizes(
       if (!nodes.has(id) && !dummies.has(id) && base.has(id)) gone.add(id);
     }
   }
-  if (changed.size === 0 && gone.size === 0) return base;
-  return new HeldSizes(base, changed, gone, nodes, base.size - gone.size + nodes.size - kept);
+  if (added.size === 0 && resized.size === 0 && gone.size === 0) return base;
+  return new HeldSizes(base, added, resized, gone, nodes, base.size - gone.size + added.size);
 }
 
 /** The view {@link heldSizes} builds when the full run's map is not the answer. */
 class HeldSizes implements ReadonlyMap<NodeId, Size> {
   readonly base: ReadonlyMap<NodeId, Size>;
   readonly size: number;
-  readonly #changed: ReadonlyMap<NodeId, Size>;
+  readonly #added: ReadonlyMap<NodeId, Size>;
+  readonly #resized: ReadonlyMap<NodeId, Size>;
   readonly #gone: ReadonlySet<NodeId>;
   readonly #nodes: ReadonlyMap<NodeId, Size>;
+  // Kept apart from the added ids so that a read of an id `base` holds, which
+  // is every held dummy, is one lookup on `base` when nothing was resized or
+  // removed, as on an added leaf.
+  readonly #exact: boolean;
 
   constructor(
     base: ReadonlyMap<NodeId, Size>,
-    changed: ReadonlyMap<NodeId, Size>,
+    added: ReadonlyMap<NodeId, Size>,
+    resized: ReadonlyMap<NodeId, Size>,
     gone: ReadonlySet<NodeId>,
     nodes: ReadonlyMap<NodeId, Size>,
     size: number,
   ) {
     this.base = base;
-    this.#changed = changed;
+    this.#added = added;
+    this.#resized = resized;
     this.#gone = gone;
     this.#nodes = nodes;
     this.size = size;
+    this.#exact = resized.size === 0 && gone.size === 0;
   }
 
   /** Every id that could be a node `base` holds and the next run does not. */
@@ -1067,13 +1076,16 @@ class HeldSizes implements ReadonlyMap<NodeId, Size> {
   }
 
   get(id: NodeId): Size | undefined {
-    const changed = this.#changed.get(id);
-    if (changed !== undefined) return changed;
-    return this.#gone.has(id) ? undefined : this.base.get(id);
+    const held = this.base.get(id);
+    if (held === undefined) return this.#added.get(id);
+    if (this.#exact) return held;
+    if (this.#gone.has(id)) return undefined;
+    return this.#resized.get(id) ?? held;
   }
 
   has(id: NodeId): boolean {
-    return this.#changed.has(id) || (!this.#gone.has(id) && this.base.has(id));
+    if (this.base.has(id)) return !this.#gone.has(id);
+    return this.#added.has(id);
   }
 
   forEach(visit: (size: Size, id: NodeId, map: ReadonlyMap<NodeId, Size>) => void): void {
@@ -1082,9 +1094,9 @@ class HeldSizes implements ReadonlyMap<NodeId, Size> {
 
   *entries(): MapIterator<[NodeId, Size]> {
     for (const [id, size] of this.base) {
-      if (!this.#gone.has(id)) yield [id, this.#changed.get(id) ?? size];
+      if (!this.#gone.has(id)) yield [id, this.#resized.get(id) ?? size];
     }
-    for (const [id, size] of this.#changed) if (!this.base.has(id)) yield [id, size];
+    yield* this.#added;
   }
 
   *keys(): MapIterator<NodeId> {
