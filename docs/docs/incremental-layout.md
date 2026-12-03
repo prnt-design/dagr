@@ -514,6 +514,15 @@ at 78.2ms to 78.6ms before and 75.7ms to 76.9ms after, medians over about
 thirty relayouts, each less in all three pairs. These timings do not replace
 the Apple M4 table above.
 
+Also on 2026-12-03 UTC, `polylineRouteStage` stopped looking the first and last
+dummy of each chained edge up twice. It used to look them up once to aim the
+end attachments and again to write the bends; it now writes the bends first and
+aims each attachment at the bend beside it. The routes are the same. On the
+Apple M4 under Node 25.6.1 at a load average of about 4, the stage alone over a
+cold run's input took 27.1ms to 27.5ms before and 25.3ms to 26.3ms after,
+medians over sixty calls in each of six alternating pairs of processes, less in
+all six. These timings do not replace the Apple M4 table above.
+
 Later on 2026-12-03 UTC, the held sizes' view started keeping the nodes added
 since the full run apart from the ones resized. A read of an id the full run's
 map holds, which is every held dummy, is then one lookup on that map when
@@ -529,6 +538,21 @@ the paragraph above's at a load average of 2 to 2.7, put a whole added leaf at
 145.8ms to 153.9ms before and 142.3ms to 151.5ms after, less in five of them, so
 it does not separate from run-to-run variation. These timings do not replace the
 Apple M4 table above.
+
+Keeping the previous run's routes was measured, also on 2026-12-03 UTC, and not
+adopted. After an added leaf on the 10k corpus, 38,362 of the 40,001 routes and
+9,972 of the 10,001 node positions come out the same as the run before; after a
+resize to 400 by 300, 8,860 of the 40,001 routes do. A route stage that kept an
+edge's previous route whenever its bends and both recomputed attachments matched
+it exactly gave the same routes, but checking a route looks up every point on
+it, which is the work keeping it was meant to save. On the Apple M4 under Node
+25.6.1 at load averages of 2 to 2.7, three alternating pairs of processes put an
+added leaf at 148.6ms to 160.1ms before and 150.7ms to 151.1ms after and a
+removed leaf at 73.3ms to 79.5ms before and 77.6ms to 79.5ms after, neither
+separating, and a resize at 81.2ms to 82.0ms before and 86.4ms to 88.6ms after,
+slower in all three pairs, medians over eleven relayouts. Keeping routes or
+positions pays only once a run can name what moved without visiting every
+roster member.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
