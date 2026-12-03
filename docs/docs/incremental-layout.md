@@ -500,6 +500,20 @@ slower, about 5.2ms for an added leaf, since the previous ranks hold every dummy
 and the named nodes only the graph's. These timings do not replace the Apple M4
 table above.
 
+On 2026-12-03 UTC, `gridPositionStage` stopped looking each node's size up
+twice. It reads a layer's sizes once to find the row's width and height, and
+used to read them again to place the row; it now keeps the widths from the
+first pass. On the 10k corpus that is 184,222 fewer lookups per run, and in a
+relayout they go through the held sizes' view. The positions are the same. On
+the Apple M4 under Node 25.6.1 at a load average of about 2, the stage alone
+over a cold run's input took 18.2ms to 18.5ms before and 15.9ms to 16.1ms after,
+medians over fifty calls in three runs, and three alternating pairs of processes
+put an added leaf at 158.0ms to 159.3ms before and 153.5ms to 154.8ms after, a
+resize at 82.9ms to 83.5ms before and 78.4ms to 81.2ms after, and a removed leaf
+at 78.2ms to 78.6ms before and 75.7ms to 76.9ms after, medians over about
+thirty relayouts, each less in all three pairs. These timings do not replace
+the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

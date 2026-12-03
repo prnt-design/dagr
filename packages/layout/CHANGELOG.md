@@ -11,6 +11,9 @@ of doc prose.
 
 ## Unreleased
 
+- `gridPositionStage` no longer looks each node's size up twice. The positions
+  are the same; on the 10k corpus a resize drops from about 83ms to about 79ms
+  (Apple M4, Node 25.6.1).
 - `influenceRegion` no longer tests each edge when it has already named every
   node of the graph, since every edge is then named. The region is the same;
   on the 10k corpus an added leaf's region drops from about 4.3ms to about
