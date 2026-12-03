@@ -1018,6 +1018,7 @@ export function heldSizes(
   const base = held instanceof HeldSizes ? held.base : held;
   const changed = new Map<NodeId, Size>();
   let kept = 0;
+  let resized = false;
   for (const [id, size] of nodes) {
     const was = base.get(id);
     if (was === undefined) {
@@ -1025,7 +1026,10 @@ export function heldSizes(
       continue;
     }
     kept += 1;
-    if (was.width !== size.width || was.height !== size.height) changed.set(id, size);
+    if (was.width !== size.width || was.height !== size.height) {
+      changed.set(id, size);
+      resized = true;
+    }
   }
   const gone = new Set<NodeId>();
   if (kept + dummies.size < base.size) {
@@ -1035,7 +1039,7 @@ export function heldSizes(
     }
   }
   if (changed.size === 0 && gone.size === 0) return base;
-  return new HeldSizes(base, changed, gone, nodes, base.size - gone.size + nodes.size - kept);
+  return new HeldSizes(base, changed, resized, gone, nodes, base.size - gone.size + nodes.size - kept);
 }
 
 /** The view {@link heldSizes} builds when the full run's map is not the answer. */
@@ -1043,18 +1047,22 @@ class HeldSizes implements ReadonlyMap<NodeId, Size> {
   readonly base: ReadonlyMap<NodeId, Size>;
   readonly size: number;
   readonly #changed: ReadonlyMap<NodeId, Size>;
+  /** Whether `changed` holds an id `base` does, so `base` cannot answer first. */
+  readonly #resized: boolean;
   readonly #gone: ReadonlySet<NodeId>;
   readonly #nodes: ReadonlyMap<NodeId, Size>;
 
   constructor(
     base: ReadonlyMap<NodeId, Size>,
     changed: ReadonlyMap<NodeId, Size>,
+    resized: boolean,
     gone: ReadonlySet<NodeId>,
     nodes: ReadonlyMap<NodeId, Size>,
     size: number,
   ) {
     this.base = base;
     this.#changed = changed;
+    this.#resized = resized;
     this.#gone = gone;
     this.#nodes = nodes;
     this.size = size;
@@ -1066,10 +1074,18 @@ class HeldSizes implements ReadonlyMap<NodeId, Size> {
     yield* this.#nodes.keys();
   }
 
+  /**
+   * One lookup for a held id unless a node was resized or removed, since the
+   * position and route stages ask about every roster member.
+   */
   get(id: NodeId): Size | undefined {
-    const changed = this.#changed.get(id);
-    if (changed !== undefined) return changed;
-    return this.#gone.has(id) ? undefined : this.base.get(id);
+    if (this.#resized) {
+      const changed = this.#changed.get(id);
+      if (changed !== undefined) return changed;
+    }
+    const size = this.base.get(id);
+    if (size === undefined) return this.#resized ? undefined : this.#changed.get(id);
+    return this.#gone.size > 0 && this.#gone.has(id) ? undefined : size;
   }
 
   has(id: NodeId): boolean {

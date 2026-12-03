@@ -162,6 +162,36 @@ describe('the sizes a fast path hands its stages', () => {
     );
   });
 
+  it('answers an added and a removed node when no node was resized', () => {
+    const nodes = new Map<string, Size>([
+      ['a', one],
+      ['leaf', one],
+    ]);
+    const sizes = heldSizes(nodes, dummies, full);
+    expect(sizes.get('a')).toBe(one);
+    expect(sizes.get('leaf')).toBe(one);
+    expect(sizes.get('#dummy:e:0')).toBe(dummy);
+    expect(sizes.get('b')).toBeUndefined();
+    expect(sizes.get('never')).toBeUndefined();
+    expect(sizes.size).toBe(3);
+  });
+
+  it('keeps a node removed through a later fast path that resizes nothing', () => {
+    const removed = heldSizes(new Map([['a', one]]), dummies, full);
+    const sizes = heldSizes(
+      new Map<string, Size>([
+        ['a', one],
+        ['leaf', one],
+      ]),
+      dummies,
+      removed,
+    );
+    expect(sizes.get('b')).toBeUndefined();
+    expect(sizes.get('leaf')).toBe(one);
+    expect(sizes.get('a')).toBe(one);
+    expect(sizes.size).toBe(3);
+  });
+
   it('keeps a node removed through later fast paths, and answers it again once it is back', () => {
     const big = { width: 9, height: 9 };
     let sizes = heldSizes(new Map([['a', one]]), dummies, full);
