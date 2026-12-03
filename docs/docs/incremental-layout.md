@@ -514,6 +514,22 @@ at 78.2ms to 78.6ms before and 75.7ms to 76.9ms after, medians over about
 thirty relayouts, each less in all three pairs. These timings do not replace
 the Apple M4 table above.
 
+Later on 2026-12-03 UTC, the held sizes' view started keeping the nodes added
+since the full run apart from the ones resized. A read of an id the full run's
+map holds, which is every held dummy, is then one lookup on that map when
+nothing was resized or removed, as on an added leaf, rather than a lookup in the
+changed nodes first. The sizes are the same. On the Apple M4 under Node 25.6.1
+at a load average of about 2, reading every one of the 10k corpus's 184,222
+roster members once, then 80,000 more spread across it (as many as the route
+stage's two endpoint reads for each of 40,000 edges), through an added leaf's
+view took 10.15ms before and 7.05ms to 7.09ms after, medians over fifty reads in
+each of two processes, and a resize's view 9.93ms to 10.01ms before and 10.06ms
+to 10.10ms after. Seven alternating pairs of processes, a separate session from
+the paragraph above's at a load average of 2 to 2.7, put a whole added leaf at
+145.8ms to 153.9ms before and 142.3ms to 151.5ms after, less in five of them, so
+it does not separate from run-to-run variation. These timings do not replace the
+Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

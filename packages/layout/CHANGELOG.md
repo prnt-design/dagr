@@ -11,6 +11,10 @@ of doc prose.
 
 ## Unreleased
 
+- An added leaf's relayout no longer checks the added nodes before reading
+  each held size, when nothing was resized or removed. The sizes are the same;
+  on the 10k corpus an added leaf's size reads drop from about 10ms to about
+  7ms (Apple M4, Node 25.6.1).
 - `gridPositionStage` no longer looks each node's size up twice. The positions
   are the same; on the 10k corpus a resize drops from about 83ms to about 79ms
   (Apple M4, Node 25.6.1).
