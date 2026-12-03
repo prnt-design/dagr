@@ -1075,8 +1075,8 @@ class HeldSizes implements ReadonlyMap<NodeId, Size> {
   }
 
   /**
-   * One lookup for a held id unless a node was resized or removed, since the
-   * position and route stages ask about every roster member.
+   * One lookup for an id the full run's map holds unless a node was resized or
+   * removed, since the position and route stages ask about every roster member.
    */
   get(id: NodeId): Size | undefined {
     if (this.#resized) {

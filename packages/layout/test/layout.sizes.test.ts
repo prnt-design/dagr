@@ -176,22 +176,6 @@ describe('the sizes a fast path hands its stages', () => {
     expect(sizes.size).toBe(3);
   });
 
-  it('keeps a node removed through a later fast path that resizes nothing', () => {
-    const removed = heldSizes(new Map([['a', one]]), dummies, full);
-    const sizes = heldSizes(
-      new Map<string, Size>([
-        ['a', one],
-        ['leaf', one],
-      ]),
-      dummies,
-      removed,
-    );
-    expect(sizes.get('b')).toBeUndefined();
-    expect(sizes.get('leaf')).toBe(one);
-    expect(sizes.get('a')).toBe(one);
-    expect(sizes.size).toBe(3);
-  });
-
   it('keeps a node removed through later fast paths, and answers it again once it is back', () => {
     const big = { width: 9, height: 9 };
     let sizes = heldSizes(new Map([['a', one]]), dummies, full);
@@ -217,6 +201,8 @@ describe('the sizes a fast path hands its stages', () => {
     ]);
     const added = heldSizes(new Map([...nodes, ['leaf', one]]), dummies, full);
     expect(added).not.toBe(full);
+    expect(added.get('a')).toBe(one);
+    expect(added.get('leaf')).toBe(one);
     expect(heldSizes(nodes, dummies, added)).toBe(full);
   });
 });

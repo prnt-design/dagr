@@ -11,6 +11,12 @@ of doc prose.
 
 ## Unreleased
 
+- A fast path's sizes answer an id the full run's map holds with one lookup
+  unless a node was resized or removed since that run. The sizes are the
+  same; on the 10k corpus an added leaf's position stage drops from about 32ms
+  to about 30ms, while no whole patch kind separates and a removed leaf's
+  position stage reads higher in two of three pairs (Ryzen 9 9900X, Node
+  22.22.1).
 - `gridPositionStage` no longer looks each node's size up twice. The positions
   are the same; on the 10k corpus a resize drops from about 83ms to about 79ms
   (Apple M4, Node 25.6.1).

@@ -514,6 +514,23 @@ at 78.2ms to 78.6ms before and 75.7ms to 76.9ms after, medians over about
 thirty relayouts, each less in all three pairs. These timings do not replace
 the Apple M4 table above.
 
+Also on 2026-12-03 UTC, the sizes a fast path hands its stages stopped asking
+three maps about every id. A CPU profile of twenty added leaves on the Ryzen 9
+9900X had put the most time of any one function there, since the position and
+route stages ask about every roster member. An id the last full run's map holds
+now takes one lookup unless a node was resized or removed since that run, and
+a resize skips the removed-node lookup when no node was removed. The sizes are
+the same. Three alternating pairs of the `MEASURE_COST=1` command on the Ryzen
+9 9900X under Node 22.22.1, at load averages of 0.15 to 1.63, put an added
+leaf's position stage at 31.7ms to 32.3ms before and 29.7ms to 29.8ms after and
+a resize's at 36.3ms to 37.8ms before and 35.6ms to 36.5ms after, each less in
+all three pairs. A removed leaf's, which went from three lookups to two, read
+32.1ms to 32.4ms before and 30.8ms to 34.6ms after, higher in two pairs, and
+the route stage did not separate. No whole patch kind separated: an added leaf
+read 200.3ms to 207.7ms before and 197.9ms to 203.0ms after, a resize 122.6ms
+to 128.9ms and 122.0ms to 124.2ms, and a removed leaf 113.7ms to 124.9ms and
+117.2ms to 119.2ms. These timings do not replace the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
