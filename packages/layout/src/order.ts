@@ -544,7 +544,7 @@ export function layeringNumbers(
     const was = held.layers[layer]?.[slot];
     if (was !== undefined) {
       const number = was < held.graphCount ? was : was + shift;
-      if (ids[number] === id) return number;
+      if (number < ids.length && ids[number] === id) return number;
     }
     return numberOf.get(id);
   };

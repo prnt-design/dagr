@@ -447,9 +447,10 @@ function checkRanked(
  * consume a row of vertical space downstream.
  */
 function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void {
-  // Looked up in the order stage's numbering rather than in a set of the roster,
-  // because it holds the dummies per declared set and the default order stage has
-  // just numbered them: a set would insert 184,222 ids on the 10k corpus.
+  // Read by the numbers the default order stage held for its layering, or else
+  // looked up in its numbering rather than in a set of the roster, because it
+  // holds the dummies per declared set: a set would insert 184,222 ids on the
+  // 10k corpus.
   const roster = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
   const numberAt = layeringNumbers(ordered.layers, roster);
   const placed = new Uint8Array(roster.ids.length);

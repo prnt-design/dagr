@@ -184,6 +184,22 @@ describe('virtual nodes', () => {
     expect(error.message).toContain(message);
   });
 
+  it('catches a hole in the layering the default returned once the roster has shrunk below its number', () => {
+    const order: OrderStage = {
+      name: 'tampering-order',
+      run: (input) => {
+        const output = defaultStages.order.run(input);
+        // eslint-disable-next-line @typescript-eslint/no-array-delete
+        delete (output.layers as NodeId[][])[1]?.[0];
+        (input.virtualNodes as Set<NodeId>).delete('ab#1');
+        return output;
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect(error.stage).toBe('tampering-order');
+    expect(error.message).toContain('not in the roster');
+  });
+
   it('numbers the roster again when an order stage adds to the declared set after the default numbered it', () => {
     const order: OrderStage = {
       name: 'declaring-order',
