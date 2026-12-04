@@ -43,7 +43,7 @@ function stateOf(
   graph: Graph,
   layers: readonly (readonly NodeId[])[],
   widthOf: (id: NodeId, index: number) => number,
-  separations: { readonly nodeSep: number; readonly rankSep: number },
+  separations: { readonly nodeSep: number; readonly rankSep: number; readonly edgeSep?: number },
 ): OrderedState {
   const ranks = new Map<NodeId, number>();
   const sizes = new Map<NodeId, Size>();
@@ -98,12 +98,13 @@ function layered(
  * The worst violation of the SPACING invariant over every layer, in layout
  * units, or zero when there is none.
  *
- * The invariant is that two boxes side by side in a layer are at least
- * `nodeSep` apart edge to edge, so their centres are at least
- * `(width(u) + width(v)) / 2 + nodeSep` apart, in the layer's own left-to-right
- * order. It is strictly stronger than "no two boxes overlap": every overlap
- * within a layer breaks it, and it also catches a pair that respects the boxes
- * but not the separation, and a pair the stage placed in the wrong order.
+ * The invariant is that two neighbours in a layer are at least the mean of
+ * their own separations apart edge to edge, `nodeSep` for a box and `edgeSep`
+ * for a dummy, so their centres are at least `(width(u) + width(v)) / 2` plus
+ * that mean apart, in the layer's own left-to-right order. It is strictly
+ * stronger than "no two boxes overlap": every overlap within a layer breaks
+ * it, and it also catches a pair that respects the boxes but not the
+ * separation, and a pair the stage placed in the wrong order.
  */
 function worstSpacing(state: OrderedState, positions: ReadonlyMap<NodeId, Point>): number {
   let worst = 0;
@@ -115,12 +116,19 @@ function worstSpacing(state: OrderedState, positions: ReadonlyMap<NodeId, Point>
       const rightAt = required(positions.get(right), `position for ${right}`).x;
       const leftWidth = required(state.sizes.get(left), `size for ${left}`).width;
       const rightWidth = required(state.sizes.get(right), `size for ${right}`).width;
-      const need = (leftWidth + rightWidth) / 2 + state.config.nodeSep;
+      const need = (leftWidth + rightWidth) / 2 + separation(state, left, right);
       const slack = rightAt - leftAt - need;
       if (slack < -epsilonFor(leftAt, rightAt, need) && slack < worst) worst = slack;
     }
   }
   return worst;
+}
+
+/** The gap two neighbours in a layer keep edge to edge. */
+function separation(state: OrderedState, left: NodeId, right: NodeId): number {
+  const { nodeSep, edgeSep } = state.config;
+  const own = (id: NodeId): number => (state.virtualNodes.has(id) ? edgeSep : nodeSep);
+  return (own(left) + own(right)) / 2;
 }
 
 /** Every node of a laid-out result, grouped by its row's centre line. */
@@ -226,6 +234,30 @@ describe('brandesKoepfPosition, the spacing invariant', () => {
     expect(worstSpacing(state, brandesKoepfPositionStage.run(state).positions)).toBe(0);
   });
 
+  /**
+   * Dagre's separation: each neighbour brings half of its own, `nodeSep` for a
+   * box and `edgeSep` for a dummy. With no edges every pass packs the layer
+   * tight, so the centre-to-centre steps are exactly the required gaps.
+   */
+  it('keeps edgeSep between two dummies and their mean beside a box', () => {
+    const graph = new Graph();
+    const layers = [['a', 'd1', 'd2', 'b', 'c'], ['z']];
+    for (const id of layers.flat()) graph.addNode(id);
+    const widths = new Map([['d1', 0], ['d2', 0]]);
+    const base = stateOf(graph, layers, (id) => widths.get(id) ?? 100, {
+      nodeSep: 50,
+      rankSep: 50,
+      edgeSep: 10,
+    });
+    const state: OrderedState = { ...base, virtualNodes: new Set(['d1', 'd2']) };
+    for (const stage of [brandesKoepfPosition({ variant: 'down-left' }), brandesKoepfPositionStage]) {
+      const positions = stage.run(state).positions;
+      const xs = ['a', 'd1', 'd2', 'b', 'c'].map((id) => required(positions.get(id), id).x);
+      const steps = xs.slice(1).map((x, slot) => x - required(xs[slot], 'left x'));
+      expect(steps, stage.name).toEqual([80, 10, 80, 150]);
+    }
+  });
+
   const corpora = [
     ['1k', smallCorpus()],
     ['10k', largeCorpus()],
@@ -308,7 +340,16 @@ describe('brandesKoepfPosition over random layerings', () => {
       for (const layer of layers) {
         for (const id of layer) widths.set(id, seed % 7 === 0 ? 0 : Math.floor(random() * 120));
       }
-      const state = stateOf(graph, layers, (id) => widths.get(id) ?? 0, { nodeSep, rankSep: 30 });
+      // Every third node a dummy on a third of the seeds, chosen without
+      // drawing from `random` so the population pinned below stays the same.
+      const edgeSep = seed % 4 === 0 ? 0 : seed % 23;
+      const virtualNodes = new Set(
+        seed % 3 === 1 ? layers.flat().filter((_id, index) => index % 3 === 0) : [],
+      );
+      const state: OrderedState = {
+        ...stateOf(graph, layers, (id) => widths.get(id) ?? 0, { nodeSep, rankSep: 30, edgeSep }),
+        virtualNodes,
+      };
       for (const layer of state.layers) {
         if (layer.length > 1) crowdedLayers += 1;
         pairs += Math.max(layer.length - 1, 0);
@@ -766,7 +807,9 @@ describe('brandesKoepfPosition and type 1 conflicts', () => {
     ] as const) {
       graph.addEdge(source, target);
     }
-    const base = stateOf(graph, layers, () => 100, { nodeSep: 50, rankSep: 50 });
+    // `edgeSep` at `nodeSep`, so the coordinates below are the marking's alone
+    // and do not depend on which nodes are dummies.
+    const base = stateOf(graph, layers, () => 100, { nodeSep: 50, rankSep: 50, edgeSep: 50 });
     const state: OrderedState = {
       ...base,
       virtualNodes: new Set(['a0', 'c0', 'b0', 'a1', 'w1', 'b1', 'a2', 'b2']),
@@ -837,7 +880,7 @@ describe('brandesKoepfPosition and type 1 conflicts', () => {
     ] as const) {
       graph.addEdge(source, target);
     }
-    const base = stateOf(graph, layers, () => 100, { nodeSep: 50, rankSep: 50 });
+    const base = stateOf(graph, layers, () => 100, { nodeSep: 50, rankSep: 50, edgeSep: 50 });
     const state: OrderedState = {
       ...base,
       virtualNodes: new Set(['m0', 'm1', 'q0', 'v1']),

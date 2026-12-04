@@ -400,23 +400,20 @@ describe('brandesKoepfPosition, what the shift is worth on a corpus', () => {
    * vacuous-guard rule this repo has kept since M3.4.
    */
   it.each([
-    { kind: 'add-edge' as const, ceiling: 14_000, floor: 100_000 },
-    { kind: 'add-middle' as const, ceiling: 12_500, floor: 13_500 },
-    { kind: 'remove-leaf' as const, ceiling: 1_200, floor: 1_500 },
+    { kind: 'add-leaf' as const, ceiling: 31, floor: 37 },
+    { kind: 'add-edge' as const, ceiling: 6_000, floor: 70_000 },
+    { kind: 'add-middle' as const, ceiling: 4_800, floor: 5_100 },
+    { kind: 'remove-leaf' as const, ceiling: 550, floor: 1_000 },
   ])('moves the 1k corpus less on a $kind patch', ({ kind, ceiling, floor }) => {
     const spec = smallCorpus();
     expect(relayoutOnce(spec, kind, true)).toBeLessThanOrEqual(ceiling);
     expect(relayoutOnce(spec, kind, false)).toBeGreaterThanOrEqual(floor);
   });
 
-  it.each([{ kind: 'add-leaf' as const }, { kind: 'remove-edge' as const }])(
-    'takes no shift at all on a $kind patch, which changes no layering',
-    ({ kind }) => {
-      const spec = smallCorpus();
-      // The two patches that leave every surviving node's rank and slot where
-      // they were. The drawing did not translate, so the optimal shift is zero
-      // and the two columns are the same number rather than a smaller one.
-      expect(relayoutOnce(spec, kind, true)).toBe(relayoutOnce(spec, kind, false));
-    },
-  );
+  it('takes no shift at all on a remove-edge patch, which moves a minority of the drawing', () => {
+    const spec = smallCorpus();
+    // A minority of nodes moved, so the optimal shift is zero and the two
+    // columns are the same number rather than a smaller one.
+    expect(relayoutOnce(spec, 'remove-edge', true)).toBe(relayoutOnce(spec, 'remove-edge', false));
+  });
 });

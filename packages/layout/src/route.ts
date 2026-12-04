@@ -57,10 +57,10 @@ import type { Point, RouteStage, Size } from './types.js';
  *
  * ## What it does not do yet
  *
- * **`edgeSep` is still not honoured, and it is the named next step for this
- * stage.** It is the gap between two routes running alongside each other, and
- * the cases it governs are the ones where two routes coincide EXACTLY rather
- * than merely run close. There are two, and the first of them is narrower than
+ * **`edgeSep` is still not honoured here, and it is the named next step for
+ * this stage.** It is the gap between two routes running alongside each other,
+ * and the cases it governs are the ones where two routes coincide EXACTLY
+ * rather than merely run close. There are two, and the first of them is narrower than
  * it looks. Two parallel edges get identical polylines only WHEN NEITHER HAS A
  * CHAIN, which is to say when they span one rank: they then have identical
  * endpoints, no bend, and nothing but their ids to tell them apart. Give them
@@ -68,7 +68,7 @@ import type { Point, RouteStage, Size } from './types.js';
  * those dummies at their own places in the layer, and the two routes come apart
  * on their own, bends and attachments alike. So a long parallel pair is
  * separated already, incidentally, by a stage that was not trying to, and by
- * `nodeSep` rather than by `edgeSep`. A self loop is the other case, and it has
+ * the default position stage's `nodeSep` rather than by `edgeSep`. A self loop is the other case, and it has
  * no such reprieve: it gets two identical points at its node's centre whatever
  * the graph looks like. Both are pinned below as they stand, so the milestone
  * that fans them out has a before to measure against. It needs a fan-out rule

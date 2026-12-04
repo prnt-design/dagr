@@ -43,7 +43,9 @@ export interface LayoutConfig {
 
   /**
    * Minimum gap between two edge routes running alongside each other. Default
-   * 10. Carried through the pipeline and NOT YET HONOURED by any stage.
+   * 10. NOT YET HONOURED by any default stage. The unexported Brandes-Koepf
+   * position stage also reads it, as dagre does, as the placement gap around a
+   * long-edge dummy (see `position.ts`).
    *
    * M2.8 brought real routing and did not honour it, which is worth saying
    * plainly because this docstring used to promise that milestone would. The

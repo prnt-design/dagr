@@ -343,6 +343,18 @@ function markTypeOneConflicts(index: PositionIndex, virtual: Uint8Array): void {
 }
 
 /**
+ * The gap a pass keeps between two neighbours in a layer, edge to edge: the
+ * mean of the two neighbours' own, which is `edgeSep` for a dummy and `nodeSep`
+ * for a box. Dagre's rule, and what draws its width (see
+ * {@link brandesKoepfPosition}).
+ */
+interface Separation {
+  readonly virtual: Uint8Array;
+  readonly nodeSep: number;
+  readonly edgeSep: number;
+}
+
+/**
  * One pass: align each node with the median of its neighbours on one side, then
  * compact the blocks that leaves. Writes one coordinate per node into `x`.
  *
@@ -381,7 +393,7 @@ function markTypeOneConflicts(index: PositionIndex, virtual: Uint8Array): void {
  */
 function solve(
   index: PositionIndex,
-  nodeSep: number,
+  separation: Separation,
   downward: boolean,
   leftward: boolean,
   x: Float64Array,
@@ -468,7 +480,11 @@ function solve(
               `block ${String(other)} is left of itself in the alignment`,
             );
           }
-          const delta = nodeSep + (at(index.widths, beside) + at(index.widths, member)) / 2;
+          const gap =
+            ((at(separation.virtual, beside) === 1 ? separation.edgeSep : separation.nodeSep) +
+              (at(separation.virtual, member) === 1 ? separation.edgeSep : separation.nodeSep)) /
+            2;
+          const delta = gap + (at(index.widths, beside) + at(index.widths, member)) / 2;
           blockX[head] = Math.max(at(blockX, head), at(blockX, other) + delta);
         }
         cursor[head] = at(align, member);
@@ -753,7 +769,8 @@ function rowCentres(input: OrderedState): Float64Array {
  * what costs.
  *
  * **A CONTRACTION DOES NOT FIX IT**, measured 2026-12-03 on an Apple M4
- * (Node 25.6.1), both forms written into {@link solve} and not kept. The paper's
+ * (Node 25.6.1) with `nodeSep` beside every dummy, before the separation
+ * below, both forms written into {@link solve} and not kept. The paper's
  * class shift resolved soundly, by longest path over the class graph as the
  * section below names, left the 1k corpus balanced at 179,400 wide against
  * 179,375 and its horizontal edge length 0.01% lower, the 10k at 1,929,650
@@ -765,11 +782,11 @@ function rowCentres(input: OrderedState): Float64Array {
  * node centres from 96 to 101. So the width is not slack a compaction can take
  * back.
  *
- * **THE GAP TO DAGRE IS THE SEPARATION AROUND DUMMIES**, measured 2026-12-04
+ * **THE GAP TO DAGRE WAS THE SEPARATION AROUND DUMMIES**, measured 2026-12-04
  * on the same machine by handing dagre 3.1.1's own `positionX` and this stage
  * the same layerings. Widths here count dummies. Given `nodeSep` between every
- * pair, as this stage keeps it, dagre's four alignments and balance draw this
- * package's layering of the 1k corpus 178,425 wide against this stage's
+ * pair, as this stage then kept it, dagre's four alignments and balance draw
+ * this package's layering of the 1k corpus 178,425 wide against this stage's
  * 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
  * ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
  * alignment nor the order is what makes dagre's whole pipeline draw the 1k
@@ -777,21 +794,21 @@ function rowCentres(input: OrderedState): Float64Array {
  * separation, `edgesep` (10) for a dummy and `nodesep` for a box, so two
  * dummies sit 10 apart and a dummy sits 30 from a box. With that alone its
  * positioning draws this package's layering 79,575 wide on the 1k and 923,365
- * on the 10k, and a prototype of this stage using the same rule drew 79,570 and
- * 923,365, with the dagre parity corpus going from 96 to 97 crossings between
- * node centres, 4.5% less edge length and 3.9% less width. Keeping `nodeSep`
- * beside a box and `edgeSep` only between two dummies stopped at 89,800 on the
- * 1k.
+ * on the 10k. Keeping `nodeSep` beside a box and `edgeSep` only between two
+ * dummies stopped at 89,800 on the 1k.
  *
- * Honouring it here would give `edgeSep` a second job. As documented it is the
- * gap between two routes running alongside each other and the router's next
- * step (see `route.ts`), and `chains.ts` says a dummy's clearance from a box is
- * `nodeSep`. Dagre also reads it as the placement gap around dummies, and the
- * increment that does so has to restate both.
+ * **THIS STAGE NOW SEPARATES THE SAME WAY** (see {@link Separation}): two
+ * dummies `edgeSep` apart, a dummy and a box the mean of `edgeSep` and
+ * `nodeSep`, two boxes `nodeSep`. It draws the 1k corpus 79,570 wide and the
+ * 10k 923,365, against dagre's 79,575 and 923,365 over the same layerings, and
+ * takes the dagre parity corpus from 96 to 97 crossings between node centres,
+ * with 4.5% less edge length and 3.9% less width. So `edgeSep` has a second job
+ * here, as it does in dagre: besides the gap between two routes, which no route
+ * stage honours yet (see `route.ts`), it is the placement gap around a dummy.
+ * `gridPositionStage` still keeps `nodeSep` beside every dummy.
  *
- * So this stage stays unexported and not the default. That separation is the
- * next step, and is not by itself a reason to change the default: at 79,570 it
- * would still be 4.1 times `gridPositionStage`'s 19,450 on the 1k.
+ * It stays unexported and not the default: at 79,570 the 1k is still 4.1 times
+ * `gridPositionStage`'s 19,450.
  *
  * ## What it costs
  *
@@ -867,9 +884,10 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * ## Spacing, and what it is a property of
  *
- * Two boxes side by side in a layer come out at least `nodeSep` apart edge to
- * edge, so their centres are `(width(u) + width(v)) / 2 + nodeSep` apart or
- * more, in the layer's own left-to-right order. That is stronger than "no two
+ * Two neighbours in a layer come out at least the mean of their own
+ * separations apart edge to edge, `nodeSep` for a box and `edgeSep` for a
+ * dummy, so two boxes are `(width(u) + width(v)) / 2 + nodeSep` apart centre to
+ * centre or more, in the layer's own left-to-right order. That is stronger than "no two
  * boxes overlap" and it is what the suite asserts. It holds by construction in
  * each pass, because it is the constraint the compaction takes the longest path
  * over, and it survives the balancing by an order-statistics argument written
@@ -923,40 +941,45 @@ function rowCentres(input: OrderedState): Float64Array {
  * A relayout of each corpus after one patch, against the same stage with
  * `previous` taken away and nothing else changed. Mean displacement and mean
  * route distance are `measureStability`'s, over the caller's own nodes and
- * edges; the shifted column is this stage.
+ * edges; the shifted column is this stage. Measured 2026-12-04 with the
+ * separation around dummies in place (see above); the patches are the ones
+ * `test/layout.position.stable.test.ts` makes.
  *
- * | corpus | patch       | mean displacement | mean route distance | rerouted      |
- * | ------ | ----------- | ----------------- | ------------------- | ------------- |
- * | 10k    | add a leaf  | 123.9 -> 26.1     | 136.1 -> 18.7       | 100% -> 24.5% |
- * | 10k    | add an edge | 826.9 -> 335.8    | 985.9 -> 304.5      | 100% -> 44.2% |
- * | 10k    | remove node | 587.3 -> 229.0    | 697.8 -> 196.2      | 94.1% -> 87.7% |
- * | 10k    | remove edge | 92.5 -> 51.6      | 113.7 -> 62.6       | 89.6% -> 83.6% |
- * | 1k     | add an edge | 163,522 -> 13,371 | 170,847 -> 17,281   | 100% -> 100%  |
- * | 1k     | add a node  | 14,021 -> 11,929  | 19,121 -> 16,829    | 100% -> 100%  |
- * | 1k     | remove node | 1,532 -> 1,129    | 2,174 -> 1,467      | 97.3% -> 100% |
+ * | corpus | patch       | mean displacement | mean route distance | rerouted       |
+ * | ------ | ----------- | ----------------- | ------------------- | -------------- |
+ * | 10k    | add an edge | 290.5 -> 117.2    | 345.5 -> 109.4      | 100% -> 99.3%  |
+ * | 10k    | remove node | 213.9 -> 81.0     | 251.8 -> 81.0       | 100% -> 98.3%  |
+ * | 10k    | remove edge | 20.6 -> 8.4       | 24.1 -> 9.2         | 100% -> 93.1%  |
+ * | 1k     | add a leaf  | 37.4 -> 31.0      | 50.2 -> 42.7        | 97.5% -> 72.7% |
+ * | 1k     | add an edge | 73,030 -> 5,574   | 75,926 -> 7,383     | 100% -> 100%   |
+ * | 1k     | add a node  | 5,135 -> 4,776    | 7,095 -> 6,804      | 100% -> 100%   |
+ * | 1k     | remove node | 1,003 -> 503      | 1,336 -> 643        | 90.2% -> 93.7% |
  *
- * The 1k row that says 163,522 is the one to read first: the drawing is 179,375
+ * The 1k row that says 73,030 is the one to read first: the drawing is 79,570
  * wide, so adding one edge translated it by most of its own width. That is the
  * failure the M3.8 entry describes as throwing the graph across the screen, and
  * it is not a metaphor.
  *
  * TWO PATCHES ARE MISSING FROM THE TABLE AND THEIR ABSENCE IS THE POINT. On the
- * 1k corpus, adding a leaf and removing an edge change no surviving node's rank
- * or slot, so the drawing did not translate, so the optimal shift is zero and
- * this pass returns the cold answer byte for byte. Both are asserted as
- * equalities rather than as improvements in `test/layout.position.stable.test.ts`.
+ * 10k corpus adding a leaf moves no node at all, and on the 1k removing an edge
+ * moves a minority of them, so in both the optimal shift is zero and this pass
+ * returns the cold answer byte for byte. The 1k one is asserted as an equality
+ * rather than as an improvement in `test/layout.position.stable.test.ts`.
+ * Adding a leaf on the 1k used to be the other equality, and is a row now: with
+ * dummies packed `edgeSep` apart the leaf lands in a row on the compaction's
+ * longest path, so it pushes the nodes after it, 53% of them in `down-left`,
+ * and the shift that follows takes the mean displacement down by a sixth.
  *
  * A COUNT CAN GO UP WHERE A DISTANCE GOES DOWN, and the 1k remove-node row is
  * where: its rerouted share is the one figure in the table that gets worse,
- * 97.3% to 100%. Both counts are past a 1e-9 tolerance, so a shift that is
+ * 90.2% to 93.7%. Both counts are past a 1e-9 tolerance, so a shift that is
  * right for the drawing still touches a node, and a route, that would otherwise
- * have been exactly still: 886 of 999 nodes moved becomes 998 while the mean
- * distance falls by a quarter. On the 10k the counts fall too (9,960 to 5,038
- * on the added edge, and every rerouted share in the table with them), because
- * there the drawing is large enough that the translation is most of what
- * happened. The guarantee that bounds this is the majority one above: a run
- * that left a majority of the drawing alone takes no shift and so pays none of
- * this.
+ * have been exactly still: 756 of 999 nodes moved becomes 815 while the mean
+ * distance halves. On the 10k the counts fall (9,960 to 9,745 on the added
+ * edge, and every rerouted share in the table with them), though by less than
+ * the distances do. The guarantee that bounds this is the majority one above: a
+ * run that left a majority of the drawing alone takes no shift and so pays none
+ * of this.
  *
  * ### What it costs
  *
@@ -996,26 +1019,27 @@ export function brandesKoepfPosition(options?: BrandesKoepfOptions): PositionSta
       // did not add, because an inner segment needs two such nodes. That was
       // every graph until the rank stage started splitting long edges, and is
       // now only a graph with no long edge in it.
+      const virtual = new Uint8Array(count);
       if (input.virtualNodes.size > 0) {
-        const virtual = new Uint8Array(count);
         for (const [number, id] of index.ids.entries()) {
           if (input.virtualNodes.has(id)) virtual[number] = 1;
         }
         markTypeOneConflicts(index, virtual);
       }
 
-      const { nodeSep } = input.config;
+      const { nodeSep, edgeSep } = input.config;
+      const separation = { virtual, nodeSep, edgeSep };
       let xs: Float64Array;
       if (variant === 'balanced') {
         const candidates = ALIGNMENTS.map((name) => {
           const coordinates = new Float64Array(count);
-          solve(index, nodeSep, name.startsWith('down'), name.endsWith('left'), coordinates);
+          solve(index, separation, name.startsWith('down'), name.endsWith('left'), coordinates);
           return coordinates;
         });
         xs = balance(candidates, index.widths);
       } else {
         xs = new Float64Array(count);
-        solve(index, nodeSep, variant.startsWith('down'), variant.endsWith('left'), xs);
+        solve(index, separation, variant.startsWith('down'), variant.endsWith('left'), xs);
       }
 
       // The warm start, and it is the LAST thing rather than a seed for the
