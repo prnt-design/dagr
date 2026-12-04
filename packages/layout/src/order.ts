@@ -346,7 +346,7 @@ function resolveTransposeBudget(maxTransposePasses: number | undefined): number 
 interface OrderIndex {
   /** Node number to id, in roster order: graph nodes, then virtual ids. */
   readonly ids: readonly NodeId[];
-  /** The same numbering the other way, which the warm-start constraint reads. */
+  /** The same numbering the other way, which the warm-start constraint falls back to. */
   readonly numberOf: Numbering;
   /** How many of the numbers, from 0, are graph nodes'. */
   readonly graphCount: number;
