@@ -3281,10 +3281,19 @@ block only 59. Blocks of two cost 70% of the blowup and further length buys
 almost nothing, and a single alignment lands where the median of four does. What
 is left is that the compaction only ever takes maxima and never pulls a block
 back left, so **any** alignment propagates the widest row's packing pressure
-into every row it touches. The fix is a contraction pass, which is the class
-shift's real job in the paper. So the stage stays unexported on a stronger
-reason than it had, and what blocks it is that contraction rather than the
-ranker.
+into every row it touches.
+
+**A contraction does not take it back either.** Measured 2026-12-03 on an Apple
+M4: the paper's class shift resolved soundly, by longest path over the class
+graph, draws both corpora within 0.02% of what ships and leaves the dagre parity
+corpus unchanged, and dagre's own pass that pulls each block right against its
+right neighbour leaves both widths unchanged, adds 2.9% and 0.45% to horizontal
+edge length, and takes the parity corpus's crossings between node centres from
+96 to 101. The width on these corpora is the alignment's, not slack a compaction
+can recover. For scale, dagre 3.1.1's whole pipeline draws the 1k corpus 82,615
+wide, against 17,650 for `grid-position` and 179,375 for Brandes-Koepf. So the
+stage stays unexported, and what blocks it is the alignment on graphs this
+crossing-dense rather than the ranker or the compaction.
 
 **M2.9 measured the same pair on graphs that are not generated, and got a
 different answer. Both results stand.** Every figure above is over the two

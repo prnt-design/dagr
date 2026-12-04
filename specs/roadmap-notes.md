@@ -2354,6 +2354,11 @@ whenever they land.
   THE NAMED NEXT STEP is the paper's erratum: resolve the shifts by longest path
   over a proper graph of classes. It is a task in its own right and it was not
   attempted here.
+  Measured 2026-12-03 (Apple M4, Node 25.6.1) and not kept: the sound class
+  graph form draws both corpora within 0.02% of what ships and leaves the dagre
+  parity corpus unchanged, so the 30% was the overlaps. Dagre's pull-right
+  second pass leaves both widths unchanged and costs the parity corpus 5
+  crossings between node centres. See `docs/docs/layout.md`.
 - [x] **M2.8** Edge routing: polyline routes through dummy-node coordinates,
   monotone in the rank axis. Route invariant tests. Touches `packages/layout`
   and `docs`.

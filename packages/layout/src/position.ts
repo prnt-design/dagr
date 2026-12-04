@@ -750,12 +750,25 @@ function rowCentres(input: OrderedState): Float64Array {
  * What is left is the COMPACTION ITSELF. It only ever takes maxima and never
  * pulls a block back left, so any alignment at all propagates the widest row's
  * packing pressure into every row it touches, and the first unit of alignment is
- * what costs. That is the class shift's real job in the paper, and it is why the
- * task below is a CONTRACTION pass rather than a bigger longest-path solve.
+ * what costs.
  *
- * So this stage stays unexported and not the default, on a stronger reason than
- * it had before rather than the same one, and that contraction is now the thing
- * blocking it rather than the ranker.
+ * **A CONTRACTION DOES NOT FIX IT EITHER**, measured 2026-12-03 on an Apple M4
+ * (Node 25.6.1), both forms written into {@link solve} and not kept. The paper's
+ * class shift resolved soundly, by longest path over the class graph as the
+ * section below names, left the 1k corpus balanced at 179,400 wide against
+ * 179,375 and its horizontal edge length 0.01% lower, the 10k at 1,929,650
+ * against 1,929,625 and 0.008% lower, `down-left` identical on both, and the
+ * dagre parity corpus byte for byte unchanged. Dagre's own second pass, which
+ * pulls each block right to the nearest right neighbour's coordinate less the
+ * separation, left both widths unchanged, made edge length 2.9% worse on the 1k
+ * and 0.45% worse on the 10k, and took the parity corpus's crossings between
+ * node centres from 96 to 101. So the width is the ALIGNMENT's on these
+ * corpora, not slack a compaction can take back. For scale, dagre 3.1.1's
+ * whole pipeline draws the 1k corpus 82,615 wide against `gridPositionStage`'s
+ * 17,650 and this stage's 179,375.
+ *
+ * So this stage stays unexported and not the default, and what blocks it is
+ * the alignment on graphs this crossing-dense, not the ranker or the compaction.
  *
  * ## What it costs
  *
@@ -812,12 +825,11 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * State it precisely rather than as "the paper is wrong": what fails is a SINGLE
  * PASS of `min` over sinks, applied once. The published erratum resolves the
- * shifts by longest path over a proper class graph, which is sound, and building
- * that is a task in its own right rather than something to attempt inside this
- * milestone. **THAT IS THE NAMED NEXT STEP HERE**, and what it is worth is
- * measured: the class form reaches 28,559,325 of adjacent-layer edge length on
- * the 10k where this one reaches 40,790,550, which is 30% better. That 30% is
- * NOT CLAIMABLE, because the layout it comes from overlaps.
+ * shifts by longest path over a proper class graph, which is sound. The unsound
+ * single pass reached 28,559,325 of adjacent-layer edge length on the 10k where
+ * this one reaches 40,790,550, but that saving came from the overlaps: the sound
+ * form, measured since, draws within 0.02% of what ships (see the contraction
+ * paragraph above).
  *
  * What ships instead is a longest path over the block order, at
  * {@link solve}: for each node `v` with left neighbour `u` in its layer,
