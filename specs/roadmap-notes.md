@@ -2361,8 +2361,19 @@ whenever they land.
   second pass draws the class shift's widths and costs the parity corpus 5
   crossings between node centres. So the compaction is not what blocks this
   stage either, and the M2.4b entry's contraction pass and the compaction blamed
-  above and in M2.9's entry are refuted: the width is the alignment's. See
-  `docs/docs/layout.md`.
+  above and in M2.9's entry are refuted. See `docs/docs/layout.md`.
+  Measured 2026-12-04 (Apple M4, Node 25.6.1, a scratch probe calling dagre
+  3.1.1's `positionX` on both packages' layerings): the alignment is not what
+  separates this stage from dagre either. At `nodeSep` between every pair,
+  dagre's positioning draws this package's 1k layering 178,425 wide (this stage
+  179,375) and the 10k 1,929,625 (identical), and dagre's own 1k layering
+  166,775 (this stage 166,750). Dagre's `edgesep` of 10 between two adjacent
+  dummies is the difference: 79,575 and 923,365 with it. A prototype honouring
+  `edgeSep` between two dummies here drew 89,800 and 1,059,520 and moved the
+  parity corpus from 96 to 97 crossings between node centres; it changes six
+  pinned Brandes-Koepf figures, including the add-leaf equality in
+  `layout.position.stable.test.ts`, and the stability table in `position.ts`,
+  so it is its own increment.
 - [x] **M2.8** Edge routing: polyline routes through dummy-node coordinates,
   monotone in the rank axis. Route invariant tests. Touches `packages/layout`
   and `docs`.

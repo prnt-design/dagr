@@ -762,16 +762,30 @@ function rowCentres(input: OrderedState): Float64Array {
  * pulls each block right to the nearest right neighbour's coordinate less the
  * separation, drew the same widths as the class shift, made edge length 2.9% worse on the 1k
  * and 0.45% worse on the 10k, and took the parity corpus's crossings between
- * node centres from 96 to 101. So the width is the ALIGNMENT's on these
- * corpora, not slack a compaction can take back. For scale, dagre 3.1.1's
- * whole pipeline draws the 1k corpus 82,615 wide against `gridPositionStage`'s
- * 17,650 and this stage's 179,375, both over the current default ranks and
- * order (10.2x; the 8.61x above was taken before later changes to
- * `gridPositionStage`).
+ * node centres from 96 to 101. So the width is not slack a compaction can take
+ * back.
  *
- * So this stage stays unexported and not the default, and what blocks it is
- * the alignment on graphs this crossing-dense, not the ranker and not a missing
- * contraction pass.
+ * **THE GAP TO DAGRE IS THE SEPARATION BETWEEN DUMMIES**, measured 2026-12-04
+ * on the same machine by handing dagre 3.1.1's own `positionX` and this stage
+ * the same layerings. Widths here count dummies. Given `nodeSep` between every
+ * pair, as this stage keeps it, dagre's four alignments and balance draw this
+ * package's layering of the 1k corpus 178,425 wide against this stage's
+ * 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
+ * ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
+ * alignment nor the order is what makes dagre's whole pipeline draw the 1k
+ * 82,645 wide. Dagre keeps two adjacent dummies `edgesep` (10) apart, not
+ * `nodesep`, and with that alone its positioning draws this package's layering
+ * 79,575 wide on the 1k and 923,365 on the 10k. This stage reads only
+ * `nodeSep`, and `edgeSep` is carried and not honoured (see `LayoutConfig`).
+ * A prototype keeping `edgeSep` between two dummies and `nodeSep` beside any
+ * box drew 89,800 and 1,059,520, and took the dagre parity corpus from 96 to
+ * 97 crossings between node centres with 2.0% less edge length and 2.0% less
+ * width.
+ *
+ * So this stage stays unexported and not the default. Honouring `edgeSep`
+ * between dummies is the next step, and is not by itself a reason to change
+ * the default: at 89,800 it would still be 4.6 times `gridPositionStage`'s
+ * 19,450 on the 1k.
  *
  * ## What it costs
  *
