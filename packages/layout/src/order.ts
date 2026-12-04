@@ -346,8 +346,10 @@ function resolveTransposeBudget(maxTransposePasses: number | undefined): number 
 interface OrderIndex {
   /** Node number to id, in roster order: graph nodes, then virtual ids. */
   readonly ids: readonly NodeId[];
-  /** The same numbering the other way, which the warm-start constraint reads. */
+  /** The same numbering the other way, which the warm-start constraint falls back to. */
   readonly numberOf: Numbering;
+  /** How many of the numbers, from 0, are graph nodes'. */
+  readonly graphCount: number;
   /** Node number to layer index, layers being the distinct ranks sorted. */
   readonly layerOf: Int32Array;
   readonly layerCount: number;
@@ -463,6 +465,7 @@ export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>)
   ids: readonly NodeId[];
   numberOf: Numbering;
   graphNumberOf: ReadonlyMap<NodeId, number>;
+  graphCount: number;
 } {
   const graphIds: NodeId[] = [];
   const graphNumberOf = new Map<NodeId, number>();
@@ -470,12 +473,14 @@ export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>)
     graphNumberOf.set(node.id, graphIds.length);
     graphIds.push(node.id);
   }
+  const graphCount = graphIds.length;
   const virtual = virtualRoster(input.virtualNodes);
   if (!graphIds.some((id) => virtual.offsetOf.has(id))) {
     return {
       ids: graphIds.concat(virtual.ids),
-      numberOf: new RosterNumbering(graphNumberOf, virtual.offsetOf, graphIds.length),
+      numberOf: new RosterNumbering(graphNumberOf, virtual.offsetOf, graphCount),
       graphNumberOf,
+      graphCount,
     };
   }
   const ids = graphIds;
@@ -485,7 +490,64 @@ export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>)
     numberOf.set(id, ids.length);
     ids.push(id);
   }
-  return { ids, numberOf, graphNumberOf };
+  return { ids, numberOf, graphNumberOf, graphCount };
+}
+
+/** The node numbers behind a layering this stage returned, and its roster's graph node count. */
+interface NumberedLayering {
+  readonly graphCount: number;
+  readonly layers: readonly (readonly number[])[];
+}
+
+/**
+ * Held per returned layering, because the next stage run reads it back as its
+ * warm start and the order check reads it straight after this run, and looking
+ * up each of its ids (184,222 on the 10k corpus) was most of what both cost.
+ */
+const numberedLayerings = new WeakMap<readonly (readonly NodeId[])[], NumberedLayering>();
+
+/** `layers` less `id` from layer `layer`, carrying any numbers held for the rest. */
+export function layeringWithout(
+  layers: readonly (readonly NodeId[])[],
+  layer: number,
+  id: NodeId,
+): readonly (readonly NodeId[])[] {
+  const row = layers[layer] ?? [];
+  const kept = [...layers];
+  kept[layer] = row.filter((member) => member !== id);
+  const held = numberedLayerings.get(layers);
+  const numbers = held?.layers[layer];
+  if (held !== undefined && numbers !== undefined) {
+    const heldLayers = [...held.layers];
+    heldLayers[layer] = numbers.filter((_, slot) => row[slot] !== id);
+    numberedLayerings.set(kept, { graphCount: held.graphCount, layers: heldLayers });
+  }
+  return kept;
+}
+
+/**
+ * Each id's number in `roster`, read by its layer and slot in `layers`. For a
+ * layering this stage returned, the number it had then is tried first, shifted
+ * by however many graph nodes were added or removed ahead of the dummies, and
+ * taken when the roster holds that id at that number. Roster ids are distinct,
+ * so that is the number a lookup returns; anything else is looked up.
+ */
+export function layeringNumbers(
+  layers: readonly (readonly NodeId[])[],
+  roster: { readonly ids: readonly NodeId[]; readonly numberOf: Numbering; readonly graphCount: number },
+): (layer: number, slot: number, id: NodeId) => number | undefined {
+  const { ids, numberOf } = roster;
+  const held = numberedLayerings.get(layers);
+  if (held === undefined) return (_layer, _slot, id) => numberOf.get(id);
+  const shift = roster.graphCount - held.graphCount;
+  return (layer, slot, id) => {
+    const was = held.layers[layer]?.[slot];
+    if (was !== undefined) {
+      const number = was < held.graphCount ? was : was + shift;
+      if (number < ids.length && ids[number] === id) return number;
+    }
+    return numberOf.get(id);
+  };
 }
 
 /**
@@ -520,7 +582,7 @@ function layersBySort(rankOf: Float64Array, layerOf: Int32Array): number {
 }
 
 function buildIndex(input: RankedState): OrderIndex {
-  const { ids, numberOf, graphNumberOf } = numberRoster(input);
+  const { ids, numberOf, graphNumberOf, graphCount } = numberRoster(input);
   const count = ids.length;
 
   // Layers are the DISTINCT RANKS SORTED, not the ranks themselves. A ranker is
@@ -644,6 +706,7 @@ function buildIndex(input: RankedState): OrderIndex {
   return {
     ids,
     numberOf,
+    graphCount,
     layerOf,
     layerCount,
     outStart: out.start,
@@ -931,23 +994,22 @@ interface Cohorts {
 /**
  * The constraint a hint imposes, or a free one when the hint says nothing.
  *
- * `numberOf` is the index's own numbering rather than one built here, which matters
+ * Numbered against the index's own roster rather than one built here, which matters
  * because this runs on every run including the cold ones: rebuilding it would
  * be a second walk over 184,222 ids on the 10k corpus to answer a question the
  * index has already answered.
  */
-function cohortsOf(
-  ids: readonly NodeId[],
-  numberOf: Numbering,
-  hint: readonly (readonly NodeId[])[],
-): Cohorts {
-  const cohortOf = new Int32Array(ids.length).fill(-1);
-  const keyOf = new Int32Array(ids.length);
+function cohortsOf(index: OrderIndex, hint: readonly (readonly NodeId[])[]): Cohorts {
+  const cohortOf = new Int32Array(index.ids.length).fill(-1);
+  const keyOf = new Int32Array(index.ids.length);
+  const numberAt = layeringNumbers(hint, index);
   let any = false;
   for (const [layerNumber, layer] of hint.entries()) {
     let next = 0;
+    let slot = 0;
     for (const id of layer) {
-      const node = numberOf.get(id);
+      const node = numberAt(layerNumber, slot, id);
+      slot += 1;
       // An id the roster does not hold has no node to be a position for, and a
       // repeat consumes no index: an id takes its FIRST position in its layer.
       if (node === undefined || at(cohortOf, node) !== -1) continue;
@@ -1747,7 +1809,7 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
       // back on every relayout for the life of the engine. That is churn rather
       // than stability, and it is the one thing the channel exists to stop.
       const warm = input.previous?.layers ?? hint;
-      const held = cohortsOf(index.ids, index.numberOf, warm ?? []);
+      const held = cohortsOf(index, warm ?? []);
 
       const count = index.ids.length;
       const position = new Int32Array(count);
@@ -1952,7 +2014,9 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
         if (score() < bestScore) best = layers.map((layer) => [...layer]);
       }
 
-      return { layers: best.map((layer) => layer.map((node) => idAt(index.ids, node))) };
+      const layering = best.map((layer) => layer.map((node) => idAt(index.ids, node)));
+      numberedLayerings.set(layering, { graphCount: index.graphCount, layers: best });
+      return { layers: layering };
     },
   });
 }

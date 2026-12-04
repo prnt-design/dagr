@@ -11,6 +11,12 @@ of doc prose.
 
 ## Unreleased
 
+- The order stage's warm start and the order check read a layering the order
+  stage returned (or a removed leaf's, less the leaf) by the node numbers it
+  had, rather than looking up every id.
+  The layers and errors are the same; on the 10k corpus an added leaf's warm
+  start drops from about 11ms to about 5ms and its order check from about 17ms
+  to about 14ms (Ryzen 9 9900X, Node 22.22.1).
 - An added leaf's relayout no longer checks the added nodes before reading
   each held size, when nothing was resized or removed. The sizes are the same;
   on the 10k corpus an added leaf's size reads drop from about 10ms to about

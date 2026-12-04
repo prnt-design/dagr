@@ -158,6 +158,48 @@ describe('virtual nodes', () => {
     expect(error.message).toContain(message);
   });
 
+  it.each([
+    [
+      'swaps two nodes of',
+      (layers: NodeId[][]) => {
+        layers[0]?.splice(0, 1, 'b');
+        layers[2]?.splice(0, 1, 'a');
+      },
+      'ab#1',
+      'below one of rank 2',
+    ],
+    ['repeats a node in', (layers: NodeId[][]) => layers[1]?.push('ab#1'), 'ab#1', 'listed in the layers twice'],
+    ['overwrites a node of', (layers: NodeId[][]) => layers[2]?.splice(0, 1, 'ab#1'), 'ab#1', 'listed in the layers twice'],
+  ])('catches an order stage that %s the layering the default returned, in place', (_, tamper, id, message) => {
+    const order: OrderStage = {
+      name: 'tampering-order',
+      run: (input) => {
+        const output = defaultStages.order.run(input);
+        tamper(output.layers as NodeId[][]);
+        return output;
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect({ stage: error.stage, id: error.id }).toEqual({ stage: 'tampering-order', id });
+    expect(error.message).toContain(message);
+  });
+
+  it('catches a hole in the layering the default returned once the roster has shrunk below its number', () => {
+    const order: OrderStage = {
+      name: 'tampering-order',
+      run: (input) => {
+        const output = defaultStages.order.run(input);
+        // eslint-disable-next-line @typescript-eslint/no-array-delete
+        delete (output.layers as NodeId[][])[1]?.[0];
+        (input.virtualNodes as Set<NodeId>).delete('ab#1');
+        return output;
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect(error.stage).toBe('tampering-order');
+    expect(error.message).toContain('not in the roster');
+  });
+
   it('numbers the roster again when an order stage adds to the declared set after the default numbered it', () => {
     const order: OrderStage = {
       name: 'declaring-order',

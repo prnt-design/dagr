@@ -556,6 +556,22 @@ relayouts. Keeping routes, and likely positions too, would pay only once a run
 can name what moved without visiting every roster member. These timings do not
 replace the Apple M4 table above.
 
+On 2026-12-04 UTC, the order stage started keeping the node numbers behind
+the layering it returns, and a removed leaf's layering keeps them too, less the
+leaf. Reading a layering back, as the next order stage's warm start does and as
+the order check does straight after the stage, then tries each id at the number
+it had, shifted past any graph nodes added or removed ahead of the dummies, and
+takes it when the roster holds that id there, looking it up only otherwise. The
+layers and the errors are the same. On a Ryzen 9 9900X under Node 22.22.1 at
+load averages of 1.08 to 1.22, timing both directly over an added leaf on the
+10k corpus, medians over twenty relayouts in each of four alternating pairs of
+processes, each leaf removed again in between: reading the warm start took
+10.39ms to 11.38ms before and 4.79ms to 4.98ms after, and the order check
+16.19ms to 17.73ms before and 13.25ms to 14.55ms after, less in all four pairs.
+The whole added leaf, 189.5ms to 207.0ms before and 184.8ms to 197.6ms after,
+was less in three of them, so it does not separate from run-to-run variation.
+These timings do not replace the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
