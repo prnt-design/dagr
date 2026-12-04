@@ -762,16 +762,36 @@ function rowCentres(input: OrderedState): Float64Array {
  * pulls each block right to the nearest right neighbour's coordinate less the
  * separation, drew the same widths as the class shift, made edge length 2.9% worse on the 1k
  * and 0.45% worse on the 10k, and took the parity corpus's crossings between
- * node centres from 96 to 101. So the width is the ALIGNMENT's on these
- * corpora, not slack a compaction can take back. For scale, dagre 3.1.1's
- * whole pipeline draws the 1k corpus 82,615 wide against `gridPositionStage`'s
- * 17,650 and this stage's 179,375, both over the current default ranks and
- * order (10.2x; the 8.61x above was taken before later changes to
- * `gridPositionStage`).
+ * node centres from 96 to 101. So the width is not slack a compaction can take
+ * back.
  *
- * So this stage stays unexported and not the default, and what blocks it is
- * the alignment on graphs this crossing-dense, not the ranker and not a missing
- * contraction pass.
+ * **THE GAP TO DAGRE IS THE SEPARATION AROUND DUMMIES**, measured 2026-12-04
+ * on the same machine by handing dagre 3.1.1's own `positionX` and this stage
+ * the same layerings. Widths here count dummies. Given `nodeSep` between every
+ * pair, as this stage keeps it, dagre's four alignments and balance draw this
+ * package's layering of the 1k corpus 178,425 wide against this stage's
+ * 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
+ * ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
+ * alignment nor the order is what makes dagre's whole pipeline draw the 1k
+ * 82,645 wide. Dagre separates two neighbours by half of each one's own
+ * separation, `edgesep` (10) for a dummy and `nodesep` for a box, so two
+ * dummies sit 10 apart and a dummy sits 30 from a box. With that alone its
+ * positioning draws this package's layering 79,575 wide on the 1k and 923,365
+ * on the 10k, and a prototype of this stage using the same rule drew 79,570 and
+ * 923,365, with the dagre parity corpus going from 96 to 97 crossings between
+ * node centres, 4.5% less edge length and 3.9% less width. Keeping `nodeSep`
+ * beside a box and `edgeSep` only between two dummies stopped at 89,800 on the
+ * 1k.
+ *
+ * Honouring it here would give `edgeSep` a second job. As documented it is the
+ * gap between two routes running alongside each other and the router's next
+ * step (see `route.ts`), and `chains.ts` says a dummy's clearance from a box is
+ * `nodeSep`. Dagre also reads it as the placement gap around dummies, and the
+ * increment that does so has to restate both.
+ *
+ * So this stage stays unexported and not the default. That separation is the
+ * next step, and is not by itself a reason to change the default: at 79,570 it
+ * would still be 4.1 times `gridPositionStage`'s 19,450 on the 1k.
  *
  * ## What it costs
  *

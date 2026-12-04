@@ -3229,7 +3229,7 @@ without being selectable at all, `brandes-koepf-position`, for the reason below.
 | --- | --- | --- | --- |
 | rank | `longest-path-rank` | Breaks cycles with a least-squares feedback arc set, ranks by longest path, then splits every long edge into a [dummy chain](#dummy-chains). Real, and described in [Ranking](#ranking-and-what-it-does-with-a-cycle). `network-simplex-rank` is a second real ranker a caller can select instead, for [minimum total edge length](#minimum-total-edge-length-and-what-it-costs) rather than minimum height, and since M2.4c it splits through the same shared splitter. Since M3.7a both of them seed the cycle breaker from the previous run, which is [the reversed set across a relayout](#the-reversed-set-across-a-relayout). | The ranks themselves, which a relayout still recomputes in full. |
 | order | `barycenter-order` | Groups the roster by rank and reduces edge crossings within each layer, by barycenter sweeps and then a transpose pass, over every segment of the drawing including the pieces of a split long edge. Real, and described in [Ordering](#ordering-and-what-a-crossing-is-counted-between). It took the default from `insertion-order` in M2.6b, for [this trade](#what-the-default-order-stage-costs-and-buys). Its two budgets were re-derived in M2.6c and are now 4 sweeps and a cap of 16, and its transpose tie rule was re-derived in M2.6d and kept. Since M3.6 it also holds the previous run's order through a relayout, which is [the warm start](#the-warm-start). | Nothing outstanding. |
-| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | An alignment that does not spread the widest row across these corpora, which is what now blocks Brandes-Koepf (a contraction was measured and does not help), and then a decision about the default. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
+| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | Dagre's separation around dummies (`edgeSep` between two, the mean of `edgeSep` and `nodeSep` beside a box), which is what separates Brandes-Koepf's width from dagre's (neither a contraction nor dagre's own alignment and order narrows it), and then a decision about the default. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
 | route | `polyline-route` | A polyline out of the source box's border, through the centre of each of the edge's dummies, and into the target box's border, which is two points for an edge with no chain. Monotone in the rank axis. Real, and described in [Routing](#routing-and-where-a-route-attaches). It took the default from `straight-route` in M2.8, which also deleted that placeholder. | `edgeSep`, which would fan out parallel edges and give a self loop a shape, then obstacle detours and splines. |
 
 So a default run of a real graph gives you the right number of rows with the
@@ -3289,13 +3289,33 @@ graph, draws both corpora within 0.02% of what ships and leaves the dagre parity
 corpus unchanged, and dagre's own pass that pulls each block right against its
 right neighbour draws the same widths as the class shift, 25 units wider than what ships on both corpora, adds 2.9% and 0.45% to horizontal
 edge length, and takes the parity corpus's crossings between node centres from
-96 to 101. The width on these corpora is the alignment's, not slack a compaction
-can recover. For scale, dagre 3.1.1's whole pipeline draws the 1k corpus 82,615
-wide, against 17,650 for `grid-position` and 179,375 for Brandes-Koepf on this
-package's current default ranks and order (10.2x; the 8.61x above was taken
-before later changes to `grid-position`). So the stage stays unexported, and
-what blocks it is the alignment on graphs this crossing-dense, not the ranker
-and not a missing contraction pass.
+96 to 101. The width on these corpora is not slack a compaction can recover.
+
+**The gap to dagre is the separation around dummies.** Measured 2026-12-04 on
+the same machine by handing dagre 3.1.1's own positioning and this stage the
+same layerings, with widths counting dummies. Given `nodeSep` between every
+pair, as this stage keeps it, dagre's four alignments and their balance draw
+this package's layering of the 1k corpus 178,425 wide against this stage's
+179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
+ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
+alignment nor the order is why dagre's whole pipeline draws the 1k 82,645 wide.
+Dagre separates two neighbours by half of each one's own separation, `edgesep`
+(10) for a dummy and `nodesep` for a box, so two dummies sit 10 apart and a
+dummy sits 30 from a box. With that alone its positioning draws this package's
+layering 79,575 wide on the 1k and 923,365 on the 10k. A prototype of this stage
+using the same rule drew 79,570 and 923,365, and took the dagre parity corpus
+from 96 to 97 crossings between node centres with 4.5% less edge length and 3.9%
+less width. Keeping `nodeSep` beside a box and `edgeSep` only between two
+dummies stopped at 89,800 on the 1k.
+
+Honouring that here would give `edgeSep` a second job. This page documents it
+as the gap between two routes running alongside each other, which is the
+router's next step (see [What routing does not do yet](#what-routing-does-not-do-yet)),
+and says a dummy's clearance from a box is `nodeSep`. Dagre also reads it as the
+placement gap around dummies, and the increment that does so has to restate
+both. So the stage stays unexported. That separation is the next step, and is
+not by itself a reason to change the default: at 79,570 it would still be 4.1
+times `grid-position`'s 19,450 on the 1k.
 
 **M2.9 measured the same pair on graphs that are not generated, and got a
 different answer. Both results stand.** Every figure above is over the two
