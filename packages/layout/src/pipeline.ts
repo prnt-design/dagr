@@ -1,7 +1,7 @@
 import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-graph';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
-import { numberRoster } from './order.js';
+import { layeringNumbers, numberRoster } from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -450,8 +450,9 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
   // Looked up in the order stage's numbering rather than in a set of the roster,
   // because it holds the dummies per declared set and the default order stage has
   // just numbered them: a set would insert 184,222 ids on the 10k corpus.
-  const { ids, numberOf } = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
-  const placed = new Uint8Array(ids.length);
+  const roster = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
+  const numberAt = layeringNumbers(ordered.layers, roster);
+  const placed = new Uint8Array(roster.ids.length);
   let previousRank: number | undefined;
   for (const [index, layer] of ordered.layers.entries()) {
     if (layer.length === 0) {
@@ -462,8 +463,10 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
       );
     }
     let layerRank: number | undefined;
+    let slot = 0;
     for (const id of layer) {
-      const number = numberOf.get(id);
+      const number = numberAt(index, slot, id);
+      slot += 1;
       if (number === undefined) {
         throw new StageContractError(stage, id, 'the layers list a node that is not in the roster');
       }
@@ -490,7 +493,7 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
     }
     previousRank = layerRank;
   }
-  const missing = ids[placed.indexOf(0)];
+  const missing = roster.ids[placed.indexOf(0)];
   if (missing !== undefined) throw new StageContractError(stage, missing, 'missing from the layers');
 }
 
