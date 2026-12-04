@@ -785,9 +785,9 @@ function rowCentres(input: OrderedState): Float64Array {
  * **THE GAP TO DAGRE WAS THE SEPARATION AROUND DUMMIES**, measured 2026-12-04
  * on the same machine by handing dagre 3.1.1's own `positionX` and this stage
  * the same layerings. Widths here count dummies. Given `nodeSep` between every
- * pair, as this stage then kept it, dagre's four alignments and balance draw
- * this package's layering of the 1k corpus 178,425 wide against this stage's
- * 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
+ * pair, as this stage kept it before 2026-12-04, dagre's four alignments and
+ * balance draw this package's layering of the 1k corpus 178,425 wide against
+ * this stage's 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
  * ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
  * alignment nor the order is what makes dagre's whole pipeline draw the 1k
  * 82,645 wide. Dagre separates two neighbours by half of each one's own
@@ -797,9 +797,9 @@ function rowCentres(input: OrderedState): Float64Array {
  * on the 10k. Keeping `nodeSep` beside a box and `edgeSep` only between two
  * dummies stopped at 89,800 on the 1k.
  *
- * **THIS STAGE NOW SEPARATES THE SAME WAY** (see {@link Separation}): two
- * dummies `edgeSep` apart, a dummy and a box the mean of `edgeSep` and
- * `nodeSep`, two boxes `nodeSep`. It draws the 1k corpus 79,570 wide and the
+ * **SINCE 2026-12-04 THIS STAGE SEPARATES THE SAME WAY** (see
+ * {@link Separation}): two dummies `edgeSep` apart, a dummy and a box the mean
+ * of `edgeSep` and `nodeSep`, two boxes `nodeSep`. It draws the 1k corpus 79,570 wide and the
  * 10k 923,365, against dagre's 79,575 and 923,365 over the same layerings, and
  * takes the dagre parity corpus from 96 to 97 crossings between node centres,
  * with 4.5% less edge length and 3.9% less width. So `edgeSep` has a second job
@@ -869,8 +869,9 @@ function rowCentres(input: OrderedState): Float64Array {
  * single pass reached 28,559,325 of adjacent-layer edge length on the 10k where
  * this one reached 40,790,550 in the table above. The sound form, measured since
  * over the current pipeline on total horizontal edge length rather than that
- * metric, lands within 0.02% of what ships, which points to the overlaps as the
- * source of that saving (see the contraction paragraph above).
+ * metric and with `nodeSep` beside every dummy, lands within 0.02% of what
+ * shipped, which points to the overlaps as the source of that saving (see the
+ * contraction paragraph above).
  *
  * What ships instead is a longest path over the block order, at
  * {@link solve}: for each node `v` with left neighbour `u` in its layer,
@@ -965,8 +966,8 @@ function rowCentres(input: OrderedState): Float64Array {
  * moves a minority of them, so in both the optimal shift is zero and this pass
  * returns the cold answer byte for byte. The 1k one is asserted as an equality
  * rather than as an improvement in `test/layout.position.stable.test.ts`.
- * Adding a leaf on the 1k used to be the other equality, and is a row now: with
- * dummies packed `edgeSep` apart the leaf lands in a row on the compaction's
+ * Adding a leaf on the 1k is a row rather than an equality because, with
+ * dummies packed `edgeSep` apart, the leaf lands in a row on the compaction's
  * longest path, so it pushes the nodes after it, 53% of them in `down-left`,
  * and the shift that follows takes the mean displacement down by a sixth.
  *

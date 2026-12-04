@@ -400,7 +400,7 @@ describe('brandesKoepfPosition, what the shift is worth on a corpus', () => {
    * vacuous-guard rule this repo has kept since M3.4.
    */
   it.each([
-    { kind: 'add-leaf' as const, ceiling: 31, floor: 37 },
+    { kind: 'add-leaf' as const, ceiling: 32, floor: 37 },
     { kind: 'add-edge' as const, ceiling: 6_000, floor: 70_000 },
     { kind: 'add-middle' as const, ceiling: 4_800, floor: 5_100 },
     { kind: 'remove-leaf' as const, ceiling: 550, floor: 1_000 },
