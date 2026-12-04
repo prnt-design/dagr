@@ -76,7 +76,8 @@ export interface BrandesKoepfOptions {
    * decided the compaction is an up-left one and is invisible to a caller who
    * can only ask for the median. And a single pass is the cheap answer: four
    * passes cost 7.0x one of them in solve time on the 10k corpus and 6.3x on
-   * the 1k, and buy 45% and 21% of the total edge length back.
+   * the 1k, and bought 45% and 21% of the total edge length back when measured
+   * with `nodeSep` beside every dummy, before 2026-12-04.
    *
    * @throws {InvalidConfigError} when it is not one of the five names. Checked
    * when the stage is built rather than when it runs, so a bad value fails at
@@ -565,13 +566,17 @@ function balance(candidates: readonly Float64Array[], widths: Float64Array): Flo
  * dummy is as much a part of the drawing as a node is, and it outnumbers the
  * nodes better than seventeen to one on the 10k corpus, so the obvious reading
  * is that walking the graph rather than the roster throws most of the evidence
- * away. It does, and the shift is BETTER for it. On the 10k corpus, over a
- * patch that adds one edge: the caller's own nodes leave 5,038 of 10,000 nodes
- * moved and 44.2% of the edges rerouted, and the whole roster leaves 9,656 and
+ * away. It does, and the shift was BETTER for it when this was measured
+ * (2026-08-26, with `nodeSep` beside every dummy). On the 10k corpus, over a
+ * patch that adds one edge: the caller's own nodes left 5,038 of 10,000 nodes
+ * moved and 44.2% of the edges rerouted, and the whole roster left 9,656 and
  * 99.1%. Over a patch that removes a node, 8,095 and 87.7% against 9,999 and
- * 100%. The reason is that a chain is the part of the drawing a patch is most
- * likely to re-mint, so the dummies are the noisier population, and what is
- * being estimated here is where the drawing SAT rather than where it is going.
+ * 100%. With dummies packed `edgeSep` apart the caller's own nodes leave 9,745
+ * moved on the added edge (the stability table below), and the whole roster
+ * has not been measured again. The reason was that a chain is the part of the
+ * drawing a patch is most likely to re-mint, so the dummies are the noisier
+ * population, and what is being estimated here is where the drawing SAT rather
+ * than where it is going.
  *
  * It walks `graph.nodes()` rather than the roster minus `virtualNodes` for the
  * same reason stated as cost: the roster is 184,222 entries on the 10k corpus
@@ -682,8 +687,8 @@ function rowCentres(input: OrderedState): Float64Array {
  * is the whole reason. Whether to spend four passes or one is a cost and
  * quality trade a single call site makes, about 6.3x to 7x the solve time and
  * 1.6x to 2.1x the whole stage for 21% of the horizontal edge length on the 1k
- * and 45% on the 10k, and there is no one answer to freeze into a second shared
- * stage.
+ * and 45% on the 10k (measured before 2026-12-04, see below), and there is no
+ * one answer to freeze into a second shared stage.
  *
  * THERE IS NO OPTION TO TURN THE WARM START OFF, and that is a decision rather
  * than an omission. An option earns its place when a caller has a trade to
@@ -787,10 +792,10 @@ function rowCentres(input: OrderedState): Float64Array {
  * the same layerings. Widths here count dummies. Given `nodeSep` between every
  * pair, as this stage kept it before 2026-12-04, dagre's four alignments and
  * balance draw this package's layering of the 1k corpus 178,425 wide against
- * this stage's 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
- * ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
- * alignment nor the order is what makes dagre's whole pipeline draw the 1k
- * 82,645 wide. Dagre separates two neighbours by half of each one's own
+ * this stage's 179,375, and of the 10k 1,929,625, identical to this stage. Over
+ * dagre's own ranks and order for the 1k the two draw 166,775 and 166,750. So
+ * neither the alignment nor the order is what makes dagre's whole pipeline draw
+ * the 1k 82,645 wide. Dagre separates two neighbours by half of each one's own
  * separation, `edgesep` (10) for a dummy and `nodesep` for a box, so two
  * dummies sit 10 apart and a dummy sits 30 from a box. With that alone its
  * positioning draws this package's layering 79,575 wide on the 1k and 923,365
@@ -799,13 +804,14 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * **SINCE 2026-12-04 THIS STAGE SEPARATES THE SAME WAY** (see
  * {@link Separation}): two dummies `edgeSep` apart, a dummy and a box the mean
- * of `edgeSep` and `nodeSep`, two boxes `nodeSep`. It draws the 1k corpus 79,570 wide and the
- * 10k 923,365, against dagre's 79,575 and 923,365 over the same layerings, and
- * takes the dagre parity corpus from 96 to 97 crossings between node centres,
- * with 4.5% less edge length and 3.9% less width. So `edgeSep` has a second job
- * here, as it does in dagre: besides the gap between two routes, which no route
- * stage honours yet (see `route.ts`), it is the placement gap around a dummy.
- * `gridPositionStage` still keeps `nodeSep` beside every dummy.
+ * of `edgeSep` and `nodeSep`, two boxes `nodeSep`. It draws the 1k corpus
+ * 79,570 wide and the 10k 923,365, against dagre's 79,575 and 923,365 over the
+ * same layerings, and takes the dagre parity corpus from 96 to 97 crossings
+ * between node centres, with 4.5% less edge length and 3.9% less width. So
+ * `edgeSep` has a second job here, as it does in dagre: besides the gap between
+ * two routes, which no route stage honours yet (see `route.ts`), it is the
+ * placement gap around a dummy. `gridPositionStage` still keeps `nodeSep`
+ * beside every dummy.
  *
  * It stays unexported and not the default: at 79,570 the 1k is still 4.1 times
  * `gridPositionStage`'s 19,450.
@@ -841,8 +847,11 @@ function rowCentres(input: OrderedState): Float64Array {
  * for the shipping form, and 2.1x on its 1k, 0.590 against 0.278). What they
  * buy is 21% of total edge length on the 1k (12,961,500 to 10,191,450) and 45%
  * on the 10k (2,371,358,550 to 1,297,826,325), and a far narrower drawing:
- * 41,050 to 27,550 and 442,900 to 264,175. A single pass is reachable through
- * {@link BrandesKoepfOptions.variant} for a caller who wants that trade.
+ * 41,050 to 27,550 and 442,900 to 264,175. Those figures were measured with
+ * `nodeSep` beside every dummy, before 2026-12-04, and have not been measured
+ * again since dummies are packed `edgeSep` apart. A single pass is reachable
+ * through {@link BrandesKoepfOptions.variant} for a caller who wants that
+ * trade.
  *
  * ## The compaction is NOT the paper's, and this is the part to read
  *
@@ -885,10 +894,10 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * ## Spacing, and what it is a property of
  *
- * Two neighbours in a layer come out at least the mean of their own
- * separations apart edge to edge, `nodeSep` for a box and `edgeSep` for a
- * dummy, so two boxes are `(width(u) + width(v)) / 2 + nodeSep` apart centre to
- * centre or more, in the layer's own left-to-right order. That is stronger than "no two
+ * Two neighbours in a layer come out at least the mean of their own separations
+ * apart edge to edge, `nodeSep` for a box and `edgeSep` for a dummy, so two
+ * boxes are `(width(u) + width(v)) / 2 + nodeSep` apart centre to centre or
+ * more, in the layer's own left-to-right order. That is stronger than "no two
  * boxes overlap" and it is what the suite asserts. It holds by construction in
  * each pass, because it is the constraint the compaction takes the longest path
  * over, and it survives the balancing by an order-statistics argument written

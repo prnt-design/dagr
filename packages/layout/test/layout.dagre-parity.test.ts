@@ -138,8 +138,8 @@ import type { LayoutStageOverrides, Point, RouteStage, Size } from '../src/types
  *   is higher on five graphs, lower on three and level on one. The two it
  *   loses worst are `build-pipeline` at 2.09x and `pattern-generator` at 1.83x.
  *   THE CAUSE IS THE POSITION PLACEHOLDER rather than the order stage: the same
- *   corpus under `brandesKoepfPositionStage` is 96, which is 0.88x dagre and
- *   0.65x what ships.
+ *   corpus under `brandesKoepfPositionStage` is 97, which is 0.89x dagre and
+ *   0.66x what ships.
  * - `edgeLength` 157,177 against 156,783 over the corpus. Over the eight
  *   graphs dagre draws completely it is 151,511 against 154,509, so 1.9% LESS
  *   ink, ranging from 0.56x on `service-mesh` to 1.50x on `org-chart`. The
@@ -147,7 +147,7 @@ import type { LayoutStageOverrides, Point, RouteStage, Size } from '../src/types
  *   and is let off it BY NAME rather than excluded from the comparison: see
  *   {@link EXEMPT_EDGE_LENGTH}, which is also where the reason lives. That row
  *   is inside every other bound. The other position stage draws the same graph
- *   at 1.02x dagre, so what it records is the grid placeholder's handling of
+ *   at 1.01x dagre, so what it records is the grid placeholder's handling of
  *   five disconnected components and not anything downstream of it.
  * - `width` never more than 1.02x dagre's on any graph and 0.92x in total,
  *   `height` never more than 1.06x.
@@ -173,27 +173,26 @@ import type { LayoutStageOverrides, Point, RouteStage, Size } from '../src/types
  * default on those grounds.
  *
  * THE ROBUST RESULT IS THE CROSSING ONE. Brandes-Koepf takes `chordCrossings`
- * from 147 to 96, a 35% fall, winning five graphs, losing one and drawing
- * three, and 96 against dagre's 109 is a placement this package does not
+ * from 147 to 97, a 34% fall, winning five graphs, losing one and drawing
+ * three, and 97 against dagre's 109 is a placement this package does not
  * currently ship. That is spread across the corpus rather than resting on one
  * graph.
  *
  * ITS EDGE-LENGTH RESULT IS NOT ROBUST AND IS QUOTED AS A MEDIAN AND A SPREAD
- * BECAUSE OF IT. The corpus total is 0.99x, five wins to four, and the M2.9
- * algorithms review showed that total is two graphs cancelling: `module-imports`
- * at +11,880 against `etl-fanout` at -8,592, on a corpus delta of -1,190. Drop
- * either graph and it reads 1.05x or 0.90x. The median per-graph ratio is 0.98
- * and the range is 0.41 to 1.55. So what survives is "not 2.7x, and level on
- * this corpus", and "0.99x" on its own would be a number one graph from
- * reversing.
+ * BECAUSE OF IT. The corpus total is 0.95x, and the M2.9 algorithms review
+ * showed that total leans on two graphs: `module-imports` at +6,322 against
+ * `etl-fanout` at -8,592, on a corpus delta of -8,148. Drop either graph and it
+ * reads 0.88x or 1.00x. The median per-graph ratio is 0.96 and the range is
+ * 0.41 to 1.44. So what survives is "not 2.7x, and about level on this corpus",
+ * and "0.95x" on its own would be a number one graph from level.
  *
  * A MECHANISM IS OFFERED AS A HYPOTHESIS AND ITS COUNTEREXAMPLE IS NAMED.
  * `position.ts` blames a compaction that only ever takes maxima and never pulls
  * a block back left, which costs width, and the natural extension is that a
  * generated layered graph has more long-edge chain per node for that to
  * propagate through. This corpus does not confirm the extension: `service-mesh`
- * has 1.07 bends per node and the WORST ratio at 1.55x, while `module-imports`
- * has 8.40 and comes in at 1.37x. Chain density does not order these nine
+ * has 1.07 bends per node and the WORST ratio at 1.44x, while `module-imports`
+ * has 8.40 and comes in at 1.20x. Chain density does not order these nine
  * graphs, so the width mechanism is `position.ts`'s and established, and the
  * generated-versus-authored explanation on top of it is a guess.
  *
@@ -386,7 +385,7 @@ const CEILINGS = {
  * `gridPositionStage` centres every row on `x = 0`, so five disconnected
  * components are laid one on top of another and every edge crosses the width of
  * the drawing to reach its own component. `brandesKoepfPositionStage` draws the
- * same graph at 1.02x dagre. This is a known gap with a named cause and a known
+ * same graph at 1.01x dagre. This is a known gap with a named cause and a known
  * fix, which is what an exemption has to be.
  */
 const EXEMPT_EDGE_LENGTH = 'scattered-suite';
