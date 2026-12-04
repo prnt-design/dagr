@@ -747,12 +747,12 @@ function rowCentres(input: OrderedState): Float64Array {
  * block length is not the mechanism. Nor is the median of four: a single
  * alignment lands in the same place (down-left 7.14x, up-right 7.22x).
  *
- * What is left is the COMPACTION ITSELF. It only ever takes maxima and never
+ * What was left to suspect was the COMPACTION. It only ever takes maxima and never
  * pulls a block back left, so any alignment at all propagates the widest row's
  * packing pressure into every row it touches, and the first unit of alignment is
  * what costs.
  *
- * **A CONTRACTION DOES NOT FIX IT EITHER**, measured 2026-12-03 on an Apple M4
+ * **A CONTRACTION DOES NOT FIX IT**, measured 2026-12-03 on an Apple M4
  * (Node 25.6.1), both forms written into {@link solve} and not kept. The paper's
  * class shift resolved soundly, by longest path over the class graph as the
  * section below names, left the 1k corpus balanced at 179,400 wide against
@@ -760,15 +760,18 @@ function rowCentres(input: OrderedState): Float64Array {
  * against 1,929,625 and 0.008% lower, `down-left` identical on both, and the
  * dagre parity corpus byte for byte unchanged. Dagre's own second pass, which
  * pulls each block right to the nearest right neighbour's coordinate less the
- * separation, left both widths unchanged, made edge length 2.9% worse on the 1k
+ * separation, drew the same widths as the class shift, made edge length 2.9% worse on the 1k
  * and 0.45% worse on the 10k, and took the parity corpus's crossings between
  * node centres from 96 to 101. So the width is the ALIGNMENT's on these
  * corpora, not slack a compaction can take back. For scale, dagre 3.1.1's
  * whole pipeline draws the 1k corpus 82,615 wide against `gridPositionStage`'s
- * 17,650 and this stage's 179,375.
+ * 17,650 and this stage's 179,375, both over the current default ranks and
+ * order (10.2x; the 8.61x above was taken before later changes to
+ * `gridPositionStage`).
  *
  * So this stage stays unexported and not the default, and what blocks it is
- * the alignment on graphs this crossing-dense, not the ranker or the compaction.
+ * the alignment on graphs this crossing-dense, not the ranker and not a missing
+ * contraction pass.
  *
  * ## What it costs
  *
@@ -827,9 +830,10 @@ function rowCentres(input: OrderedState): Float64Array {
  * PASS of `min` over sinks, applied once. The published erratum resolves the
  * shifts by longest path over a proper class graph, which is sound. The unsound
  * single pass reached 28,559,325 of adjacent-layer edge length on the 10k where
- * this one reaches 40,790,550, but that saving came from the overlaps: the sound
- * form, measured since, draws within 0.02% of what ships (see the contraction
- * paragraph above).
+ * this one reached 40,790,550 in the table above. The sound form, measured since
+ * over the current pipeline on total horizontal edge length rather than that
+ * metric, lands within 0.02% of what ships, which points to the overlaps as the
+ * source of that saving (see the contraction paragraph above).
  *
  * What ships instead is a longest path over the block order, at
  * {@link solve}: for each node `v` with left neighbour `u` in its layer,

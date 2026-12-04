@@ -3229,7 +3229,7 @@ without being selectable at all, `brandes-koepf-position`, for the reason below.
 | --- | --- | --- | --- |
 | rank | `longest-path-rank` | Breaks cycles with a least-squares feedback arc set, ranks by longest path, then splits every long edge into a [dummy chain](#dummy-chains). Real, and described in [Ranking](#ranking-and-what-it-does-with-a-cycle). `network-simplex-rank` is a second real ranker a caller can select instead, for [minimum total edge length](#minimum-total-edge-length-and-what-it-costs) rather than minimum height, and since M2.4c it splits through the same shared splitter. Since M3.7a both of them seed the cycle breaker from the previous run, which is [the reversed set across a relayout](#the-reversed-set-across-a-relayout). | The ranks themselves, which a relayout still recomputes in full. |
 | order | `barycenter-order` | Groups the roster by rank and reduces edge crossings within each layer, by barycenter sweeps and then a transpose pass, over every segment of the drawing including the pieces of a split long edge. Real, and described in [Ordering](#ordering-and-what-a-crossing-is-counted-between). It took the default from `insertion-order` in M2.6b, for [this trade](#what-the-default-order-stage-costs-and-buys). Its two budgets were re-derived in M2.6c and are now 4 sweeps and a cap of 16, and its transpose tie rule was re-derived in M2.6d and kept. Since M3.6 it also holds the previous run's order through a relayout, which is [the warm start](#the-warm-start). | Nothing outstanding. |
-| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | A compaction that is not the longest-path substitute, which is what now blocks Brandes-Koepf, and then a decision about the default. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
+| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | An alignment that does not spread the widest row across these corpora, which is what now blocks Brandes-Koepf (a contraction was measured and does not help), and then a decision about the default. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
 | route | `polyline-route` | A polyline out of the source box's border, through the centre of each of the edge's dummies, and into the target box's border, which is two points for an edge with no chain. Monotone in the rank axis. Real, and described in [Routing](#routing-and-where-a-route-attaches). It took the default from `straight-route` in M2.8, which also deleted that placeholder. | `edgeSep`, which would fan out parallel edges and give a self loop a shape, then obstacle detours and splines. |
 
 So a default run of a real graph gives you the right number of rows with the
@@ -3271,7 +3271,7 @@ whether the order stage saw them, so its widths do not compare with the table's
 60%. On the 1k, 8.03x and 8.61x against
 3.63x and 2.76x. Both stages improved in absolute terms; grid improved far more.
 
-The cause is the compaction, and it is not what it looks like. The obvious
+The cause is not what it looks like. The obvious
 reading is that a dummy chain is the long alignment block this algorithm exists
 to straighten, so the chains made the blocks long and a long block under a
 longest-path compaction pushes everything after it. That is refuted by
@@ -3279,21 +3279,23 @@ measurement: capping block length on the 1k corpus, no alignment at all is
 1.00x, blocks of two are already 5.18x, and uncapped is 7.36x with the longest
 block only 59. Blocks of two cost 70% of the blowup and further length buys
 almost nothing, and a single alignment lands where the median of four does. What
-is left is that the compaction only ever takes maxima and never pulls a block
+was left to suspect was that the compaction only ever takes maxima and never pulls a block
 back left, so **any** alignment propagates the widest row's packing pressure
 into every row it touches.
 
-**A contraction does not take it back either.** Measured 2026-12-03 on an Apple
+**A contraction does not take it back.** Measured 2026-12-03 on an Apple
 M4: the paper's class shift resolved soundly, by longest path over the class
 graph, draws both corpora within 0.02% of what ships and leaves the dagre parity
 corpus unchanged, and dagre's own pass that pulls each block right against its
-right neighbour leaves both widths unchanged, adds 2.9% and 0.45% to horizontal
+right neighbour draws the same widths as the class shift, 25 units wider than what ships on both corpora, adds 2.9% and 0.45% to horizontal
 edge length, and takes the parity corpus's crossings between node centres from
 96 to 101. The width on these corpora is the alignment's, not slack a compaction
 can recover. For scale, dagre 3.1.1's whole pipeline draws the 1k corpus 82,615
-wide, against 17,650 for `grid-position` and 179,375 for Brandes-Koepf. So the
-stage stays unexported, and what blocks it is the alignment on graphs this
-crossing-dense rather than the ranker or the compaction.
+wide, against 17,650 for `grid-position` and 179,375 for Brandes-Koepf on this
+package's current default ranks and order (10.2x; the 8.61x above was taken
+before later changes to `grid-position`). So the stage stays unexported, and
+what blocks it is the alignment on graphs this crossing-dense, not the ranker
+and not a missing contraction pass.
 
 **M2.9 measured the same pair on graphs that are not generated, and got a
 different answer. Both results stand.** Every figure above is over the two
@@ -3313,8 +3315,7 @@ varied box sizes:
   per-graph ratio is 0.98 and the range is 0.41 to 1.55. What survives is "not
   2.7x, and level on this corpus", not a figure to three significant places.
 - **Width, unchanged.** It is still wider on eight of the nine and by up to
-  1.64x, which is the compaction above doing exactly what the compaction above
-  does.
+  1.64x.
 
 So the trade the generated corpora reported is not the trade these graphs
 report, and the crossing result in particular runs the other way. Why remains
