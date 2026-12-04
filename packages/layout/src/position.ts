@@ -765,7 +765,7 @@ function rowCentres(input: OrderedState): Float64Array {
  * node centres from 96 to 101. So the width is not slack a compaction can take
  * back.
  *
- * **THE GAP TO DAGRE IS THE SEPARATION BETWEEN DUMMIES**, measured 2026-12-04
+ * **THE GAP TO DAGRE IS THE SEPARATION AROUND DUMMIES**, measured 2026-12-04
  * on the same machine by handing dagre 3.1.1's own `positionX` and this stage
  * the same layerings. Widths here count dummies. Given `nodeSep` between every
  * pair, as this stage keeps it, dagre's four alignments and balance draw this
@@ -773,19 +773,25 @@ function rowCentres(input: OrderedState): Float64Array {
  * 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
  * ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
  * alignment nor the order is what makes dagre's whole pipeline draw the 1k
- * 82,645 wide. Dagre keeps two adjacent dummies `edgesep` (10) apart, not
- * `nodesep`, and with that alone its positioning draws this package's layering
- * 79,575 wide on the 1k and 923,365 on the 10k. This stage reads only
- * `nodeSep`, and `edgeSep` is carried and not honoured (see `LayoutConfig`).
- * A prototype keeping `edgeSep` between two dummies and `nodeSep` beside any
- * box drew 89,800 and 1,059,520, and took the dagre parity corpus from 96 to
- * 97 crossings between node centres with 2.0% less edge length and 2.0% less
- * width.
+ * 82,645 wide. Dagre separates two neighbours by half of each one's own
+ * separation, `edgesep` (10) for a dummy and `nodesep` for a box, so two
+ * dummies sit 10 apart and a dummy sits 30 from a box. With that alone its
+ * positioning draws this package's layering 79,575 wide on the 1k and 923,365
+ * on the 10k, and a prototype of this stage using the same rule drew 79,570 and
+ * 923,365, with the dagre parity corpus going from 96 to 97 crossings between
+ * node centres, 4.5% less edge length and 3.9% less width. Keeping `nodeSep`
+ * beside a box and `edgeSep` only between two dummies stopped at 89,800 on the
+ * 1k.
  *
- * So this stage stays unexported and not the default. Honouring `edgeSep`
- * between dummies is the next step, and is not by itself a reason to change
- * the default: at 89,800 it would still be 4.6 times `gridPositionStage`'s
- * 19,450 on the 1k.
+ * Honouring it here would give `edgeSep` a second job. As documented it is the
+ * gap between two routes running alongside each other and the router's next
+ * step (see `route.ts`), and `chains.ts` says a dummy's clearance from a box is
+ * `nodeSep`. Dagre also reads it as the placement gap around dummies, and the
+ * increment that does so has to restate both.
+ *
+ * So this stage stays unexported and not the default. That separation is the
+ * next step, and is not by itself a reason to change the default: at 79,570 it
+ * would still be 4.1 times `gridPositionStage`'s 19,450 on the 1k.
  *
  * ## What it costs
  *

@@ -2363,17 +2363,22 @@ whenever they land.
   stage either, and the M2.4b entry's contraction pass and the compaction blamed
   above and in M2.9's entry are refuted. See `docs/docs/layout.md`.
   Measured 2026-12-04 (Apple M4, Node 25.6.1, a scratch probe calling dagre
-  3.1.1's `positionX` on both packages' layerings): the alignment is not what
-  separates this stage from dagre either. At `nodeSep` between every pair,
-  dagre's positioning draws this package's 1k layering 178,425 wide (this stage
-  179,375) and the 10k 1,929,625 (identical), and dagre's own 1k layering
-  166,775 (this stage 166,750). Dagre's `edgesep` of 10 between two adjacent
-  dummies is the difference: 79,575 and 923,365 with it. A prototype honouring
-  `edgeSep` between two dummies here drew 89,800 and 1,059,520 and moved the
-  parity corpus from 96 to 97 crossings between node centres; it changes six
-  pinned Brandes-Koepf figures, including the add-leaf equality in
-  `layout.position.stable.test.ts`, and the stability table in `position.ts`,
-  so it is its own increment.
+  3.1.1's `positionX` on both packages' layerings), which supersedes the named
+  next step above: the alignment is not what separates this stage from dagre
+  either. At `nodeSep` between every pair, dagre's positioning draws this
+  package's 1k layering 178,425 wide (this stage 179,375) and the 10k 1,929,625
+  (identical), and dagre's own 1k layering 166,775 (this stage 166,750). Dagre's
+  separation is the difference: half of each neighbour's own, `edgesep` 10 for a
+  dummy and `nodesep` for a box, so 10 between two dummies and 30 beside a box,
+  giving 79,575 and 923,365. A prototype of this stage with that rule drew
+  79,570 and 923,365 and took the parity corpus from 96 to 97 crossings between
+  node centres, 4.5% less edge length and 3.9% less width (`edgeSep` only
+  between two dummies stopped at 89,800 on the 1k). It moves six pinned
+  Brandes-Koepf tests (the parity golden, a worked marking example, three
+  stability ceilings and the add-leaf equality in
+  `layout.position.stable.test.ts`), the stability table in `position.ts`, and
+  `edgeSep`'s documented meaning as the router's route-to-route gap, so it is
+  its own increment.
 - [x] **M2.8** Edge routing: polyline routes through dummy-node coordinates,
   monotone in the rank axis. Route invariant tests. Touches `packages/layout`
   and `docs`.
