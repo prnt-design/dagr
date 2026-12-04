@@ -751,11 +751,14 @@ one of your nodes quietly wearing a dummy's size.
 
 **A dummy has no size**, `{ width: 0, height: 0 }`, matching dagre's plain
 long-edge dummy. It is a place a route passes through rather than a thing that
-is drawn, and the `nodeSep` on either side of it is what keeps the route clear
-of the boxes it runs between. `edgeSep` is deliberately not involved: that is
-the gap between two routes running alongside each other, which is the router's
-business and not a node's width. M2.8 brought the router and left `edgeSep`
-unhonoured; see [What routing does not do yet](#what-routing-does-not-do-yet).
+is drawn, and the gap the position stage keeps on either side of it is what
+keeps the route clear of the boxes it runs between: `nodeSep` under
+`grid-position`, and under the unexported `brandes-koepf-position` the mean of
+`nodeSep` and `edgeSep` beside a box and `edgeSep` beside another dummy, as
+dagre does. `edgeSep` is not a node's width either way. As the gap between two
+routes running alongside each other it is the router's business, and M2.8
+brought the router and left it unhonoured; see
+[What routing does not do yet](#what-routing-does-not-do-yet).
 
 **A chain runs source to target as you authored it**, so its ranks are strictly
 monotonic rather than strictly increasing: they descend for an edge the ranker
@@ -1614,7 +1617,7 @@ for the reason [the stage contract](#the-stage-contract) gives.
 
 ### What routing does not do yet
 
-**`edgeSep` is carried and not honoured.** It is the gap between two routes
+**`edgeSep` is not honoured by the router.** It is the gap between two routes
 running alongside each other, and the cases it governs are the ones where two
 routes coincide exactly rather than merely run close. A self loop gets two
 identical points at its node's centre, having no direction to attach along and
@@ -1623,8 +1626,8 @@ has a chain, which is to say when they span one rank: same endpoints, no bend,
 nothing but their ids to tell them apart. Over a longer span they come apart on
 their own, because the ranker mints each its own dummy and the order stage
 places those dummies at their own spots in the layer, so a long parallel pair is
-separated already by `nodeSep` and by a stage that was not trying to. All three
-cases are pinned in the test suite as they stand, so the milestone that fans
+separated already by `grid-position`'s `nodeSep` and by a stage that was not
+trying to. All three cases are pinned in the test suite as they stand, so the milestone that fans
 them out has a before to measure against. Fanning them out needs a rule this
 package has not chosen, and for a loop it needs a height, and a loop that bulges
 vertically is the one shape here that would need an exception carved into the
@@ -2477,7 +2480,7 @@ than repeat them.
 | --- | --- | --- |
 | `nodeSep` | `50` | Minimum gap between two node boxes side by side in a layer. |
 | `rankSep` | `50` | Minimum gap between two adjacent layers, box edge to box edge. |
-| `edgeSep` | `10` | Minimum gap between two edge routes running alongside each other. Carried through the pipeline and not yet honoured by any stage; see [What routing does not do yet](#what-routing-does-not-do-yet). |
+| `edgeSep` | `10` | Minimum gap between two edge routes running alongside each other. No default stage honours it yet; see [What routing does not do yet](#what-routing-does-not-do-yet). The unexported `brandes-koepf-position` reads it as the placement gap around a long-edge dummy, as dagre does. |
 | `defaultNodeSize` | `{ width: 100, height: 40 }` | Size for any node `nodeSize` does not size. |
 | `nodeSize` | none | `(node) => Size \| undefined`. Called once per node during prepare. |
 
@@ -2864,9 +2867,8 @@ leftmost block happened to end up. Add one edge and that block can change, and
 the whole drawing translates.
 
 The size of that is not a rounding detail. On the 1k benchmark corpus, whose
-Brandes-Koepf drawing is 179,375 units wide, adding one edge translated it by
-170,900 of that: the mean node displacement of the relayout was 163,522 units,
-and every polyline in the drawing moved with it.
+Brandes-Koepf drawing is 79,570 units wide, adding one edge moved its nodes by
+73,030 units on average, and every polyline in the drawing moved with it.
 
 So a warm run spends the freedom rather than leaving it to the compaction. It
 runs the cold algorithm unchanged, and then slides the finished drawing by the
@@ -2885,10 +2887,10 @@ make it safe to do unconditionally:
   so a relayout that left most of the drawing where it was comes back untouched.
 
 Measured against the same stage with the previous run's coordinates withheld, on
-the 10k corpus: adding a leaf takes the mean node displacement to 21% of what it
-was and the share of edges that reroute from 100% to 24.5%; adding an edge takes
-the displacement to 41% and the reroutes to 44.2%; removing a node takes the
-displacement to 39%.
+the 10k corpus: adding an edge takes the mean node displacement to 40% of what it
+was, removing a node to 38% and removing an edge to 41%, though the share of
+edges that reroute only falls from 100% to between 93% and 99%. Adding a leaf
+moves no node at all, so there is nothing to shift.
 
 It costs nothing measurable: one pass over the graph's own nodes and one sort of
 their displacements, beside a stage whose index build walks a roster eighteen
@@ -3192,7 +3194,7 @@ for.
 
 **The cause is the position placeholder and the same corpus proves it.** Run the
 identical pipeline with `brandes-koepf-position` in place of `grid-position` and
-the count falls from 147 to 96, which is 0.88x dagre rather than 1.35x. The
+the count falls from 147 to 97, which is 0.89x dagre rather than 1.35x. The
 order stage is not what is losing here; the phase that has never had a real
 algorithm is. See [What is not here yet](#what-is-not-here-yet).
 
@@ -3207,7 +3209,7 @@ disconnected components, where this package draws 2.49x dagre's polyline length.
 `grid-position` centres every row on `x = 0`, so the components are laid one on
 top of another and every edge crosses the drawing to reach its own. It is the
 same placeholder as the paragraph above, it is exempted from that one bound with
-its reason recorded, and `brandes-koepf-position` draws the same graph at 1.02x.
+its reason recorded, and `brandes-koepf-position` draws the same graph at 1.01x.
 
 The one place dagre does not produce a drawing at all is a box of zero width. A
 route leaving one travelling straight up or down makes dagre 3.1.1 compute
@@ -3229,7 +3231,7 @@ without being selectable at all, `brandes-koepf-position`, for the reason below.
 | --- | --- | --- | --- |
 | rank | `longest-path-rank` | Breaks cycles with a least-squares feedback arc set, ranks by longest path, then splits every long edge into a [dummy chain](#dummy-chains). Real, and described in [Ranking](#ranking-and-what-it-does-with-a-cycle). `network-simplex-rank` is a second real ranker a caller can select instead, for [minimum total edge length](#minimum-total-edge-length-and-what-it-costs) rather than minimum height, and since M2.4c it splits through the same shared splitter. Since M3.7a both of them seed the cycle breaker from the previous run, which is [the reversed set across a relayout](#the-reversed-set-across-a-relayout). | The ranks themselves, which a relayout still recomputes in full. |
 | order | `barycenter-order` | Groups the roster by rank and reduces edge crossings within each layer, by barycenter sweeps and then a transpose pass, over every segment of the drawing including the pieces of a split long edge. Real, and described in [Ordering](#ordering-and-what-a-crossing-is-counted-between). It took the default from `insertion-order` in M2.6b, for [this trade](#what-the-default-order-stage-costs-and-buys). Its two budgets were re-derived in M2.6c and are now 4 sweeps and a cap of 16, and its transpose tie rule was re-derived in M2.6d and kept. Since M3.6 it also holds the previous run's order through a relayout, which is [the warm start](#the-warm-start). | Nothing outstanding. |
-| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | Dagre's separation around dummies (`edgeSep` between two, the mean of `edgeSep` and `nodeSep` beside a box), which is what separates Brandes-Koepf's width from dagre's (neither a contraction nor dagre's own alignment and order narrows it), and then a decision about the default. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
+| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | A decision about the default. Since 2026-12-04 Brandes-Koepf keeps dagre's separation around dummies and draws the bench corpora as wide as dagre's positioning does over the same layerings, which is still 4.1 times `grid-position` on the 1k. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
 | route | `polyline-route` | A polyline out of the source box's border, through the centre of each of the edge's dummies, and into the target box's border, which is two points for an edge with no chain. Monotone in the rank axis. Real, and described in [Routing](#routing-and-where-a-route-attaches). It took the default from `straight-route` in M2.8, which also deleted that placeholder. | `edgeSep`, which would fan out parallel edges and give a self loop a shape, then obstacle detours and splines. |
 
 So a default run of a real graph gives you the right number of rows with the
@@ -3284,17 +3286,17 @@ back left, so **any** alignment propagates the widest row's packing pressure
 into every row it touches.
 
 **A contraction does not take it back.** Measured 2026-12-03 on an Apple
-M4: the paper's class shift resolved soundly, by longest path over the class
+M4, with `nodeSep` beside every dummy: the paper's class shift resolved soundly, by longest path over the class
 graph, draws both corpora within 0.02% of what ships and leaves the dagre parity
 corpus unchanged, and dagre's own pass that pulls each block right against its
 right neighbour draws the same widths as the class shift, 25 units wider than what ships on both corpora, adds 2.9% and 0.45% to horizontal
 edge length, and takes the parity corpus's crossings between node centres from
 96 to 101. The width on these corpora is not slack a compaction can recover.
 
-**The gap to dagre is the separation around dummies.** Measured 2026-12-04 on
+**The gap to dagre was the separation around dummies.** Measured 2026-12-04 on
 the same machine by handing dagre 3.1.1's own positioning and this stage the
 same layerings, with widths counting dummies. Given `nodeSep` between every
-pair, as this stage keeps it, dagre's four alignments and their balance draw
+pair, as this stage kept it before 2026-12-04, dagre's four alignments and their balance draw
 this package's layering of the 1k corpus 178,425 wide against this stage's
 179,375, and of the 10k 1,929,625, identical to this stage. Over dagre's own
 ranks and order for the 1k the two draw 166,775 and 166,750. So neither the
@@ -3302,20 +3304,20 @@ alignment nor the order is why dagre's whole pipeline draws the 1k 82,645 wide.
 Dagre separates two neighbours by half of each one's own separation, `edgesep`
 (10) for a dummy and `nodesep` for a box, so two dummies sit 10 apart and a
 dummy sits 30 from a box. With that alone its positioning draws this package's
-layering 79,575 wide on the 1k and 923,365 on the 10k. A prototype of this stage
-using the same rule drew 79,570 and 923,365, and took the dagre parity corpus
-from 96 to 97 crossings between node centres with 4.5% less edge length and 3.9%
-less width. Keeping `nodeSep` beside a box and `edgeSep` only between two
-dummies stopped at 89,800 on the 1k.
+layering 79,575 wide on the 1k and 923,365 on the 10k. Keeping `nodeSep` beside
+a box and `edgeSep` only between two dummies stopped at 89,800 on the 1k.
 
-Honouring that here would give `edgeSep` a second job. This page documents it
-as the gap between two routes running alongside each other, which is the
-router's next step (see [What routing does not do yet](#what-routing-does-not-do-yet)),
-and says a dummy's clearance from a box is `nodeSep`. Dagre also reads it as the
-placement gap around dummies, and the increment that does so has to restate
-both. So the stage stays unexported. That separation is the next step, and is
-not by itself a reason to change the default: at 79,570 it would still be 4.1
-times `grid-position`'s 19,450 on the 1k.
+**Since 2026-12-04 `brandes-koepf-position` separates the same way**: two dummies `edgeSep`
+apart, a dummy and a box the mean of `edgeSep` and `nodeSep`, two boxes
+`nodeSep`. It draws the 1k corpus 79,570 wide and the 10k 923,365, and takes the
+dagre parity corpus from 96 to 97 crossings between node centres with 4.5% less
+edge length and 3.9% less width. That gives `edgeSep` a second job in this
+stage, as it has in dagre: besides the gap between two routes, which the router
+does not honour yet (see [What routing does not do yet](#what-routing-does-not-do-yet)),
+it is the placement gap around a dummy. `grid-position` still keeps `nodeSep`
+beside every dummy. The stage stays unexported, because the separation is not
+by itself a reason to change the default: at 79,570 it is still 4.1 times
+`grid-position`'s 19,450 on the 1k.
 
 **M2.9 measured the same pair on graphs that are not generated, and got a
 different answer. Both results stand.** Every figure above is over the two
@@ -3324,26 +3326,26 @@ size. On [dagre's nine hand-authored graphs](#what-it-draws-against-dagre) at
 varied box sizes:
 
 - **Crossings, and this is the robust half.** Brandes-Koepf takes crossings
-  between node centres from 147 to 96, a 35% fall, winning five graphs, losing
-  one and drawing three. At 96 against dagre's 109 it is a placement this
+  between node centres from 147 to 97, a 34% fall, winning five graphs, losing
+  one and drawing three. At 97 against dagre's 109 it is a placement this
   package does not currently ship, where `grid-position` is 1.35x dagre. That
   result is spread across the corpus rather than resting on any one graph.
-- **Edge length, and this half is not robust.** The corpus total is 0.99x
-  `grid-position` rather than 2.7x or 4.4x, but that total is two graphs
-  cancelling: `module-imports` at +11,880 against `etl-fanout` at -8,592 on a
-  corpus delta of -1,190, so dropping either reads 1.05x or 0.90x. The median
-  per-graph ratio is 0.98 and the range is 0.41 to 1.55. What survives is "not
-  2.7x, and level on this corpus", not a figure to three significant places.
-- **Width, unchanged.** It is still wider on eight of the nine and by up to
-  1.64x.
+- **Edge length, and this half is not robust.** The corpus total is 0.95x
+  `grid-position` rather than 2.7x or 4.4x, but that total leans on two graphs:
+  `module-imports` at +6,322 against `etl-fanout` at -8,592 on a corpus delta
+  of -8,148, so dropping either reads 0.88x or 1.00x. The median per-graph
+  ratio is 0.96 and the range is 0.41 to 1.44. What survives is "not 2.7x, and
+  about level on this corpus", not a figure to three significant places.
+- **Width, still the cost.** It is still wider on seven of the nine and by up to
+  1.40x.
 
 So the trade the generated corpora reported is not the trade these graphs
 report, and the crossing result in particular runs the other way. Why remains
 open. The obvious extension, that a layered random graph carries more long-edge
 chain per node for the packing pressure to propagate through, is a hypothesis
 this corpus does not confirm: `service-mesh` has 1.07 bends per node and the
-worst edge-length ratio at 1.55x, while `module-imports` has 8.40 and comes in
-at 1.37x. None of this is enough on its own to move the default, and it is
+worst edge-length ratio at 1.44x, while `module-imports` has 8.40 and comes in
+at 1.20x. None of this is enough on its own to move the default, and it is
 enough that the default should not be settled on generated graphs alone.
 
 One thing about it did change, and it is a stability property rather than a

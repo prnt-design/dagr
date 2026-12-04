@@ -2379,6 +2379,19 @@ whenever they land.
   `layout.position.stable.test.ts`), the stability table in `position.ts`, and
   `edgeSep`'s documented meaning as the router's route-to-route gap, so it is
   its own increment.
+  Done 2026-12-04: `brandes-koepf-position` keeps that separation, `edgeSep`
+  between two dummies and the mean of `edgeSep` and `nodeSep` beside a box,
+  drawing the 1k 79,570 wide and the 10k 923,365 and the parity corpus at 97
+  crossings between node centres (149,029 edge length, 24,380 wide). Seven
+  pinned tests moved, one more than the prototype counted: the two worked
+  marking examples now set `edgeSep` to `nodeSep`, since they pin the marking;
+  the stability table was re-measured on both corpora (Apple M4, Node 25.6.1),
+  its old numbers reproducing exactly before the change; and the 1k add-leaf
+  equality became a ceiling and floor pair (37.4 unshifted, 31.0 shifted),
+  because the leaf now lands in a row on the compaction's longest path and
+  pushes a majority of the nodes after it. On the 10k an added leaf moves no
+  node at all. `grid-position` still keeps `nodeSep` beside every dummy, and the
+  stage stays unexported: 4.1 times `grid-position`'s width on the 1k.
 - [x] **M2.8** Edge routing: polyline routes through dummy-node coordinates,
   monotone in the rank axis. Route invariant tests. Touches `packages/layout`
   and `docs`.

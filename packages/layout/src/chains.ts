@@ -128,12 +128,12 @@ function dummyId(edge: EdgeId, index: number): NodeId {
  * What a plain long-edge dummy measures: nothing, matching dagre's own.
  *
  * A dummy is a place a route passes through rather than a thing that is drawn,
- * so it takes no room of its own and the `nodeSep` on either side of it is what
- * keeps a route clear of the boxes it runs between. `edgeSep` is deliberately
- * not used here: it is the gap between two routes running alongside each other,
- * which is a router's business and not a width. M2.8 brought the router and
- * left `edgeSep` unhonoured, for the reason `route.ts` gives, so this stays a
- * statement about where the setting belongs rather than about where it is read.
+ * so it takes no room of its own and the gap the position stage keeps on
+ * either side of it is what keeps a route clear of the boxes it runs between.
+ * `edgeSep` is deliberately not a width here. It is a gap: the placement gap
+ * around a dummy in the unexported Brandes-Koepf stage, as in dagre, and the gap
+ * between two routes, which no router honours yet, for the reason `route.ts`
+ * gives.
  *
  * One object, shared by every dummy on every chain, and frozen because it is:
  * a `Size` is read-only to everything downstream, and a stage that cast its way
