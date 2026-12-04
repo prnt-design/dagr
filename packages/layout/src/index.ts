@@ -86,8 +86,8 @@ export type {
 // should have to accept to get. Naming one of them "the default stage" is not a
 // handle on it either, because which one that is changes: M2.2 moved `rank`,
 // M2.6b moved `order` and M2.8 moved `route`. A placeholder is the opposite.
-// The default still holding the position phase is a stand-in waiting on the
-// compaction task named in `position.ts` rather than on a milestone, and a name
+// The default still holding the position phase is a stand-in waiting on what
+// `position.ts` names as blocking Brandes-Koepf rather than on a milestone, and a name
 // exported now is a name to delete later or to keep exported as a dead
 // placeholder forever. `defaultStages` covers what a caller wants from it,
 // wrapping whatever the current default is, and it keeps working when the
@@ -104,8 +104,8 @@ export type {
 // reason it states itself: M2.7 implemented and tested it, and its own
 // measurements say no caller should choose it over `gridPositionStage`, and
 // consuming the dummy chains, which was supposed to be what fixed that, made
-// the gap wider rather than closing it. So the name waits on the compaction
-// work that file names. See `position.ts`.
+// the gap wider rather than closing it. So the name waits on what that file
+// names as blocking it. See `position.ts`.
 export { defaultStages } from './stages.js';
 // The factory beside the stage, for the reason the simplex one is: M3.7b gives
 // the default ranker a budget of its own, `maxWarmShare`, which is how much of

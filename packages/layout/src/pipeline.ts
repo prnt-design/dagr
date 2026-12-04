@@ -867,8 +867,9 @@ function assemble(graph: Graph, routed: RoutedState): LayoutResult {
  * reduced rather than the graph's insertion order. The route stage has been one
  * since M2.8: a polyline through the edge's chain, attached at the endpoint
  * boxes' borders and monotone in the rank axis. The position stage is the last
- * placeholder, so the coordinates are still a grid, until the compaction work
- * `position.ts` names replaces it against this runner and its contract checks.
+ * placeholder, so the coordinates are still a grid, until a position stage
+ * `position.ts`'s measurements support replaces it against this runner and its
+ * contract checks.
  *
  * @throws {StageContractError} when a stage breaks the pipeline contract.
  * @throws {InternalLayoutError} when the pipeline catches itself breaking one of

@@ -2354,6 +2354,15 @@ whenever they land.
   THE NAMED NEXT STEP is the paper's erratum: resolve the shifts by longest path
   over a proper graph of classes. It is a task in its own right and it was not
   attempted here.
+  Measured 2026-12-03 (Apple M4, Node 25.6.1) and not kept: the sound class
+  graph form draws both corpora within 0.02% of what ships and leaves the dagre
+  parity corpus unchanged, which points to the overlaps as the source of the 30%
+  (measured on total horizontal edge length, not that metric). Dagre's pull-right
+  second pass draws the class shift's widths and costs the parity corpus 5
+  crossings between node centres. So the compaction is not what blocks this
+  stage either, and the M2.4b entry's contraction pass and the compaction blamed
+  above and in M2.9's entry are refuted: the width is the alignment's. See
+  `docs/docs/layout.md`.
 - [x] **M2.8** Edge routing: polyline routes through dummy-node coordinates,
   monotone in the rank axis. Route invariant tests. Touches `packages/layout`
   and `docs`.
