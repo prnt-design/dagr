@@ -506,6 +506,25 @@ interface NumberedLayering {
  */
 const numberedLayerings = new WeakMap<readonly (readonly NodeId[])[], NumberedLayering>();
 
+/** `layers` less `id` from layer `layer`, carrying any numbers held for the rest. */
+export function layeringWithout(
+  layers: readonly (readonly NodeId[])[],
+  layer: number,
+  id: NodeId,
+): readonly (readonly NodeId[])[] {
+  const row = layers[layer] ?? [];
+  const kept = [...layers];
+  kept[layer] = row.filter((member) => member !== id);
+  const held = numberedLayerings.get(layers);
+  const numbers = held?.layers[layer];
+  if (held !== undefined && numbers !== undefined) {
+    const heldLayers = [...held.layers];
+    heldLayers[layer] = numbers.filter((_, slot) => row[slot] !== id);
+    numberedLayerings.set(kept, { graphCount: held.graphCount, layers: heldLayers });
+  }
+  return kept;
+}
+
 /**
  * Each id's number in `roster`, read by its layer and slot in `layers`. For a
  * layering this stage returned, the number it had then is tried first, shifted

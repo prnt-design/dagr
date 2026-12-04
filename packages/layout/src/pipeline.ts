@@ -1,7 +1,7 @@
 import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-graph';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
-import { layeringNumbers, numberRoster } from './order.js';
+import { layeringNumbers, layeringWithout, numberRoster } from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -1219,9 +1219,7 @@ export function withoutLeaf(
   }
   const layer = held.layers[rank];
   if (layer === undefined || layer.length < 2 || !layer.includes(leaf)) return undefined;
-  const layers = [...held.layers];
-  layers[rank] = layer.filter((id) => id !== leaf);
-  return { ...held, ranks: withoutRank(held.ranks, leaf), layers };
+  return { ...held, ranks: withoutRank(held.ranks, leaf), layers: layeringWithout(held.layers, rank, leaf) };
 }
 
 /**
