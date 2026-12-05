@@ -1,7 +1,8 @@
 import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-graph';
+import { isAuthored } from './authorship.js';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
-import { layeringNumbers, layeringWithout, numberRoster } from './order.js';
+import { layeringNumbers, layeringRanks, layeringWithout, numberRoster } from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -9,6 +10,7 @@ import type {
   LayoutResult,
   LayoutStageOverrides,
   OrderedState,
+  OrderStage,
   PositionedNode,
   Point,
   PositionedState,
@@ -446,13 +448,20 @@ function checkRanked(
  * empty layer has no rank to compare against its neighbours, and it would still
  * consume a row of vertical space downstream.
  */
-function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void {
+function checkOrdered(order: OrderStage, graph: Graph, ordered: OrderedState): void {
+  const stage = order.name;
   // Read by the numbers the default order stage held for its layering, or else
   // looked up in its numbering rather than in a set of the roster, because it
   // holds the dummies per declared set: a set would insert 184,222 ids on the
   // 10k corpus.
   const roster = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
   const numberAt = layeringNumbers(ordered.layers, roster);
+  // An order stage this package wrote only reads the ranks, so the ranks it read
+  // are the ranks now. A caller's stage may have written to them after the
+  // default read them, so its layering is checked against them as they stand.
+  const rankAt: (number: number, id: NodeId) => number | undefined = isAuthored(order)
+    ? layeringRanks(ordered.layers, ordered.ranks)
+    : (_number, id) => ordered.ranks.get(id);
   const placed = new Uint8Array(roster.ids.length);
   let previousRank: number | undefined;
   for (const [index, layer] of ordered.layers.entries()) {
@@ -473,7 +482,7 @@ function checkOrdered(stage: string, graph: Graph, ordered: OrderedState): void 
       }
       if (placed[number] === 1) throw new StageContractError(stage, id, 'listed in the layers twice');
       placed[number] = 1;
-      const rank = ordered.ranks.get(id);
+      const rank = rankAt(number, id);
       if (rank === undefined) throw new StageContractError(stage, id, 'no rank was assigned');
       if (layerRank === undefined) layerRank = rank;
       else if (rank !== layerRank) {
@@ -934,7 +943,7 @@ export function runPipeline(
 
   const order = stages?.order ?? defaultStages.order;
   const ordered: OrderedState = { ...ranked, layers: order.run(ranked).layers };
-  checkOrdered(order.name, graph, ordered);
+  checkOrdered(order, graph, ordered);
 
   return placed(ordered, stages);
 }
@@ -975,7 +984,7 @@ export function runRanked(
   const ranked = heldRanked(prepared, held, ranks);
   const order = stages?.order ?? defaultStages.order;
   const ordered: OrderedState = { ...ranked, layers: order.run(ranked).layers };
-  checkOrdered(order.name, prepared.graph, ordered);
+  checkOrdered(order, prepared.graph, ordered);
   return placed(ordered, stages);
 }
 

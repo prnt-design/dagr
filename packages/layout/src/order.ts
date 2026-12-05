@@ -350,6 +350,8 @@ interface OrderIndex {
   readonly numberOf: Numbering;
   /** How many of the numbers, from 0, are graph nodes'. */
   readonly graphCount: number;
+  /** Node number to rank, as read from the stage's input. */
+  readonly rankOf: Float64Array;
   /** Node number to layer index, layers being the distinct ranks sorted. */
   readonly layerOf: Int32Array;
   readonly layerCount: number;
@@ -493,16 +495,26 @@ export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>)
   return { ids, numberOf, graphNumberOf, graphCount };
 }
 
-/** The node numbers behind a layering this stage returned, and its roster's graph node count. */
+/**
+ * The node numbers behind a layering this stage returned, and its roster's
+ * graph node count. A layering this run returned also keeps the ranks it read,
+ * by the same numbers, for {@link layeringRanks}.
+ */
 interface NumberedLayering {
   readonly graphCount: number;
   readonly layers: readonly (readonly number[])[];
+  readonly read?: {
+    readonly ranks: ReadonlyMap<NodeId, number>;
+    readonly ids: readonly NodeId[];
+    readonly rankOf: Float64Array;
+  };
 }
 
 /**
  * Held per returned layering, because the next stage run reads it back as its
  * warm start and the order check reads it straight after this run, and looking
- * up each of its ids (184,222 on the 10k corpus) was most of what both cost.
+ * up each of its ids (184,222 on the 10k corpus) was most of what both cost. The
+ * order check also reads back the ranks this run read, by the same numbers.
  */
 const numberedLayerings = new WeakMap<readonly (readonly NodeId[])[], NumberedLayering>();
 
@@ -548,6 +560,26 @@ export function layeringNumbers(
     }
     return numberOf.get(id);
   };
+}
+
+/**
+ * Each id's rank in `ranks`, read by its number in the roster. For a layering
+ * this stage returned from those same `ranks`, the rank it read for that number
+ * is taken when the stage's roster held that id at that number; anything else
+ * is looked up. The order check reads every roster member's rank, 184,222
+ * lookups on the 10k corpus. The held ranks are let go once read, since nothing
+ * reads them twice and they are about 3MB on that corpus.
+ */
+export function layeringRanks(
+  layers: readonly (readonly NodeId[])[],
+  ranks: ReadonlyMap<NodeId, number>,
+): (number: number, id: NodeId) => number | undefined {
+  const held = numberedLayerings.get(layers);
+  const read = held?.read;
+  if (held === undefined || read?.ranks !== ranks) return (_number, id) => ranks.get(id);
+  numberedLayerings.set(layers, { graphCount: held.graphCount, layers: held.layers });
+  const { ids, rankOf } = read;
+  return (number, id) => (ids[number] === id ? rankOf[number] : ranks.get(id));
 }
 
 /**
@@ -707,6 +739,7 @@ function buildIndex(input: RankedState): OrderIndex {
     ids,
     numberOf,
     graphCount,
+    rankOf,
     layerOf,
     layerCount,
     outStart: out.start,
@@ -2015,7 +2048,11 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
       }
 
       const layering = best.map((layer) => layer.map((node) => idAt(index.ids, node)));
-      numberedLayerings.set(layering, { graphCount: index.graphCount, layers: best });
+      numberedLayerings.set(layering, {
+        graphCount: index.graphCount,
+        layers: best,
+        read: { ranks: input.ranks, ids: index.ids, rankOf: index.rankOf },
+      });
       return { layers: layering };
     },
   });

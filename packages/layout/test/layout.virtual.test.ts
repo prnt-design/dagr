@@ -184,6 +184,20 @@ describe('virtual nodes', () => {
     expect(error.message).toContain(message);
   });
 
+  it('catches an order stage that writes a rank after the default read the ranks', () => {
+    const order: OrderStage = {
+      name: 'tampering-order',
+      run: (input) => {
+        const output = defaultStages.order.run(input);
+        (input.ranks as Map<NodeId, number>).set('b', 1);
+        return output;
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect({ stage: error.stage, id: error.id }).toEqual({ stage: 'tampering-order', id: 'b' });
+    expect(error.message).toContain('below one of rank 1');
+  });
+
   it('catches a hole in the layering the default returned once the roster has shrunk below its number', () => {
     const order: OrderStage = {
       name: 'tampering-order',

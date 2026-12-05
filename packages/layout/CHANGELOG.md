@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The order check reads each member's rank back by the number the order stage
+  read it under, when the stage is one this package wrote, rather than looking
+  up every id. A caller's order stage is still checked against each rank looked
+  up. The errors are the same; on the 10k corpus an added leaf's order check
+  drops from about 14ms to about 7ms to 8ms (Ryzen 9 9900X, Node 22.22.1).
 - The order stage's warm start and the order check read a layering the order
   stage returned (or a removed leaf's, less the leaf) by the node numbers it
   had, rather than looking up every id.
