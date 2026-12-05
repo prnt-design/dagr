@@ -456,8 +456,8 @@ function checkOrdered(order: OrderStage, graph: Graph, ordered: OrderedState): v
   // 10k corpus.
   const roster = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
   const numberAt = layeringNumbers(ordered.layers, roster);
-  // The ranks an order stage this package wrote read are still the ranks: it
-  // only reads them. A caller's stage may have written to them after the
+  // An order stage this package wrote only reads the ranks, so the ranks it read
+  // are the ranks now. A caller's stage may have written to them after the
   // default read them, so its layering is checked against them as they stand.
   const rankAt: (number: number, id: NodeId) => number | undefined = isAuthored(order)
     ? layeringRanks(ordered.layers, ordered.ranks)
