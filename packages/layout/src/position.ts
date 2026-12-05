@@ -76,9 +76,10 @@ export interface BrandesKoepfOptions {
    * decided the compaction is an up-left one and is invisible to a caller who
    * can only ask for the median. And a single pass is the cheap answer: four
    * passes cost 7.0x one of them in solve time on the 10k corpus and 6.3x on
-   * the 1k, and buy 23.6% and 5.8% of the horizontal edge length back from
-   * `'down-left'`, though not from every single pass; see the four passes
-   * section of {@link brandesKoepfPosition}.
+   * the 1k (measured on an earlier input), and buy 23.6% and 5.8% of the
+   * horizontal edge length back from `'down-left'`, though the median is not
+   * the shortest of the five; see the four passes section of
+   * {@link brandesKoepfPosition}.
    *
    * @throws {InvalidConfigError} when it is not one of the five names. Checked
    * when the stage is built rather than when it runs, so a bad value fails at
@@ -686,10 +687,11 @@ function rowCentres(input: OrderedState): Float64Array {
  * warm starts too, off `previous.positions`, and that arrives per run on the
  * record rather than per stage in a call. {@link BrandesKoepfOptions.variant}
  * is the whole reason. Whether to spend four passes or one is a cost and
- * quality trade a single call site makes, about 6.3x to 7x the solve time and
- * 1.5x to 1.9x the whole stage for 5.8% of the horizontal edge length on the 1k
- * and 23.6% on the 10k against `'down-left'` (see below), and there is no one
- * answer to freeze into a second shared stage.
+ * quality trade a single call site makes, about 6.3x to 7x the solve time (on
+ * an earlier input) and 1.5x to 1.9x the whole stage for 5.8% of the
+ * horizontal edge length on the 1k and 23.6% on the 10k against `'down-left'`
+ * (see below), and there is no one answer to freeze into a second shared
+ * stage.
  *
  * THERE IS NO OPTION TO TURN THE WARM START OFF, and that is a decision rather
  * than an omission. An option earns its place when a caller has a trade to
@@ -845,7 +847,10 @@ function rowCentres(input: OrderedState): Float64Array {
  * section with it. Take either as one machine's measurement rather than as a
  * baseline: `bench/baseline.json` is what anything regresses against, and its
  * `pipeline` entries measure the default pipeline, which does not run this
- * stage.
+ * stage. Both came off an earlier input than today's default pipeline hands
+ * this stage, which places 15,746 nodes on the 1k and 184,222 on the 10k; over
+ * that the stage takes 8.4ms to 8.6ms and 108ms to 120ms (see the next
+ * section).
  *
  * ## What the four passes buy
  *
@@ -854,10 +859,10 @@ function rowCentres(input: OrderedState): Float64Array {
  * shared index build takes that back to about 1.6x for the whole stage
  * (10.395ms against 6.538ms, and 0.780ms against 0.479ms; 4.491 against 2.810
  * for the shipping form, and 2.1x on its 1k, 0.590 against 0.278). Those
- * timings came off an earlier input than the one below, so compare the ratios
- * and not the levels.
+ * timings came off an earlier input than the one below, and the solve-time
+ * ratio has not been measured on it.
  *
- * Re-measured 2026-12-05 UTC on an Apple M4 (Node 25.6.1) over the layering
+ * Measured 2026-12-05 UTC on an Apple M4 (Node 25.6.1) over the layering
  * the default pipeline hands this stage, which places 15,746 nodes on the 1k
  * and 184,222 on the 10k, with dummies packed `edgeSep` apart. Edge length is
  * the horizontal component summed over every segment, 18,746 and 214,222 of
@@ -877,11 +882,13 @@ function rowCentres(input: OrderedState): Float64Array {
  * 23.6% on the 10k, and 1.3% and 1.6% of the width. It is not the shortest:
  * `'down-right'` draws 6.9% less edge length than it on the 1k, and on the 10k
  * `'up-left'` 41.9% less and `'down-right'` 40.0% less, each at 5.9% to 17.6%
- * more width. Which alignment is shortest changes with the corpus, and the
- * median is within 1.6% of the narrowest on both, which is the case for keeping
- * it as the stage's default. Before 2026-12-04, with `nodeSep` beside every
- * dummy and before the chains, the median bought 21% and 45% of the total edge
- * length from `'down-left'`. A single pass is reachable through
+ * more width. Which alignment is shortest changes with the corpus, and no
+ * single pass beats the median on both width and edge length on either corpus,
+ * which is the case for keeping it as the stage's default. Before 2026-12-04,
+ * with `nodeSep` beside every dummy and before the chains, the median bought
+ * 21% and 45% of the total edge length over the graph's own edges from
+ * `'down-left'`, a different quantity from the segment sums above. A single
+ * pass is reachable through
  * {@link BrandesKoepfOptions.variant} for a caller who wants that trade.
  *
  * ## The compaction is NOT the paper's, and this is the part to read
