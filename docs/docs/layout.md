@@ -3231,7 +3231,7 @@ without being selectable at all, `brandes-koepf-position`, for the reason below.
 | --- | --- | --- | --- |
 | rank | `longest-path-rank` | Breaks cycles with a least-squares feedback arc set, ranks by longest path, then splits every long edge into a [dummy chain](#dummy-chains). Real, and described in [Ranking](#ranking-and-what-it-does-with-a-cycle). `network-simplex-rank` is a second real ranker a caller can select instead, for [minimum total edge length](#minimum-total-edge-length-and-what-it-costs) rather than minimum height, and since M2.4c it splits through the same shared splitter. Since M3.7a both of them seed the cycle breaker from the previous run, which is [the reversed set across a relayout](#the-reversed-set-across-a-relayout). | The ranks themselves, which a relayout still recomputes in full. |
 | order | `barycenter-order` | Groups the roster by rank and reduces edge crossings within each layer, by barycenter sweeps and then a transpose pass, over every segment of the drawing including the pieces of a split long edge. Real, and described in [Ordering](#ordering-and-what-a-crossing-is-counted-between). It took the default from `insertion-order` in M2.6b, for [this trade](#what-the-default-order-stage-costs-and-buys). Its two budgets were re-derived in M2.6c and are now 4 sweeps and a cap of 16, and its transpose tie rule was re-derived in M2.6d and kept. Since M3.6 it also holds the previous run's order through a relayout, which is [the warm start](#the-warm-start). | Nothing outstanding. |
-| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | A decision about the default. Since 2026-12-04 Brandes-Koepf keeps dagre's separation around dummies and draws the bench corpora as wide as dagre's positioning does over the same layerings, which is still 4.1 times `grid-position` on the 1k. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
+| position | `grid-position` | Lays each layer out as a row, left to right, centred on `x = 0`, stacking rows downward from `y = 0`. `brandes-koepf-position` is a real algorithm that is implemented but not exported, for the reason below this table. | A decision about the default. Since 2026-12-04 Brandes-Koepf keeps dagre's separation around dummies and draws the bench corpora as wide as dagre's positioning does over the same layerings, which is still 4.1 times `grid-position` on the 1k, all of it from the alignment rather than the separation. M2.9 added the first evidence on graphs that are not generated, and it points the other way from the bench corpora. |
 | route | `polyline-route` | A polyline out of the source box's border, through the centre of each of the edge's dummies, and into the target box's border, which is two points for an edge with no chain. Monotone in the rank axis. Real, and described in [Routing](#routing-and-where-a-route-attaches). It took the default from `straight-route` in M2.8, which also deleted that placeholder. | `edgeSep`, which would fan out parallel edges and give a self loop a shape, then obstacle detours and splines. |
 
 So a default run of a real graph gives you the right number of rows with the
@@ -3318,6 +3318,28 @@ it is the placement gap around a dummy. `grid-position` still keeps `nodeSep`
 beside every dummy. The stage stays unexported, because the separation is not
 by itself a reason to change the default: at 79,570 it is still 4.1 times
 `grid-position`'s 19,450 on the 1k.
+
+**What is left of that ratio is the alignment, not the separation.** Measured
+2026-12-05 UTC on the same machine over the layering the default rank and order
+stages give both stages. No placement that keeps the order can be narrower than
+the widest row packed at this stage's own gaps, and on both corpora that row is
+the sources' row, layer 0, which holds no dummy. So the floor is 17,650 on the
+1k and 122,050 on the 10k, the width of `grid-position`'s boxes on both (its
+19,450 on the 1k counts dummies it keeps `nodeSep` apart). Brandes-Koepf draws
+4.5 times that floor on the 1k and 7.6 times on the 10k, and not by drifting
+compact rows apart: its widest row is that same layer 0, spread across the whole
+drawing, and the mean row spans 16 times its packed width on the 1k and 44 times
+on the 10k. Each node is aligned with the median of its neighbours in the
+adjacent layer, most of those neighbours are dummies (14,746 of the 1k's 15,746
+placed nodes), and each chain they form holds a column of its own. No
+single alignment escapes it: the narrowest of the four, up-right, draws 78,490
+and 908,480. Nor does the width buy edge length on these corpora: Brandes-Koepf's
+total horizontal edge length is 3.6 times `grid-position`'s on the 1k and 7.2
+times on the 10k. Dagre's positioning draws the same layerings within 5 units of
+this stage, so the ratio is what dagre's algorithm costs on a layered random
+graph rather than a defect left in this stage. Whether to make it the default,
+trading that width for the parity corpus's fall from 147 crossings to 97, is a
+maintainer decision rather than a measurement.
 
 **M2.9 measured the same pair on graphs that are not generated, and got a
 different answer. Both results stand.** Every figure above is over the two
