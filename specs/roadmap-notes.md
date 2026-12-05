@@ -2395,17 +2395,17 @@ whenever they land.
   Measured 2026-12-05 UTC (Apple M4, Node 25.6.1, a scratch probe over the
   layering the default rank and order stages give): what is left of that ratio
   is an excess the alignment makes; the separation alone cannot account for it.
-  The widest row packed at this stage's
-  gaps is layer 0 on both corpora, which holds no dummy, so the floor is 17,650
-  on the 1k and 122,050 on the 10k, `grid-position`'s box width on both. This
-  stage draws 4.5 and 7.6 times that floor, its widest row being that same
-  layer 0 spread across the drawing and its mean row 16 and 44 times its packed
-  width; the four alignments draw 78,490 to 91,570 on the 1k and 908,480 to
-  1,085,860 on the 10k. Its horizontal edge length is 3.6 and 7.2 times
-  `grid-position`'s (53.2M against 14.9M, 4.53G against 631M). Since dagre's
-  positioning draws the same layerings' widths within 5 units, making this stage the
-  default is a maintainer decision about trading that width and edge length
-  for the parity corpus's 147 to 97 crossings, not a measurement left to take.
+  The widest row packed at this stage's gaps is layer 0 on both corpora, which
+  holds no dummy, so the floor is 17,650 on the 1k and 122,050 on the 10k,
+  `grid-position`'s box width on both. This stage draws 4.5 and 7.6 times that
+  floor, its widest row being that same layer 0 spread across the drawing and
+  its mean row 16 and 44 times its packed width; the four alignments draw 78,490
+  to 91,570 on the 1k and 908,480 to 1,085,860 on the 10k. Its horizontal edge
+  length is 3.6 and 7.2 times `grid-position`'s (53.2M against 14.9M, 4.53G
+  against 631M). Since dagre's positioning draws the same layerings' widths
+  within 5 units, making this stage the default is a maintainer decision about
+  trading that width and edge length for the parity corpus's 147 to 97
+  crossings, not a measurement left to take.
 - [x] **M2.8** Edge routing: polyline routes through dummy-node coordinates,
   monotone in the rank axis. Route invariant tests. Touches `packages/layout`
   and `docs`.
