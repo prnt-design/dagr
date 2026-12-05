@@ -29,9 +29,9 @@ import type {
  * Every node the pipeline has to place: the source graph's own nodes, then
  * anything a stage declared in `virtualNodes`.
  *
- * The rank check, and the position check for a caller's stage, run over this,
- * and the order check over the same roster through {@link numberRoster}, rather
- * than over the graph, which is what
+ * The rank check, and the position check when it cannot take its size shortcut,
+ * run over this, and the order check over the same roster through
+ * {@link numberRoster}, rather than over the graph, which is what
  * let M2.4b add dummy-node chains without weakening a
  * single check: a dummy is an id the source graph does not hold, so a check
  * phrased as "the graph holds it" would have had to be deleted for M2.4b to
@@ -50,7 +50,7 @@ import type {
  *
  * A callback rather than a generator, for the reason `forEachSegment` gives:
  * the 10k bench corpus has 184,222 roster members, up to two checks walk
- * them on each run, and the position check alone (now for a caller's stage) took 27ms resuming a generator once
+ * them on each run, and the position check alone took 27ms resuming a generator once
  * per member against about 12ms through this callback, on a Ryzen 9 9900X.
  */
 function forEachRosterMember(
