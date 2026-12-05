@@ -572,6 +572,21 @@ The whole added leaf, 189.5ms to 207.0ms before and 184.8ms to 197.6ms after,
 was less in three of them, so it does not separate from run-to-run variation.
 These timings do not replace the Apple M4 table above.
 
+On 2026-12-05 UTC, the order stage started keeping the ranks it read with the
+node numbers behind the layering it returns, and the order check reads each
+member's rank back by its number rather than looking it up, when an order stage
+this package wrote returned the layering from those same ranks and the number
+still names that id. Such a stage only reads its ranks. A caller's order stage
+may write to them after the default read them, so its layering is still checked
+against each rank looked up. The errors are the same. On a Ryzen 9 9900X under
+Node 22.22.1 at load averages of 0.32 to 0.69, timing the check directly over an
+added leaf on the 10k corpus, medians over eleven relayouts in each of three
+alternating pairs of processes, each leaf removed again in between: the order
+check took 13.38ms to 14.50ms before and 6.59ms to 8.44ms after, less in all
+three pairs. The whole added leaf, 197.8ms to 221.1ms before and 192.3ms to
+205.9ms after, was less in two of them, so it does not separate from run-to-run
+variation. These timings do not replace the Apple M4 table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
