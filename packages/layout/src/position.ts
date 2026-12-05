@@ -814,14 +814,15 @@ function rowCentres(input: OrderedState): Float64Array {
  * beside every dummy.
  *
  * It stays unexported and not the default: at 79,570 the 1k is still 4.1 times
- * `gridPositionStage`'s 19,450. Measured 2026-12-05 UTC, what is left is the
- * alignment. The widest row packed at this stage's gaps is layer 0, which holds
+ * `gridPositionStage`'s 19,450. Measured 2026-12-05 UTC, what is left is an
+ * excess the alignment makes rather than the separation. The widest row packed at this stage's gaps is layer 0, which holds
  * no dummy, so the floor is 17,650 on the 1k and 122,050 on the 10k, and this
  * stage draws 4.5 and 7.6 times it, with that row spread across the whole
  * drawing and the mean row 16 and 44 times its packed width. Its horizontal
  * edge length is 3.6 and 7.2 times `gridPositionStage`'s on the same corpora.
- * Dagre's positioning draws the same, so changing the default is a maintainer
- * decision about that trade, not a defect to fix here.
+ * Dagre's positioning draws the same widths over the same layerings, so
+ * changing the default is a maintainer decision about that trade, not a defect
+ * to fix here.
  *
  * ## What it costs
  *
