@@ -688,8 +688,8 @@ function rowCentres(input: OrderedState): Float64Array {
  * record rather than per stage in a call. {@link BrandesKoepfOptions.variant}
  * is the whole reason. Whether to spend four passes or one is a cost and
  * quality trade a single call site makes, about 6.3x to 7x the solve time (on
- * an earlier input) and 1.5x to 1.9x the whole stage for 5.8% of the
- * horizontal edge length on the 1k and 23.6% on the 10k against `'down-left'`
+ * an earlier input) and about 1.8x the whole stage on the 1k and 1.5x on the
+ * 10k for 5.8% and 23.6% of the horizontal edge length against `'down-left'`
  * (see below), and there is no one answer to freeze into a second shared
  * stage.
  *
@@ -868,7 +868,7 @@ function rowCentres(input: OrderedState): Float64Array {
  * the horizontal component summed over every segment, 18,746 and 214,222 of
  * them. The whole stage, median of 15 runs after 5 warmups in each of two runs,
  * takes 8.4ms to 8.6ms against `'down-left'`'s 4.6ms to 4.7ms on the 1k and
- * 108ms to 120ms against 72ms to 81ms on the 10k:
+ * 108ms to 120ms against 72ms to 81ms on the 10k, about 1.8x and 1.5x:
  *
  * | variant      | 1k width | 1k edge length | 10k width | 10k edge length |
  * | ------------ | -------- | -------------- | --------- | --------------- |
@@ -884,12 +884,13 @@ function rowCentres(input: OrderedState): Float64Array {
  * `'up-left'` 41.9% less and `'down-right'` 40.0% less, each at 5.9% to 17.6%
  * more width. Which alignment is shortest changes with the corpus, and no
  * single pass beats the median on both width and edge length on either corpus,
- * which is the case for keeping it as the stage's default. Before 2026-12-04,
- * with `nodeSep` beside every dummy and before the chains, the median bought
- * 21% and 45% of the total edge length over the graph's own edges from
+ * which is the case for keeping it as the default variant. Over the drawing
+ * the measurement table in the section on why this is not the default was
+ * taken from, with `nodeSep` beside every dummy and no chains, the median
+ * bought 21% and 45% of the total edge length over the graph's own edges from
  * `'down-left'`, a different quantity from the segment sums above. A single
- * pass is reachable through
- * {@link BrandesKoepfOptions.variant} for a caller who wants that trade.
+ * pass is reachable through {@link BrandesKoepfOptions.variant} for a caller
+ * who wants that trade.
  *
  * ## The compaction is NOT the paper's, and this is the part to read
  *
