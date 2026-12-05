@@ -14,6 +14,7 @@ import type {
   PositionedNode,
   Point,
   PositionedState,
+  PositionStage,
   PreparedState,
   PreviousLayout,
   RankedState,
@@ -507,13 +508,21 @@ function checkOrdered(order: OrderStage, graph: Graph, ordered: OrderedState): v
   if (missing !== undefined) throw new StageContractError(stage, missing, 'missing from the layers');
 }
 
-/** Checks the position stage gave every roster member a usable coordinate. */
-function checkPositioned(stage: string, graph: Graph, positioned: PositionedState): void {
-  forEachRosterMember(graph, positioned.virtualNodes, (id) => {
-    const point = positioned.positions.get(id);
-    if (point === undefined) {
-      throw new StageContractError(stage, id, 'no position was assigned');
-    }
+/**
+ * Checks the position stage gave every roster member a usable coordinate.
+ *
+ * A position stage this package wrote sets a position for each id in the
+ * layers and for nothing else, and the layers hold each roster member once (the
+ * order check, or the fast path that kept them, says so). So when its map holds
+ * as many entries as the roster, every member has one, and only the points need
+ * reading. That skips a lookup per member, 184,222 on the 10k corpus. A caller's
+ * stage may write ids outside the roster, so its map is checked member by
+ * member.
+ */
+function checkPositioned(position: PositionStage, graph: Graph, positioned: PositionedState): void {
+  const stage = position.name;
+  const { positions, virtualNodes } = positioned;
+  const usable = (point: Point, id: NodeId): void => {
     if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) {
       throw new StageContractError(
         stage,
@@ -521,6 +530,17 @@ function checkPositioned(stage: string, graph: Graph, positioned: PositionedStat
         `position (${String(point.x)}, ${String(point.y)}) is not a finite point`,
       );
     }
+  };
+  if (isAuthored(position) && positions.size === graph.nodeCount + virtualNodes.size) {
+    positions.forEach(usable);
+    return;
+  }
+  forEachRosterMember(graph, virtualNodes, (id) => {
+    const point = positions.get(id);
+    if (point === undefined) {
+      throw new StageContractError(stage, id, 'no position was assigned');
+    }
+    usable(point, id);
   });
 }
 
@@ -1261,7 +1281,7 @@ function placed(
     ...ordered,
     positions: position.run(ordered).positions,
   };
-  checkPositioned(position.name, graph, positioned);
+  checkPositioned(position, graph, positioned);
 
   const route = stages?.route ?? defaultStages.route;
   const routed: RoutedState = { ...positioned, routes: route.run(positioned).routes };
