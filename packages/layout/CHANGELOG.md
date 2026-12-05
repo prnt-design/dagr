@@ -14,7 +14,8 @@ of doc prose.
 - The position check reads only the points, rather than looking up every
   roster member, when the position stage is one this package wrote and its map
   holds one entry per roster member. A caller's position stage is still checked
-  member by member. The errors are the same; on the 10k corpus the check drops
+  member by member. The errors are the same, though when several points are not
+  finite the member named may differ; on the 10k corpus the check drops
   from about 8ms to about 1ms, and a resize from about 82ms to about 72ms
   (Apple M4, Node 25.6.1).
 - The order check reads each member's rank back by the number the order stage

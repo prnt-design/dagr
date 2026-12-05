@@ -593,7 +593,8 @@ stage sets a position for each id in the layers and nothing else, and the
 layers hold each roster member once, so when its map holds as many entries as
 the roster, it reads only the points for finiteness. A caller's position stage
 is still checked member by member, as is any map whose size differs. The errors
-are the same. On the Apple M4 under Node 25.6.1, timing the check alone over a
+are the same, except that when several points are not finite the one named may
+differ, since the points are read in layer order rather than roster order. On the Apple M4 under Node 25.6.1, timing the check alone over a
 cold run of the 10k corpus, the median over 35 runs went from 7.94ms to 0.89ms.
 Three alternating pairs of the `MEASURE_COST=1` command at load averages of
 3.08 to 3.47, medians over eleven cycles, put the work outside the stages for an
