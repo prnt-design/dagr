@@ -229,6 +229,23 @@ describe('layout stage contract', () => {
     expect(error.id).toBe('b');
   });
 
+  it('catches the default position stage overflowing to a coordinate that is not finite', () => {
+    const graph = new Graph();
+    graph.addNode('a');
+    graph.addNode('b');
+    const wide = { width: Number.MAX_VALUE, height: 10 };
+    let error: unknown;
+    try {
+      layout({ graph, config: { nodeSize: () => wide } });
+    } catch (caught) {
+      error = caught;
+    }
+    expect(error).toBeInstanceOf(StageContractError);
+    const contract = error as StageContractError;
+    expect(contract.stage).toBe(defaultStages.position.name);
+    expect(contract.message).toContain('is not a finite point');
+  });
+
   it('catches a route stage that leaves an edge unrouted', () => {
     const lazy: RouteStage = {
       name: 'lazy-route',

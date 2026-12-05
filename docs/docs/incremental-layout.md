@@ -587,6 +587,28 @@ three pairs. The whole added leaf, 197.8ms to 221.1ms before and 192.3ms to
 205.9ms after, was less in two of them, so it does not separate from run-to-run
 variation. These timings do not replace the Apple M4 table above.
 
+Later on 2026-12-05 UTC, the position check stopped looking up every roster
+member's position when the position stage is one this package wrote. Such a
+stage sets a position for each id in the layers and nothing else, and the
+layers hold each roster member once, so when its map holds as many entries as
+the roster, it reads only the points for finiteness. A caller's position stage
+is still checked member by member, as is any map whose size differs. The errors
+are the same, except that when several points are not finite the one named may
+differ, since the points are read in layer order rather than roster order. On
+the Apple M4 under Node 25.6.1, timing the check alone over the positions of a
+cold run of the 10k corpus, alternating the two forms in one process at a load
+average of about 3.4 (not recorded for that run), the median over 35 runs went
+from 7.94ms to 0.89ms.
+Three alternating pairs of the `MEASURE_COST=1` command at load averages of
+3.08 to 3.47, medians over eleven cycles, put the work outside the stages for an
+added leaf at 34.6ms to 37.5ms before and 26.9ms to 28.2ms after, for a resize
+at 31.5ms to 32.3ms before and 22.7ms to 27.3ms after, and for a removed leaf at
+31.7ms to 35.3ms before and 22.9ms to 23.5ms after. The whole added leaf went
+from 132.9ms to 136.7ms down to 123.4ms to 132.1ms, a resize from 80.7ms to
+83.6ms down to 71.6ms to 73.4ms and a removed leaf from 78.0ms to 79.5ms down to
+66.2ms to 72.2ms, less in every pair. The cold run (630ms to 652ms before, 625ms
+to 650ms after) did not separate. These timings do not replace the table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
