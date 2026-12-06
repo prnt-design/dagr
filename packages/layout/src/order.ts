@@ -567,8 +567,9 @@ export function layeringNumbers(
  * this stage returned from those same `ranks`, the rank it read for that number
  * is taken when the stage's roster held that id at that number; anything else
  * is looked up. The order check reads every roster member's rank, 184,222
- * lookups on the 10k corpus. The held ranks are let go once read, since nothing
- * reads them twice and they are about 3MB on that corpus.
+ * lookups on the 10k corpus. The layering lets go of the held ranks once read,
+ * though `buildIndex` keeps the same read, about 3MB on that corpus, for as long
+ * as the ranks map it read is held.
  */
 export function layeringRanks(
   layers: readonly (readonly NodeId[])[],
@@ -580,6 +581,34 @@ export function layeringRanks(
   numberedLayerings.set(layers, { graphCount: held.graphCount, layers: held.layers });
   const { ids, rankOf } = read;
   return (number, id) => (ids[number] === id ? rankOf[number] : ranks.get(id));
+}
+
+/** The ranks a stage run read, by roster number, held per ranks map it read. */
+interface RankRead {
+  readonly ids: readonly NodeId[];
+  readonly graphCount: number;
+  readonly rankOf: Float64Array;
+}
+
+/**
+ * Held because an added leaf's run reads every roster member's rank (184,222 on
+ * the 10k corpus) through a view over the held ranks, and all but the leaf's
+ * were read by the run before it. A read is recorded against the map it read,
+ * but only used for a map it was carried to, since a caller's rank stage may
+ * hand back the same map changed.
+ */
+const rankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
+const carriedRankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
+
+/**
+ * Lets a run over `to` read the ranks a run read from `from` by number. Sound
+ * only when `to` gives every id `from` ranks the rank `from` gives it, and
+ * neither map changes after: `withLeaf` in `pipeline.ts` holds both, and only
+ * the engine's run with this package's own stages calls it.
+ */
+export function carryRankRead(from: ReadonlyMap<NodeId, number>, to: ReadonlyMap<NodeId, number>): void {
+  const read = rankReads.get(from);
+  if (read !== undefined) carriedRankReads.set(to, read);
 }
 
 /**
@@ -627,14 +656,22 @@ function buildIndex(input: RankedState): OrderIndex {
   let high = -Infinity;
   let integral = true;
   // Counted by number: destructuring `ids.entries()` pairs costs more than a
-  // quarter of this loop on the 10k corpus.
+  // quarter of this loop on the 10k corpus. A held read is tried by number as
+  // `layeringNumbers` tries a held layering, its graph nodes unshifted and its
+  // dummies shifted by the change in graph node count.
+  const held = carriedRankReads.get(input.ranks);
+  const shift = held === undefined ? 0 : graphCount - held.graphCount;
   for (let number = 0; number < count; number += 1) {
-    const rank = requireRank(input.ranks, idAt(ids, number));
+    const id = idAt(ids, number);
+    const was = number < graphCount ? number : number - shift;
+    const rank = held?.ids[was] === id ? at(held.rankOf, was) : requireRank(input.ranks, id);
     rankOf[number] = rank;
     if (rank < low) low = rank;
     if (rank > high) high = rank;
     if (!Number.isInteger(rank)) integral = false;
   }
+  carriedRankReads.delete(input.ranks);
+  rankReads.set(input.ranks, { ids, graphCount, rankOf });
   const layerOf = new Int32Array(count);
   const bySpan = count > 0 && integral && high - low < count;
   const layerCount = bySpan ? layersBySpan(rankOf, low, high, layerOf) : layersBySort(rankOf, layerOf);

@@ -11,7 +11,7 @@ import { layout } from '../src/pipeline.js';
 import { mulberry32, randomDigraph, randomLayered } from './random.js';
 import type { GraphSpec } from '@dagr/bench';
 import type { NodeId } from '@prnt/dagr-graph';
-import type { RankedState, Size } from '../src/types.js';
+import type { RankedState, RankStage, Size } from '../src/types.js';
 
 /**
  * The barycenter order stage: its seed, its sweeps, its options, and the one
@@ -805,6 +805,25 @@ describe('barycenterOrder, in the pipeline', () => {
     const one = layout({ graph: script() }, { order: barycenterOrderStage });
     const other = layout({ graph: script() }, { order: barycenterOrderStage });
     expect(one).toEqual(other);
+  });
+
+  it('reads the ranks a rank stage hands back as they stand when it hands back the same map changed', () => {
+    const shared = new Map<NodeId, number>();
+    const reusing: RankStage = {
+      name: 'reusing',
+      run(input) {
+        const output = longestPathRankStage.run(input);
+        shared.clear();
+        for (const [id, rank] of output.ranks) shared.set(id, rank);
+        return { ...output, ranks: shared };
+      },
+    };
+    const fan = build(['a', 'b', 'c'], [['a', 'b'], ['a', 'c']]);
+    const path = build(['a', 'b', 'c'], [['a', 'b'], ['b', 'c']]);
+
+    layout({ graph: fan }, { rank: reusing });
+
+    expect(layout({ graph: path }, { rank: reusing })).toEqual(layout({ graph: path }));
   });
 });
 
