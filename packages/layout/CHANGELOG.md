@@ -13,7 +13,8 @@ of doc prose.
 
 - The route check no longer looks every route's id up in the graph when the
   route map holds one entry per edge, since every edge has been found in it by
-  then. A map of any other size is still walked, so the errors are the same; on
+  then. This holds for any route stage, a caller's included. A map of any other
+  size is still walked, so the errors are the same; over a cold run's routes on
   the 10k corpus that walk was about 0.6ms (Apple M4, Node 25.6.1).
 - The position check reads only the points, rather than looking up every
   roster member, when the position stage is one this package wrote and its map
