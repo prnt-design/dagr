@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- An added leaf's order stage reads each roster member's rank from the read the
+  run before it made, by roster number, rather than looking every one up in the
+  held ranks, when those are ranks the pipeline itself extended by the leaf.
+  The layers are the same; on the 10k corpus the read drops from about 5.2ms to
+  about 1ms (Apple M4, Node 25.6.1).
 - `relayout` builds its `influence` set from the graph and the ids the delta
   removed, rather than walking the previous result too, since its result is
   laid out from that graph. `relayoutAsync` in a worker still walks the

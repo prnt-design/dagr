@@ -2,7 +2,7 @@ import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-
 import { isAuthored } from './authorship.js';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
-import { layeringNumbers, layeringRanks, layeringWithout, numberRoster } from './order.js';
+import { carryRankRead, layeringNumbers, layeringRanks, layeringWithout, numberRoster } from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -1172,7 +1172,9 @@ export function withLeaf(held: PreviousLayout, edge: AddEdgeOp): ReadonlyMap<Nod
   const base = held.ranks instanceof LeafRanks ? held.ranks.base : held.ranks;
   const leaves = new Map(held.ranks instanceof LeafRanks ? held.ranks.leaves : undefined);
   leaves.set(edge.target, rank + 1);
-  return new LeafRanks(base, leaves);
+  const ranks = new LeafRanks(base, leaves);
+  carryRankRead(held.ranks, ranks);
+  return ranks;
 }
 
 /**
