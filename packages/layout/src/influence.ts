@@ -8,6 +8,7 @@
  */
 
 import type { EdgeId, Graph, NodeId, Patch } from '@prnt/dagr-graph';
+import type { LayoutDelta } from './delta.js';
 import { InvalidConfigError } from './errors.js';
 import type { LayoutResult, PreviousLayout, Size } from './types.js';
 
@@ -81,15 +82,22 @@ export interface InfluenceSet {
  * because nothing about this relayout is confined by it: see
  * {@link influenceRegion} for what the patch does bound, and M3.6 onwards for
  * the stages that make the two the same set.
+ *
+ * `delta`, when given, is `diffLayout(previous, next)` for a `next` whose ids
+ * are exactly the graph's. Then the only ids of `previous` the graph lacks are
+ * the ones the delta removed, so they are read from it rather than walking
+ * `previous` (10,000 nodes and 40,000 edges on the 10k corpus). A result laid
+ * out from another graph, as a worker's run that overlapped an edit is, may
+ * hold ids the graph does not, and is passed without one.
  */
-export function wholeRoster(graph: Graph, previous: LayoutResult): InfluenceSet {
+export function wholeRoster(graph: Graph, previous: LayoutResult, delta?: LayoutDelta): InfluenceSet {
   const nodes = new Set<NodeId>();
   for (const node of graph.nodes()) nodes.add(node.id);
-  for (const id of previous.nodes.keys()) nodes.add(id);
+  for (const id of delta?.nodes.removed ?? previous.nodes.keys()) nodes.add(id);
 
   const edges = new Set<EdgeId>();
   for (const edge of graph.edges()) edges.add(edge.id);
-  for (const id of previous.edges.keys()) edges.add(id);
+  for (const id of delta?.edges.removed ?? previous.edges.keys()) edges.add(id);
 
   return { nodes, edges };
 }

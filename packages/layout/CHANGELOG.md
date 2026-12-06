@@ -11,6 +11,12 @@ of doc prose.
 
 ## Unreleased
 
+- `relayout` builds its `influence` set from the graph and the ids the delta
+  removed, rather than walking the previous result too, since its result is
+  laid out from that graph. `relayoutAsync` in a worker still walks the
+  previous result. The set and its order are the same; on the 10k corpus an
+  added leaf's set drops from about 4.1ms to about 3.4ms (Ryzen 9 9900X,
+  Node 22.22.1).
 - The route check no longer looks every route's id up in the graph when the
   route map holds one entry per edge, since every edge has been found in it by
   then. This holds for any route stage, a caller's included. A map of any other

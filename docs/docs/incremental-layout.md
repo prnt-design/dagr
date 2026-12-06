@@ -329,8 +329,8 @@ cannot meet that budget: "everything else", the work outside them, is 24.6ms
 on its own for an added leaf, and 22.9ms even for a resize, which skips the
 rank and order contract checks, both more than the 16.7ms a frame allows. It
 includes measuring nodes, the influence region, merging the dummy sizes, the
-stage contract checks, assembling the result, the delta and retaining the warm
-start. Measured separately on a different machine, the influence region is 7ms
+stage contract checks, assembling the result, the delta, building the
+`influence` set and retaining the warm start. Measured separately on a different machine, the influence region is 7ms
 to 9ms for each patch kind (Ryzen 9 9900X, Node 22.22.1, 2026-11-19 UTC), down from 13ms
 to 17ms before it stopped reading its band from rows full of dummies. The
 table above was measured after that change. The stage contract checks then
@@ -621,6 +621,19 @@ Node 25.6.1 at a load average of about 2, over the routes of a cold run of the
 10k corpus, the walk it skips took 0.60ms to 0.63ms (medians over 35 runs in
 each of three passes). That is expected to be too little to separate in a whole
 relayout, so none was timed. These timings do not replace the table above.
+
+Later on 2026-12-06 UTC, a relayout run on the calling thread stopped walking
+the previous result to build its `influence` set. Its result is laid out from
+the graph itself, so the only previous ids the graph lacks are the ones the
+delta removed, and those are read from the delta. A relayout run in a worker
+may have laid out a graph that has since changed, so it still walks the
+previous result. The set is the same, in the same order. On a Ryzen 9 9900X
+under Node 22.22.1, at load averages of 1.31 to 1.57, with scratch timing around
+the set in an added leaf on the 10k corpus, four alternating pairs (medians over
+eleven relayouts) went from 4.03ms to 4.15ms down to 3.29ms to 3.42ms, less in
+every pair. The rest is building the two sets from the graph. The whole added
+leaf (176ms to 210ms) did not separate. These timings do not replace the table
+above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
