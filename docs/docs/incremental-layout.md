@@ -329,8 +329,8 @@ cannot meet that budget: "everything else", the work outside them, is 24.6ms
 on its own for an added leaf, and 22.9ms even for a resize, which skips the
 rank and order contract checks, both more than the 16.7ms a frame allows. It
 includes measuring nodes, the influence region, merging the dummy sizes, the
-stage contract checks, assembling the result, the delta and retaining the warm
-start. Measured separately on a different machine, the influence region is 7ms
+stage contract checks, assembling the result, the delta, building the
+`influence` set and retaining the warm start. Measured separately on a different machine, the influence region is 7ms
 to 9ms for each patch kind (Ryzen 9 9900X, Node 22.22.1, 2026-11-19 UTC), down from 13ms
 to 17ms before it stopped reading its band from rows full of dummies. The
 table above was measured after that change. The stage contract checks then

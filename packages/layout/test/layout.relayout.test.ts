@@ -311,8 +311,8 @@ describe('the influence set', () => {
     expect(influence.edges.has('ab')).toBe(true);
   });
 
-  // The counts on both sides agree here, so this is the patch a set that read
-  // the removed side off the counts alone would miss.
+  // The node counts on both sides agree here, so this is the patch a set that
+  // read the removed side off the counts alone would miss.
   it('names a removed id when an addition balances the counts', () => {
     const { graph, patches } = watched(diamond());
     const engine = createLayout();
