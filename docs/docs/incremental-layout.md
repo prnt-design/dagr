@@ -609,6 +609,15 @@ from 132.9ms to 136.7ms down to 123.4ms to 132.1ms, a resize from 80.7ms to
 66.2ms to 72.2ms, less in every pair. The cold run (630ms to 652ms before, 625ms
 to 650ms after) did not separate. These timings do not replace the table above.
 
+On 2026-12-06 UTC, the route check stopped looking each route's id up in the
+graph when the route map holds one entry per edge. By then it has found every
+edge's route in the map, so a map of that size holds nothing else; a map of any
+other size is still walked, and the errors are the same. On the Apple M4 under
+Node 25.6.1 at a load average of about 2, over the routes of a cold run of the
+10k corpus, the walk it skips took 0.60ms to 0.63ms (medians over 35 runs in
+each of three passes). That is too little to separate in a whole relayout, so
+none was timed.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
