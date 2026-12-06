@@ -637,8 +637,10 @@ above.
 
 Later still on 2026-12-06 UTC, an added leaf's order stage stopped looking up
 every roster member's rank in the held ranks. The run before it read those
-ranks by roster number, and the view that ranks the leaf gives every one of
-them the same rank, so the stage takes each from that read when the id at the
+ranks by roster number (when that run read the same held map; after a removed
+leaf the view is new and every rank is looked up), and the view that ranks the
+leaf gives every one of them the same rank, so the stage takes each from that
+read when the id at the
 matching number is the same, shifting dummies by the change in graph node
 count, and looks up the rest. Only a view the pipeline built is read that way,
 since a caller's rank stage may hand back the same map changed. On the Apple M4
@@ -646,9 +648,11 @@ under Node 25.6.1, at load averages of about 3, with scratch timing around the
 read over 20 added leaves on the 10k corpus, the median read went from 5.20ms
 to 0.95ms. Three alternating pairs of 30 add-then-remove cycles went from
 196.0ms to 201.8ms per cycle down to 188.1ms to 189.7ms, and three alternating
-`MEASURE_COST` pairs put the added leaf's order stage at 44.2ms to 50.8ms
-against 48.5ms to 55.1ms, less in every pair but overlapping. These timings do
-not replace the table above.
+pairs of the `MEASURE_COST=1` command took the added leaf's order stage from
+48.5ms to 55.1ms down to 44.2ms to 50.8ms, less in every pair but overlapping.
+Each ranks map the engine holds now keeps the read made from it, about 3MB on
+the 10k corpus, so a view over the held ranks and the map beneath it hold about
+6MB between them. These timings do not replace the table above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:

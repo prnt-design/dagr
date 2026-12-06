@@ -567,9 +567,9 @@ export function layeringNumbers(
  * this stage returned from those same `ranks`, the rank it read for that number
  * is taken when the stage's roster held that id at that number; anything else
  * is looked up. The order check reads every roster member's rank, 184,222
- * lookups on the 10k corpus. The layering lets go of the held ranks once read;
- * {@link carryRankRead}'s record of the same read keeps them while their map is
- * held, about 3MB on that corpus.
+ * lookups on the 10k corpus. The layering lets go of the held ranks once read,
+ * though `buildIndex` keeps the same read, about 3MB on that corpus, for as long
+ * as the ranks map it read is held.
  */
 export function layeringRanks(
   layers: readonly (readonly NodeId[])[],
@@ -603,7 +603,8 @@ const carriedRankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
 /**
  * Lets a run over `to` read the ranks a run read from `from` by number. Sound
  * only when `to` gives every id `from` ranks the rank `from` gives it, and
- * neither map changes after: `withLeaf` in `pipeline.ts` holds both.
+ * neither map changes after: `withLeaf` in `pipeline.ts` holds both, and only
+ * the engine's run with this package's own stages calls it.
  */
 export function carryRankRead(from: ReadonlyMap<NodeId, number>, to: ReadonlyMap<NodeId, number>): void {
   const read = rankReads.get(from);
@@ -669,6 +670,7 @@ function buildIndex(input: RankedState): OrderIndex {
     if (rank > high) high = rank;
     if (!Number.isInteger(rank)) integral = false;
   }
+  carriedRankReads.delete(input.ranks);
   rankReads.set(input.ranks, { ids, graphCount, rankOf });
   const layerOf = new Int32Array(count);
   const bySpan = count > 0 && integral && high - low < count;
