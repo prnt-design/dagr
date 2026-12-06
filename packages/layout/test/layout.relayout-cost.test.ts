@@ -323,8 +323,8 @@ describe('what a relayout costs', () => {
       `measured in the same session, takes ${render(committed.cold)}`,
       `an added leaf takes ${String(Math.round(kinds['add-leaf'].total / FRAME_MS))} frames at 60 Hz`,
       `a removed leaf takes ${String(Math.round(kinds['remove-leaf'].total / FRAME_MS))}.`,
-      `about ${String(Math.round(kinds['add-leaf'].outside / FRAME_MS))} frames on its own for an added leaf, ` +
-        `and about ${String(Math.round(kinds.resize.outside / FRAME_MS))} even for a resize`,
+      `is ${render(kinds['add-leaf'].outside)} on its own for an added leaf, ` +
+        `and ${render(kinds.resize.outside)} even for a resize`,
       `order stage is ${percent(kinds['add-leaf'].stages['order'] ?? 0, kinds['add-leaf'].total)} ` +
         `of an added leaf`,
       `${committed.machine.cpu} under Node ${committed.machine.node.replace(/^v/u, '')}`,

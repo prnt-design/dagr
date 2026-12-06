@@ -156,7 +156,7 @@ left.
 
 Wall-clock milliseconds for one `engine.relayout(patch)` on the 10k corpus
 (10,000 nodes, 40,000 edges) at the defaults, measured on an Apple M4 under Node
-25.6.1 on 2026-11-24 UTC at a one-minute load average of 2.8. A cycle adds a
+25.6.1 on 2026-12-06 UTC at a one-minute load average of 2.11. A cycle adds a
 leaf under a node in the middle of the graph, grows that node with a
 `nodeSize` callback, shrinks it back and removes the leaf. Each figure is a
 median over eleven cycles after two warmups, so the resize column pools both
@@ -165,11 +165,11 @@ size changes, 22 relayouts.
 | Phase | add a leaf | remove a leaf | resize a node |
 | --- | --- | --- | --- |
 | `longest-path-rank` | not run | not run | not run |
-| `barycenter-order` | 67.9ms | not run | not run |
-| `grid-position` | 23.4ms | 18.2ms | 22.5ms |
-| `polyline-route` | 25.0ms | 23.5ms | 24.7ms |
-| everything else | 53.5ms | 36.3ms | 35.5ms |
-| **whole relayout** | **183ms** | **79.9ms** | **83.4ms** |
+| `barycenter-order` | 52.5ms | not run | not run |
+| `grid-position` | 18.2ms | 17.7ms | 20.6ms |
+| `polyline-route` | 26.5ms | 26.4ms | 27.5ms |
+| everything else | 24.6ms | 22.0ms | 22.9ms |
+| **whole relayout** | **121ms** | **71.8ms** | **73.8ms** |
 
 On 2026-11-24 UTC, a separate Ryzen 9 9900X measurement (Node 22.22.1)
 compared an index that builds four CSR adjacency arrays with one that reuses
@@ -317,16 +317,17 @@ growing arrays, then took the stage to 75.0ms at a load average of 2.95, and
 the index changes of 2026-11-24, 2026-11-25, 2026-11-26, 2026-11-27, 2026-11-28 and 2026-11-29 UTC above followed. The table measured it at 76.6ms on 2026-11-20
 UTC and 67.9ms on 2026-11-24 UTC, and loaded runs on the Apple M4 that second
 day put it at 73ms to 97ms, so that gap is the spread between runs rather than
-a change. What is
+a change. It measured 52.5ms on 2026-12-06 UTC, after the index changes above
+and the cohort and reorder changes of 2026-12-02 UTC. What is
 left of it is mostly building that index, which numbers every graph node by
 id, reads every roster member's rank and walks its segments, and its warm-start cohorts and sweeping the leaf's layer, not
 sweeping the held layers.
 In the table, a cold run of the same graph, measured in the same session, takes
-649ms, and an added leaf takes 11 frames at 60 Hz, against M3.9b's budget of one; a removed
-leaf takes 5. The order stage is 37% of an added leaf. Skipping stages alone
-cannot meet that budget: "everything else", the work outside them, is about 3
-frames on its own for an added leaf, and about 2 even for a resize, which skips
-the rank and order contract checks. It
+637ms, and an added leaf takes 7 frames at 60 Hz, against M3.9b's budget of one; a removed
+leaf takes 4. The order stage is 43% of an added leaf. Skipping stages alone
+cannot meet that budget: "everything else", the work outside them, is 24.6ms
+on its own for an added leaf, and 22.9ms even for a resize, which skips the
+rank and order contract checks, both more than the 16.7ms a frame allows. It
 includes measuring nodes, the influence region, merging the dummy sizes, the
 stage contract checks, assembling the result, the delta and retaining the warm
 start. Measured separately on a different machine, the influence region is 7ms
@@ -376,8 +377,10 @@ added leaf's whole relayout did not separate: 287ms to 304ms before, 252ms to
 load averages of 3.4 to 7.4, agree: an added leaf's work outside the stages
 went from 84.2ms to 67.2ms in one pair and from 65.5ms to 54.0ms in the other,
 and a removed leaf's from 60.8ms to 43.4ms and from 46.2ms to 37.7ms. The table
-above was measured on the Apple M4 after this change, later that day, and a
-second run beside it agreed within 4.5ms on every whole relayout.
+was first measured on the Apple M4 after this change, later that day: 183ms
+for an added leaf, 79.9ms for a removed leaf and 83.4ms for a resize against a
+649ms cold run, and a second run beside it agreed within 4.5ms on every whole
+relayout. The table above is a later re-measure, on 2026-12-06 UTC.
 
 After that, on 2026-11-30 UTC, the order check stopped filling a set with the
 roster and emptying it again. It looks each id up in the numbering the order
@@ -687,7 +690,7 @@ has a reason, and none of them is that the corpus cannot see:
 What is still missing is most of the work the third bullet does not do. A
 resize and a removed leaf now run only position and route, and an added leaf
 skips the rank stage (see [What a relayout costs](#what-a-relayout-costs)), and no session in this corpus does
-any of those on its own. An added leaf still takes 11 frames, and bringing it
+any of those on its own. An added leaf still takes 7 frames, and bringing it
 inside one is what would make a small structural edit cheap in time rather
 than only stable in space.
 
