@@ -100,6 +100,11 @@ function percent(part: number, whole: number): string {
   return `${String(Math.round((part / whole) * 100))}%`;
 }
 
+function frames(ms: number): string {
+  const count = Math.round(ms / FRAME_MS);
+  return `${String(count)} ${count === 1 ? 'frame' : 'frames'}`;
+}
+
 function outside(sample: Sample): number {
   return sample.total - STAGES.reduce((sum, key) => sum + (sample.stages[key] ?? 0), 0);
 }
@@ -323,7 +328,7 @@ describe('what a relayout costs', () => {
       `measured in the same session, takes ${render(committed.cold)}`,
       `an added leaf takes ${String(Math.round(kinds['add-leaf'].total / FRAME_MS))} frames at 60 Hz`,
       `a removed leaf takes ${String(Math.round(kinds['remove-leaf'].total / FRAME_MS))}.`,
-      `about ${String(Math.round(kinds['add-leaf'].outside / FRAME_MS))} frames on its own for an added leaf, ` +
+      `about ${frames(kinds['add-leaf'].outside)} on its own for an added leaf, ` +
         `and about ${String(Math.round(kinds.resize.outside / FRAME_MS))} even for a resize`,
       `order stage is ${percent(kinds['add-leaf'].stages['order'] ?? 0, kinds['add-leaf'].total)} ` +
         `of an added leaf`,
