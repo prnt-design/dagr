@@ -342,9 +342,11 @@ branches never enter public docs, source, npm artifacts, or job fixtures.
   down to 81ms to 90ms for an added leaf and from 72ms to 80ms down to 55ms to
   57ms for a removed leaf, in the same direction in two loaded pairs on the
   Apple M4. Re-measured on the Apple M4 after it, the same day at a load
-  average of 2.8, the work outside the stages for an added leaf is 53.5ms and
+  average of 2.8, the work outside the stages for an added leaf was 53.5ms and
   the leaf 183ms (11 frames), and a removed leaf's whole relayout 79.9ms (5
-  frames).
+  frames). Re-measured on the Apple M4 on 2026-12-06 UTC at a load average of
+  2.11, an added leaf took 121ms (7 frames), a removed leaf 71.8ms (4 frames)
+  and a resize 73.8ms against a 637ms cold run.
   The fallback's cost against a cold run was measured on 2026-11-23 UTC:
   five patches every fast path declines (an added and a removed inner node,
   an added and a removed cycle-closing edge, and a removed leaf alone on its
