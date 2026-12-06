@@ -2157,8 +2157,8 @@ tests check it against an engine that cannot skip, with the default order and
 position stages, an insertion-order order stage and `brandes-koepf-position`.
 `networkSimplexRank` does not qualify: a warm run takes the previous ranks as a
 floor rather than an answer and can land on different ranks, so with it a resize
-runs all four stages. On the 10k-node corpus a resize drops from about 700ms to
-about 100ms; see
+runs all four stages. On the 10k-node corpus this took a resize from 702ms to
+116ms on 2026-11-12; for what one costs now, see
 [What a relayout costs](./incremental-layout.md#what-a-relayout-costs). It is
 also refused in the same two cases as the patch that runs no stage, and a
 `relayoutAsync` on an engine with a worker posts the run there. A run or
@@ -2189,8 +2189,8 @@ resizes takes it too; one that removes anything else does not. It runs all four
 stages when the leaf was the only node on its rank, since the drawing then loses
 a layer; when the edges reversed to break cycles come to more than half of the
 edges left, since the cycle breaker then starts again from nothing; and in the
-same cases a resize does. On the 10k-node corpus a removed leaf drops from about
-700ms to about 110ms; see
+same cases a resize does. On the 10k-node corpus this took a removed leaf from
+704ms to 111ms on 2026-11-17 UTC; for what one costs now, see
 [What a relayout costs](./incremental-layout.md#what-a-relayout-costs).
 
 ### The added leaf
