@@ -738,6 +738,8 @@ function checkRouted(stage: string, graph: Graph, routed: RoutedState): void {
       }
     }
   }
+  // Every edge has a route by now, so a map of the same size holds nothing else.
+  if (routed.routes.size === graph.edgeCount) return;
   for (const id of routed.routes.keys()) {
     if (!graph.hasEdge(id)) {
       throw new StageContractError(stage, id, 'was routed but is not an edge of the graph');
