@@ -849,7 +849,7 @@ export function createLayout(options: LayoutEngineOptions = {}): LayoutEngine {
       if (skipped !== undefined) return skipped;
       const region = regionFor(graph, patch, previous, prepared.sizes);
       const { next, ran } = runChanged(graph, patch, prepared);
-      return report(graph, next, region, ran);
+      return report(graph, next, region, ran, true);
     } catch (error) {
       forget();
       throw error;
@@ -991,13 +991,16 @@ export function createLayout(options: LayoutEngineOptions = {}): LayoutEngine {
    * not apply to what they are holding, which is the one promise this whole
    * design rests on. Overlapping a stale run with a fresh one still gives an odd
    * ANSWER, because the worker laid out the graph as it was when the run was
-   * sent; what it does not give is an inconsistent one.
+   * sent; what it does not give is an inconsistent one. That is also why
+   * `laidOutHere` says whether `next` came from `graph` itself, which is what
+   * lets {@link wholeRoster} read the previous side from the delta.
    */
   const report = (
     graph: Graph,
     next: LayoutResult,
     region: InfluenceSet,
     ran: readonly LayoutStageName[],
+    laidOutHere: boolean,
   ): RelayoutResult => {
     const previous = reported;
     if (previous === undefined) {
@@ -1008,7 +1011,7 @@ export function createLayout(options: LayoutEngineOptions = {}): LayoutEngine {
     return {
       result: reported,
       delta,
-      influence: wholeRoster(graph, previous),
+      influence: wholeRoster(graph, previous, laidOutHere ? delta : undefined),
       region,
       ran,
     };
@@ -1122,7 +1125,7 @@ export function createLayout(options: LayoutEngineOptions = {}): LayoutEngine {
       // resize path over the graph as it was before this patch.
       forget();
       const next = await runThere(graph, prepared, worker);
-      return report(graph, next, region, EVERY_STAGE);
+      return report(graph, next, region, EVERY_STAGE, false);
     },
 
     dispose() {

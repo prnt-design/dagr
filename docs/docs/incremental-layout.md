@@ -622,6 +622,19 @@ Node 25.6.1 at a load average of about 2, over the routes of a cold run of the
 each of three passes). That is expected to be too little to separate in a whole
 relayout, so none was timed. These timings do not replace the table above.
 
+Later on 2026-12-06 UTC, a relayout run on the calling thread stopped walking
+the previous result to build its `influence` set. Its result is laid out from
+the graph itself, so the only previous ids the graph lacks are the ones the
+delta removed, and those are read from the delta. A relayout run in a worker
+may have laid out a graph that has since changed, so it still walks the
+previous result. The set is the same, in the same order. On a Ryzen 9 9900X
+under Node 22.22.1, at load averages of 1.31 to 1.57, with scratch timing around
+the set in an added leaf on the 10k corpus, four alternating pairs (medians over
+eleven relayouts) went from 4.03ms to 4.15ms down to 3.29ms to 3.42ms, less in
+every pair. The rest is building the two sets from the graph. The whole added
+leaf (176ms to 210ms) did not separate. These timings do not replace the table
+above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

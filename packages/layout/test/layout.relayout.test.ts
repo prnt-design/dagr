@@ -311,6 +311,25 @@ describe('the influence set', () => {
     expect(influence.edges.has('ab')).toBe(true);
   });
 
+  // The counts on both sides agree here, so this is the patch a set that read
+  // the removed side off the counts alone would miss.
+  it('names a removed id when an addition balances the counts', () => {
+    const { graph, patches } = watched(diamond());
+    const engine = createLayout();
+    engine.run(graph);
+
+    graph.batch(() => {
+      graph.removeEdge('cd');
+      graph.addNode('e');
+      graph.addEdge('d', 'e', 'de');
+      graph.removeNode('b');
+    });
+    const { influence } = engine.relayout(last(patches));
+
+    expect([...influence.nodes]).toEqual(['a', 'c', 'd', 'e', 'b']);
+    expect([...influence.edges]).toEqual(['ac', 'de', 'ab', 'bd', 'cd']);
+  });
+
   it('names no virtual node, whatever the pipeline made up', () => {
     const graph = new Graph();
     const { patches } = watched(graph);
