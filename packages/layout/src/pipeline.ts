@@ -2,7 +2,14 @@ import type { AddEdgeOp, EdgeId, Graph, NodeId, RemoveEdgeOp } from '@prnt/dagr-
 import { isAuthored } from './authorship.js';
 import { measureNodes, resolveConfig } from './config.js';
 import { InternalLayoutError, StageContractError } from './errors.js';
-import { carryRankRead, layeringNumbers, layeringRanks, layeringWithout, numberRoster } from './order.js';
+import {
+  carryRankRead,
+  keepRankReadWithout,
+  layeringNumbers,
+  layeringRanks,
+  layeringWithout,
+  numberRoster,
+} from './order.js';
 import { defaultStages } from './stages.js';
 import type {
   LayoutConfig,
@@ -1262,17 +1269,21 @@ export function withoutLeaf(
  * {@link withLeaf} added comes out of its view with no copy of the map
  * beneath. Any other id flattens the view into a plain map, copied from the
  * map beneath rather than through the view's iterator, which is far slower.
+ * A map built here keeps the rank read made of `ranks`, less `id`'s.
  */
 function withoutRank(ranks: ReadonlyMap<NodeId, number>, id: NodeId): ReadonlyMap<NodeId, number> {
   if (ranks instanceof LeafRanks && ranks.leaves.has(id)) {
     if (ranks.leaves.size === 1) return ranks.base;
     const leaves = new Map(ranks.leaves);
     leaves.delete(id);
-    return new LeafRanks(ranks.base, leaves);
+    const view = new LeafRanks(ranks.base, leaves);
+    keepRankReadWithout(ranks, view, id);
+    return view;
   }
   const copy = new Map(ranks instanceof LeafRanks ? ranks.base : ranks);
   copy.delete(id);
   if (ranks instanceof LeafRanks) for (const [leaf, rank] of ranks.leaves) copy.set(leaf, rank);
+  keepRankReadWithout(ranks, copy, id);
   return copy;
 }
 

@@ -569,7 +569,8 @@ export function layeringNumbers(
  * is looked up. The order check reads every roster member's rank, 184,222
  * lookups on the 10k corpus. The layering lets go of the held ranks once read,
  * though `buildIndex` keeps the same read, about 3MB on that corpus, for as long
- * as the ranks map it read is held.
+ * as the ranks map it read, or a map `withoutRank` in `pipeline.ts` built from
+ * it, is held.
  */
 export function layeringRanks(
   layers: readonly (readonly NodeId[])[],
@@ -585,7 +586,7 @@ export function layeringRanks(
 
 /** The ranks a stage run read, by roster number, held per ranks map it read. */
 interface RankRead {
-  readonly ids: readonly NodeId[];
+  readonly ids: readonly (NodeId | undefined)[];
   readonly graphCount: number;
   readonly rankOf: Float64Array;
 }
@@ -593,9 +594,10 @@ interface RankRead {
 /**
  * Held because an added leaf's run reads every roster member's rank (184,222 on
  * the 10k corpus) through a view over the held ranks, and all but the leaf's
- * were read by the run before it. A read is recorded against the map it read,
- * but only used for a map it was carried to, since a caller's rank stage may
- * hand back the same map changed.
+ * were read by an earlier run. A read is recorded against the map it read, or
+ * kept for a map built from that one less a node, but only used for a map it
+ * was carried to, since a caller's rank stage may hand back the same map
+ * changed.
  */
 const rankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
 const carriedRankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
@@ -609,6 +611,26 @@ const carriedRankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
 export function carryRankRead(from: ReadonlyMap<NodeId, number>, to: ReadonlyMap<NodeId, number>): void {
   const read = rankReads.get(from);
   if (read !== undefined) carriedRankReads.set(to, read);
+}
+
+/**
+ * Keeps for `to` the read a run made of `from`, with `id`'s number read by
+ * lookup, so a run over a view built on `to` reads the rest back by number.
+ * Sound only when `to` is `from` with `id` deleted and neither map changes
+ * after. `id`'s number is cleared because a removed node added back under
+ * another parent can take its old number again.
+ */
+export function keepRankReadWithout(
+  from: ReadonlyMap<NodeId, number>,
+  to: ReadonlyMap<NodeId, number>,
+  id: NodeId,
+): void {
+  const read = rankReads.get(from);
+  if (read === undefined) return;
+  const ids: (NodeId | undefined)[] = read.ids.slice();
+  const number = ids.indexOf(id);
+  if (number !== -1) ids[number] = undefined;
+  rankReads.set(to, { ids, graphCount: read.graphCount, rankOf: read.rankOf });
 }
 
 /**
