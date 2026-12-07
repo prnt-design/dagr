@@ -600,9 +600,9 @@ export function layeringRoster(
   input: Pick<RankedState, 'graph' | 'virtualNodes'>,
 ): Pick<HeldRoster, 'ids' | 'numberOf' | 'graphCount'> {
   const held = numberedLayerings.get(layers);
-  const roster = held?.roster;
-  if (held === undefined || roster === undefined) return numberRoster(input);
-  numberedLayerings.set(layers, { graphCount: held.graphCount, layers: held.layers, read: held.read });
+  if (held?.roster === undefined) return numberRoster(input);
+  const { roster, ...rest } = held;
+  numberedLayerings.set(layers, rest);
   if (roster.graph !== input.graph || roster.virtualNodes !== input.virtualNodes) return numberRoster(input);
   return roster;
 }
