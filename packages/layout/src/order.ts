@@ -513,7 +513,8 @@ export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>)
 /**
  * The node numbers behind a layering this stage returned, and its roster's
  * graph node count. A layering this run returned also keeps the ranks it read,
- * by the same numbers, for {@link layeringRanks}.
+ * by the same numbers, for {@link layeringRanks}, and the roster it numbered,
+ * for {@link layeringRoster}.
  */
 interface NumberedLayering {
   readonly graphCount: number;
@@ -523,6 +524,16 @@ interface NumberedLayering {
     readonly ids: readonly NodeId[];
     readonly rankOf: Float64Array;
   };
+  readonly roster?: HeldRoster;
+}
+
+/** The roster a run numbered, and the graph and declared set it numbered. */
+interface HeldRoster {
+  readonly graph: RankedState['graph'];
+  readonly virtualNodes: RankedState['virtualNodes'];
+  readonly ids: readonly NodeId[];
+  readonly numberOf: Numbering;
+  readonly graphCount: number;
 }
 
 /**
@@ -575,6 +586,26 @@ export function layeringNumbers(
     }
     return numberOf.get(id);
   };
+}
+
+/**
+ * The roster this stage numbered for `layers`, when it numbered that `graph`
+ * and that declared set, or else {@link numberRoster} over them. Handed out
+ * once, since the order check reads it straight after the run and only an
+ * order stage could change either input in between: the caller passes only a
+ * layering from a stage this package wrote. Numbering it again cost the order
+ * check a 184,222-id roster on the 10k corpus.
+ */
+export function layeringRoster(
+  layers: readonly (readonly NodeId[])[],
+  input: Pick<RankedState, 'graph' | 'virtualNodes'>,
+): Pick<HeldRoster, 'ids' | 'numberOf' | 'graphCount'> {
+  const held = numberedLayerings.get(layers);
+  if (held?.roster === undefined) return numberRoster(input);
+  const { roster, ...rest } = held;
+  numberedLayerings.set(layers, rest);
+  if (roster.graph !== input.graph || roster.virtualNodes !== input.virtualNodes) return numberRoster(input);
+  return roster;
 }
 
 /**
@@ -2129,6 +2160,13 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
         graphCount: index.graphCount,
         layers: best,
         read: { ranks: input.ranks, ids: index.ids, rankOf: index.rankOf },
+        roster: {
+          graph: input.graph,
+          virtualNodes: input.virtualNodes,
+          ids: index.ids,
+          numberOf: index.numberOf,
+          graphCount: index.graphCount,
+        },
       });
       return { layers: layering };
     },

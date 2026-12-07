@@ -228,6 +228,20 @@ describe('virtual nodes', () => {
     expect(error.message).toContain('missing from the layers');
   });
 
+  it('numbers the roster again when an order stage adds to the graph after the default numbered it', () => {
+    const order: OrderStage = {
+      name: 'adding-order',
+      run: (input) => {
+        const output = defaultStages.order.run(input);
+        (input.graph as Graph).addNode('ghost');
+        return output;
+      },
+    };
+    const error = expectContractError({ rank: dummyRankStage(), order });
+    expect({ stage: error.stage, id: error.id }).toEqual({ stage: 'adding-order', id: 'ghost' });
+    expect(error.message).toContain('missing from the layers');
+  });
+
   it('lets a rank stage omit virtualNodes and hands the next stage an empty set', () => {
     // The field is optional because a ranker with nothing to declare has
     // nothing to say, and a required field it can only answer with an empty set

@@ -685,6 +685,20 @@ down to 2.02ms to 2.07ms and the gap grouping from 1.13ms to 1.45ms down to
 9ms of the same build, did not move when its layer reads took the same read.
 These timings do not replace the table above.
 
+Later still on 2026-12-07 UTC, the order check took the roster the order stage had
+just numbered rather than numbering it again, which rebuilt a map of the
+graph's 10,000 nodes and joined them to the 174,222 dummy ids. The stage keeps
+its roster beside the layering it returns, with the graph and declared set it
+numbered, and the check takes it once, only from a stage this package wrote and
+only for that same graph and set. A caller's stage may add to either after the
+default numbered them, so its layering is checked against a roster numbered
+again. On a Ryzen 9 9900X under Node 22.22.1, at load averages of 1.24 to
+1.47, with scratch timing around the check over 25 added leaves on the 10k
+corpus, three alternating pairs took the check from 6.27ms to 8.65ms down to
+5.05ms to 5.15ms, with the same errors. The whole added leaf was less in all
+three pairs but overlapping, medians of 160.4ms to 165.4ms before and 155.2ms
+to 160.2ms after. These timings do not replace the table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also

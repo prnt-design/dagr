@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The order check takes the roster the default order stage numbered for the
+  layering it returned, rather than numbering the graph and the dummies again.
+  A caller's order stage is still checked against a roster numbered after it
+  ran. On the 10k corpus an added leaf's order check drops from between about
+  6.3ms and 8.7ms to about 5.1ms (Ryzen 9 9900X, Node 22.22.1); the errors are the same.
 - The order stage builds its index's adjacency and gap grouping through a read
   used only on `Int32Array`s, with the same bounds check. On the 10k corpus an
   added leaf's adjacency drops from about 4.7ms to about 2ms and its gap
