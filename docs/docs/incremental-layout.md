@@ -673,6 +673,18 @@ leaf did not separate: medians of 127ms to 151ms before and 124ms to 129ms
 after, over four runs of 16 to 30. These timings do not replace the table
 above.
 
+Later on 2026-12-07 UTC, the order index's adjacency and its segments grouped
+by gap were built through a read used only on `Int32Array`s, with the same
+bounds check, rather than through the one read the stage shares across every
+kind of array it holds. On the Apple M4 under Node 25.6.1, at load averages of
+2.6 to 2.9, with scratch timing inside the index build over 25 added leaves on
+the 10k corpus, five alternating pairs took the adjacency from 4.66ms to 8.30ms
+down to 2.02ms to 2.07ms and the gap grouping from 1.13ms to 1.45ms down to
+0.41ms to 0.43ms. The whole added leaf was less in all five pairs, medians of
+111.5ms to 122.4ms before and 109.4ms to 111.6ms after. The segment pass, about
+9ms of the same build, did not move when its layer reads took the same read.
+These timings do not replace the table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
