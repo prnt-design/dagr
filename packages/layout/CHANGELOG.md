@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The order stage's seed walk, cohorts, sweeps and transpose read their
+  `Int32Array`s through the same `Int32Array`-only read as its index. On the
+  10k corpus a cold run of the stage drops from about 400ms to about 350ms and
+  a cold layout from about 640ms to about 600ms (Apple M4, Node 25.6.1); the
+  layers are the same.
 - The order check takes the roster the default order stage numbered for the
   layering it returned, rather than numbering the graph and the dummies again.
   A caller's order stage is still checked against a roster numbered after it
