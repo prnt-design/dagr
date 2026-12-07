@@ -54,11 +54,12 @@ function at(values: { readonly [index: number]: number | undefined }, index: num
 
 /**
  * {@link at} for an `Int32Array` alone. `at` has one load site for every kind
- * of array this file reads, and building the order index's adjacency and gap
- * grouping through it took two to four times as long on the 10k corpus as
- * through a load that only ever sees one kind, and a cold run of the whole
- * stage about 15% longer. Routing the accumulator tree and the `Float64Array`
- * sort keys through loads of their own measured no different.
+ * of array this file reads. On the 10k corpus, building the order index's
+ * adjacency and gap grouping through it took two to four times as long as
+ * through a load that only ever sees one kind, and a cold run of the stage's
+ * walk, cohorts, sweeps and transpose took about 15% longer. The segment
+ * pass, the accumulator tree and the `Float64Array` sort keys measured no
+ * different on loads of their own, so they keep `at`.
  */
 function int32At(values: Int32Array, index: number): number {
   const value = values[index];

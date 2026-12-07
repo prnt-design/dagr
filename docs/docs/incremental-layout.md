@@ -699,6 +699,17 @@ corpus, three alternating pairs took the check from 6.27ms to 8.65ms down to
 three pairs but overlapping, medians of 160.4ms to 165.4ms before and 155.2ms
 to 160.2ms after. These timings do not replace the table above.
 
+Later again on 2026-12-07 UTC, the order stage's seed walk, cohorts, sweeps
+and transpose read their `Int32Array`s through the order index's
+`Int32Array`-only read. On the Apple M4
+under Node 25.6.1, at load averages of 2.8 to 3.5, three alternating pairs of
+processes took a cold run of the stage on the 10k corpus from 402ms to 410ms
+down to 351ms to 354ms and a cold layout from 634ms to 652ms down to 589ms to
+613ms, less in every pair, with the same layers. An added leaf's order stage
+went from 38.7ms to 39.6ms down to 37.9ms to 38.3ms, less in every pair but
+overlapping, and the whole added leaf did not separate. These timings do not
+replace the table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
