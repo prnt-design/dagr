@@ -539,6 +539,28 @@ describe('the relayout that drops a removed leaf', () => {
     step(PLACED_STAGES, (graph) => graph.removeNode('other'));
   }, 60_000);
 
+  it('gives the answer the full path gives for a removed leaf added back under a parent on another rank', () => {
+    const spec = smallCorpus();
+    const step = lockstep(spec, {});
+    const middle = spec.nodes[Math.floor(spec.nodes.length / 2)] ?? '';
+    const first = spec.nodes[0] ?? '';
+
+    step(ALL_STAGES, (graph) =>
+      graph.batch(() => {
+        graph.addNode('spare');
+        graph.addNode('drawn');
+        graph.addEdge(first, 'spare');
+        graph.addEdge(middle, 'drawn');
+      }),
+    );
+    step(PLACED_STAGES, (graph) => graph.removeNode('drawn'));
+    step(ORDERED_STAGES, addLeaf(first, 'drawn'));
+    step(ORDERED_STAGES, addLeaf(middle, 'leaf'));
+    step(ORDERED_STAGES, addLeaf(middle, 'other'));
+    step(PLACED_STAGES, (graph) => graph.removeNode('other'));
+    step(ORDERED_STAGES, addLeaf(first, 'other'));
+  }, 60_000);
+
   it('gives the answer the full path gives on a graph with cycles in it', () => {
     const spec = smallCorpus();
     const step = lockstep(

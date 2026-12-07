@@ -585,7 +585,7 @@ export function layeringRanks(
 
 /** The ranks a stage run read, by roster number, held per ranks map it read. */
 interface RankRead {
-  readonly ids: readonly NodeId[];
+  readonly ids: readonly (NodeId | undefined)[];
   readonly graphCount: number;
   readonly rankOf: Float64Array;
 }
@@ -609,6 +609,25 @@ const carriedRankReads = new WeakMap<ReadonlyMap<NodeId, number>, RankRead>();
 export function carryRankRead(from: ReadonlyMap<NodeId, number>, to: ReadonlyMap<NodeId, number>): void {
   const read = rankReads.get(from);
   if (read !== undefined) carriedRankReads.set(to, read);
+}
+
+/**
+ * Keeps for `to` the read a run made of `from`, with `id`'s number read by
+ * lookup, so a run over a view built on `to` reads the rest back by number.
+ * Sound only when `to` is `from` with `id` deleted: a removed node added back
+ * under another parent can take its old number again.
+ */
+export function keepRankReadWithout(
+  from: ReadonlyMap<NodeId, number>,
+  to: ReadonlyMap<NodeId, number>,
+  id: NodeId,
+): void {
+  const read = rankReads.get(from);
+  if (read === undefined) return;
+  const ids: (NodeId | undefined)[] = read.ids.slice();
+  const number = ids.indexOf(id);
+  if (number !== -1) ids[number] = undefined;
+  rankReads.set(to, { ids, graphCount: read.graphCount, rankOf: read.rankOf });
 }
 
 /**

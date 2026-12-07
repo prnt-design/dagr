@@ -11,6 +11,10 @@ of doc prose.
 
 ## Unreleased
 
+- The ranks a removed leaf leaves behind keep the read of the ranks they came
+  from, less the leaf's, so an added leaf after a removed one reads its ranks
+  by roster number too. On the 10k corpus that read drops from about 5.1ms to
+  about 1.5ms (Apple M4, Node 25.6.1); the layers are the same.
 - An added leaf's order stage reads each roster member's rank from the read the
   run before it made, by roster number, rather than looking every one up in the
   held ranks, when those are ranks the pipeline itself extended by the leaf.
