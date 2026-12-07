@@ -7,6 +7,7 @@ import {
   keepRankReadWithout,
   layeringNumbers,
   layeringRanks,
+  layeringRoster,
   layeringWithout,
   numberRoster,
 } from './order.js';
@@ -462,8 +463,13 @@ function checkOrdered(order: OrderStage, graph: Graph, ordered: OrderedState): v
   // Read by the numbers the default order stage held for its layering, or else
   // looked up in its numbering rather than in a set of the roster, because it
   // holds the dummies per declared set: a set would insert 184,222 ids on the
-  // 10k corpus.
-  const roster = numberRoster({ graph, virtualNodes: ordered.virtualNodes });
+  // 10k corpus. An order stage this package wrote changes neither the graph nor
+  // the declared set, so the roster it numbered is the roster now. A caller's
+  // stage may have added to either after the default numbered them.
+  const rosterInput = { graph, virtualNodes: ordered.virtualNodes };
+  const roster = isAuthored(order)
+    ? layeringRoster(ordered.layers, rosterInput)
+    : numberRoster(rosterInput);
   const numberAt = layeringNumbers(ordered.layers, roster);
   // An order stage this package wrote only reads the ranks, so the ranks it read
   // are the ranks now. A caller's stage may have written to them after the
