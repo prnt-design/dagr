@@ -655,8 +655,10 @@ the 10k corpus, so a view over the held ranks and the map beneath it hold about
 6MB between them. These timings do not replace the table above.
 
 On 2026-12-07 UTC, the ranks a removed leaf leaves behind kept that read too.
-Taking a leaf out builds a new map, a copy or a smaller view, and a run over a
-new map had nothing to read back, so an added leaf after a removed one looked
+Taking out a leaf a full run drew, or one of several added leaves, builds a
+new map, a copy or a smaller view, and a run over a new map had nothing to read
+back (taking out the only added leaf returns the map beneath, which kept its
+read), so an added leaf after a removed one looked
 up every rank again. The new map now keeps the read of the map it came from,
 with the removed leaf's number cleared, since a node removed and then added
 back under a parent on another rank can take its old number again. On the
@@ -664,9 +666,12 @@ Apple M4 under Node 25.6.1, at load averages of about 2, an added leaf after a
 leaf a full run drew was removed from the 10k corpus read its ranks in a median
 of 1.52ms rather than 5.08ms over 30 runs, with the same answer; graph nodes
 after the removed one take a new number and are looked up. Keeping the read
-costs the removal about 0.12ms, a copy of the roster's ids. The whole added
-leaf does not separate: medians of 124ms to 129ms against 127ms to 151ms over
-four runs of 16 to 30.
+costs the removal about 0.12ms and holds a copy of the roster's ids beside
+the ranks the earlier read shares, about 3MB again on the 10k corpus, in place
+of the read of the map it came from once that map is let go. The whole added
+leaf did not separate: medians of 127ms to 151ms before and 124ms to 129ms
+after, over four runs of 16 to 30. These timings do not replace the table
+above.
 
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
