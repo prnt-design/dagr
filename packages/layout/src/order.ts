@@ -513,7 +513,8 @@ export function numberRoster(input: Pick<RankedState, 'graph' | 'virtualNodes'>)
 /**
  * The node numbers behind a layering this stage returned, and its roster's
  * graph node count. A layering this run returned also keeps the ranks it read,
- * by the same numbers, for {@link layeringRanks}.
+ * by the same numbers, for {@link layeringRanks}, and the roster it numbered,
+ * for {@link layeringRoster}.
  */
 interface NumberedLayering {
   readonly graphCount: number;

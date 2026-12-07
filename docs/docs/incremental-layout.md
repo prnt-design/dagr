@@ -685,7 +685,7 @@ down to 2.02ms to 2.07ms and the gap grouping from 1.13ms to 1.45ms down to
 9ms of the same build, did not move when its layer reads took the same read.
 These timings do not replace the table above.
 
-Also on 2026-12-07 UTC, the order check took the roster the order stage had
+Later still on 2026-12-07 UTC, the order check took the roster the order stage had
 just numbered rather than numbering it again, which rebuilt a map of the
 graph's 10,000 nodes and joined them to the 174,222 dummy ids. The stage keeps
 its roster beside the layering it returns, with the graph and declared set it
