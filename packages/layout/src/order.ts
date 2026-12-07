@@ -54,9 +54,9 @@ function at(values: { readonly [index: number]: number | undefined }, index: num
 
 /**
  * {@link at} for an `Int32Array` alone. `at` has one load site for every kind
- * of array this file reads, and building the order index's adjacency through it
- * took twice as long on the 10k corpus as through a load that only ever sees
- * one kind.
+ * of array this file reads, and building the order index's adjacency and gap
+ * grouping through it took two to four times as long on the 10k corpus as
+ * through a load that only ever sees one kind.
  */
 function int32At(values: Int32Array, index: number): number {
   const value = values[index];
@@ -655,7 +655,7 @@ export function keepRankReadWithout(
  */
 function layersBySpan(rankOf: Float64Array, low: number, high: number, layerOf: Int32Array): number {
   const layerAt = new Int32Array(high - low + 1);
-  for (let number = 0; number < rankOf.length; number += 1) layerAt[at(rankOf, number) - low] = 1;
+  for (const rank of rankOf) layerAt[rank - low] = 1;
   let layerCount = 0;
   for (let slot = 0; slot < layerAt.length; slot += 1) {
     if (at(layerAt, slot) === 0) continue;

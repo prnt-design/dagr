@@ -11,6 +11,11 @@ of doc prose.
 
 ## Unreleased
 
+- The order stage builds its index's adjacency and gap grouping through a read
+  used only on `Int32Array`s, with the same bounds check. On the 10k corpus an
+  added leaf's adjacency drops from about 4.7ms to about 2ms and its gap
+  grouping from about 1.4ms to about 0.4ms (Apple M4, Node 25.6.1); the layers
+  are the same.
 - The ranks a removed leaf leaves behind keep the read of the ranks they came
   from, less the leaf's, so an added leaf after a removed one reads its ranks
   by roster number too. On the 10k corpus that read drops from about 5.1ms to
