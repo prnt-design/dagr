@@ -52,6 +52,18 @@ function at(values: { readonly [index: number]: number | undefined }, index: num
   return value;
 }
 
+/**
+ * {@link at} for an `Int32Array` alone. `at` has one load site for every kind
+ * of array this file reads, and building the order index's adjacency through it
+ * took twice as long on the 10k corpus as through a load that only ever sees
+ * one kind.
+ */
+function int32At(values: Int32Array, index: number): number {
+  const value = values[index];
+  if (value === undefined) throw new InternalLayoutError(`no entry at index ${String(index)}`);
+  return value;
+}
+
 /** The id of a node number this file minted. Absence is a bug here, see above. */
 function idAt(ids: readonly NodeId[], number: number): NodeId {
   const id = ids[number];
@@ -378,16 +390,19 @@ function compress(
   count: number,
 ): { start: Int32Array; next: Int32Array } {
   const start = new Int32Array(count + 1);
-  for (const node of owner) start[node + 1] = at(start, node + 1) + 1;
+  for (let index = 0; index < owner.length; index += 1) {
+    const node = int32At(owner, index);
+    start[node + 1] = int32At(start, node + 1) + 1;
+  }
   for (let node = 0; node < count; node += 1) {
-    start[node + 1] = at(start, node + 1) + at(start, node);
+    start[node + 1] = int32At(start, node + 1) + int32At(start, node);
   }
   const cursor = start.slice(0, count);
   const next = new Int32Array(owner.length);
   for (let index = 0; index < owner.length; index += 1) {
-    const node = at(owner, index);
-    next[at(cursor, node)] = at(neighbour, index);
-    cursor[node] = at(cursor, node) + 1;
+    const node = int32At(owner, index);
+    next[int32At(cursor, node)] = int32At(neighbour, index);
+    cursor[node] = int32At(cursor, node) + 1;
   }
   return { start, next };
 }
@@ -640,7 +655,7 @@ export function keepRankReadWithout(
  */
 function layersBySpan(rankOf: Float64Array, low: number, high: number, layerOf: Int32Array): number {
   const layerAt = new Int32Array(high - low + 1);
-  for (const rank of rankOf) layerAt[rank - low] = 1;
+  for (let number = 0; number < rankOf.length; number += 1) layerAt[at(rankOf, number) - low] = 1;
   let layerCount = 0;
   for (let slot = 0; slot < layerAt.length; slot += 1) {
     if (at(layerAt, slot) === 0) continue;
@@ -779,18 +794,21 @@ function buildIndex(input: RankedState): OrderIndex {
   const down = allDown ? out : compress(segUpper, segLower, count);
 
   const gapStart = new Int32Array(Math.max(layerCount, 1));
-  for (const gap of segGap) gapStart[gap + 1] = at(gapStart, gap + 1) + 1;
+  for (let index = 0; index < segGap.length; index += 1) {
+    const gap = int32At(segGap, index);
+    gapStart[gap + 1] = int32At(gapStart, gap + 1) + 1;
+  }
   for (let gap = 1; gap < gapStart.length; gap += 1) {
-    gapStart[gap] = at(gapStart, gap) + at(gapStart, gap - 1);
+    gapStart[gap] = int32At(gapStart, gap) + int32At(gapStart, gap - 1);
   }
   const cursor = gapStart.slice(0, Math.max(layerCount - 1, 0));
   const upperByGap = new Int32Array(segGap.length);
   const lowerByGap = new Int32Array(segGap.length);
   for (let index = 0; index < segGap.length; index += 1) {
-    const gap = at(segGap, index);
-    const slot = at(cursor, gap);
-    upperByGap[slot] = at(segUpper, index);
-    lowerByGap[slot] = at(segLower, index);
+    const gap = int32At(segGap, index);
+    const slot = int32At(cursor, gap);
+    upperByGap[slot] = int32At(segUpper, index);
+    lowerByGap[slot] = int32At(segLower, index);
     cursor[gap] = slot + 1;
   }
 
