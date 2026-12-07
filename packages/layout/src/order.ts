@@ -54,9 +54,12 @@ function at(values: { readonly [index: number]: number | undefined }, index: num
 
 /**
  * {@link at} for an `Int32Array` alone. `at` has one load site for every kind
- * of array this file reads, and building the order index's adjacency and gap
- * grouping through it took two to four times as long on the 10k corpus as
- * through a load that only ever sees one kind.
+ * of array this file reads. On the 10k corpus, building the order index's
+ * adjacency and gap grouping through it took two to four times as long as
+ * through a load that only ever sees one kind, and a cold run of the stage's
+ * walk, cohorts, sweeps and transpose took about 15% longer. The segment
+ * pass, the accumulator tree and the `Float64Array` sort keys measured no
+ * different on loads of their own, so they keep `at`.
  */
 function int32At(values: Int32Array, index: number): number {
   const value = values[index];
@@ -912,15 +915,15 @@ function sideDelta(
   before: number,
   after: number,
 ): number {
-  const leftFirst = at(start, before);
-  const leftLast = at(start, before + 1);
-  const rightFirst = at(start, after);
-  const rightLast = at(start, after + 1);
+  const leftFirst = int32At(start, before);
+  const leftLast = int32At(start, before + 1);
+  const rightFirst = int32At(start, after);
+  const rightLast = int32At(start, after + 1);
   let delta = 0;
   for (let entry = leftFirst; entry < leftLast; entry += 1) {
-    const left = at(position, at(next, entry));
+    const left = int32At(position, int32At(next, entry));
     for (let other = rightFirst; other < rightLast; other += 1) {
-      const right = at(position, at(next, other));
+      const right = int32At(position, int32At(next, other));
       if (left < right) delta += 1;
       else if (left > right) delta -= 1;
     }
@@ -967,8 +970,8 @@ function sideDelta(
  */
 function anchored(adjacency: TransposeAdjacency, node: number): boolean {
   return (
-    at(adjacency.upStart, node) !== at(adjacency.upStart, node + 1) ||
-    at(adjacency.downStart, node) !== at(adjacency.downStart, node + 1)
+    int32At(adjacency.upStart, node) !== int32At(adjacency.upStart, node + 1) ||
+    int32At(adjacency.downStart, node) !== int32At(adjacency.downStart, node + 1)
   );
 }
 
@@ -994,8 +997,8 @@ export function transposeLayers(
         // could. Two nodes of DIFFERENT cohorts are free, because the hint says
         // nothing about that pair, which is the same rule the sweeps run under.
         if (cohortOf !== undefined) {
-          const cohort = at(cohortOf, before);
-          if (cohort !== -1 && cohort === at(cohortOf, after)) continue;
+          const cohort = int32At(cohortOf, before);
+          if (cohort !== -1 && cohort === int32At(cohortOf, after)) continue;
         }
         // A node neither adjacent layer says anything about KEEPS ITS INDEX,
         // which is the rule `reorder` already keeps and this pass must not
@@ -1053,12 +1056,12 @@ function seedWalk(index: OrderIndex): number[][] {
       const node = stack.pop();
       if (node === undefined || at(visited, node) === 1) continue;
       visited[node] = 1;
-      layers[at(index.layerOf, node)]?.push(node);
-      for (let slot = at(index.inStart, node + 1) - 1; slot >= at(index.inStart, node); slot -= 1) {
-        stack.push(at(index.inNext, slot));
+      layers[int32At(index.layerOf, node)]?.push(node);
+      for (let slot = int32At(index.inStart, node + 1) - 1; slot >= int32At(index.inStart, node); slot -= 1) {
+        stack.push(int32At(index.inNext, slot));
       }
-      for (let slot = at(index.outStart, node + 1) - 1; slot >= at(index.outStart, node); slot -= 1) {
-        stack.push(at(index.outNext, slot));
+      for (let slot = int32At(index.outStart, node + 1) - 1; slot >= int32At(index.outStart, node); slot -= 1) {
+        stack.push(int32At(index.outNext, slot));
       }
     }
   }
@@ -1153,7 +1156,7 @@ function cohortsOf(index: OrderIndex, hint: readonly (readonly NodeId[])[]): Coh
       slot += 1;
       // An id the roster does not hold has no node to be a position for, and a
       // repeat consumes no index: an id takes its FIRST position in its layer.
-      if (node === undefined || at(cohortOf, node) !== -1) continue;
+      if (node === undefined || int32At(cohortOf, node) !== -1) continue;
       cohortOf[node] = layerNumber;
       keyOf[node] = next;
       next += 1;
@@ -1173,21 +1176,21 @@ function cohortsOf(index: OrderIndex, hint: readonly (readonly NodeId[])[]): Coh
     let low = Infinity;
     let high = -Infinity;
     for (const node of members) {
-      const key = at(keyOf, node);
+      const key = int32At(keyOf, node);
       if (key < low) low = key;
       if (key > high) high = key;
     }
     const span = high - low + 1;
     if (span > 2 * members.length) {
-      members.sort((left, right) => at(keyOf, left) - at(keyOf, right));
+      members.sort((left, right) => int32At(keyOf, left) - int32At(keyOf, right));
       return;
     }
     if (bucket.length < span) bucket = new Int32Array(span);
     bucket.fill(-1, 0, span);
-    for (const node of members) bucket[at(keyOf, node) - low] = node;
+    for (const node of members) bucket[int32At(keyOf, node) - low] = node;
     let next = 0;
     for (let key = 0; key < span; key += 1) {
-      const node = at(bucket, key);
+      const node = int32At(bucket, key);
       if (node === -1) continue;
       members[next] = node;
       next += 1;
@@ -1198,7 +1201,7 @@ function cohortsOf(index: OrderIndex, hint: readonly (readonly NodeId[])[]): Coh
     cohorts.clear();
     for (let slot = 0; slot < layer.length; slot += 1) {
       const node = at(layer, slot);
-      const cohort = at(cohortOf, node);
+      const cohort = int32At(cohortOf, node);
       if (cohort === -1) continue;
       const found = cohorts.get(cohort);
       if (found === undefined) cohorts.set(cohort, { members: [node], slots: [slot] });
@@ -1972,8 +1975,8 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
       if (bounded) {
         for (const [number, layer] of layers.entries()) {
           const first = layer[0];
-          const cohort = first === undefined ? -1 : at(held.cohortOf, first);
-          const whole = cohort !== -1 && layer.every((node) => at(held.cohortOf, node) === cohort);
+          const cohort = first === undefined ? -1 : int32At(held.cohortOf, first);
+          const whole = cohort !== -1 && layer.every((node) => int32At(held.cohortOf, node) === cohort);
           if (layer.length < 2 || whole) frozen[number] = 1;
         }
       }
@@ -1982,7 +1985,7 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
       for (const layer of layers) widest = Math.max(widest, layer.length);
       let busiest = 0;
       for (let gap = 0; gap + 1 < index.layerCount; gap += 1) {
-        busiest = Math.max(busiest, at(index.gapStart, gap + 1) - at(index.gapStart, gap));
+        busiest = Math.max(busiest, int32At(index.gapStart, gap + 1) - int32At(index.gapStart, gap));
       }
       const encoded = new Float64Array(busiest);
       const tree = new Int32Array(treeSizeFor(widest));
@@ -1993,15 +1996,15 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
       const slots: number[] = [];
 
       const gapScore = (gap: number): number => {
-        const start = at(index.gapStart, gap);
-        const end = at(index.gapStart, gap + 1);
+        const start = int32At(index.gapStart, gap);
+        const end = int32At(index.gapStart, gap + 1);
         const stride = layers[gap + 1]?.length ?? 0;
         if (end === start || stride === 0) return 0;
         const view = encoded.subarray(0, end - start);
         for (let slot = start; slot < end; slot += 1) {
           view[slot - start] =
-            at(position, at(index.segUpper, slot)) * stride +
-            at(position, at(index.segLower, slot));
+            int32At(position, int32At(index.segUpper, slot)) * stride +
+            int32At(position, int32At(index.segLower, slot));
         }
         view.sort();
         return gapCrossings(view, stride, tree);
@@ -2036,13 +2039,13 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
         slots.length = 0;
         for (let slot = 0; slot < layer.length; slot += 1) {
           const node = at(layer, slot);
-          const first = at(start, node);
-          const last = at(start, node + 1);
+          const first = int32At(start, node);
+          const last = int32At(start, node + 1);
           if (first === last) continue;
           const seen = neighbours.subarray(0, last - first);
           let total = 0;
           for (let entry = first; entry < last; entry += 1) {
-            const where = at(position, at(next, entry));
+            const where = int32At(position, int32At(next, entry));
             seen[entry - first] = where;
             total += where;
           }
@@ -2051,8 +2054,8 @@ function orderStage(options: BarycenterOrderOptions | undefined, bounded: boolea
           barycenter[node] = total / seen.length;
           median[node] =
             seen.length % 2 === 1
-              ? at(seen, middle)
-              : (at(seen, middle - 1) + at(seen, middle)) / 2;
+              ? int32At(seen, middle)
+              : (int32At(seen, middle - 1) + int32At(seen, middle)) / 2;
           movable.push(node);
           slots.push(slot);
         }
