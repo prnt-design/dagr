@@ -3264,29 +3264,30 @@ corpora's edges. Against
 figures were taken when a long edge was invisible to this stage, and the
 prediction attached to them was that dummy chains would fix that. The chains are
 now read here, every segment is visible, and the comparison got worse:
-re-measured 2026-08-06 over a layering that consumes them, with `nodeSep` beside
-every dummy as this stage kept it until 2026-12-04, summing the horizontal component
-over every segment of the drawing, Brandes-Koepf is **15.91x** `grid-position`'s
-segment length on the 10k and **13.81x** its width, against 9.41x and 4.53x over
-the same corpus ordered without the chains. That second pair is a third
-baseline, not the table's: it still places the dummies and differs only in
-whether the order stage saw them, so its widths do not compare with the table's
-60%. On the 1k, 8.03x and 8.61x against
-3.63x and 2.76x. Both stages improved in absolute terms; grid improved far more.
-Those ratios predate packing dummies `edgeSep` apart; the 2026-12-05
-measurement below is the current one.
+re-measured 2026-08-06 over a layering that consumes them, with `nodeSep`
+beside every dummy as this stage kept it until 2026-12-04, summing the
+horizontal component over every segment of the drawing, Brandes-Koepf is
+**15.91x** `grid-position`'s segment length on the 10k and **13.81x** its width,
+against 9.41x and 4.53x over the same corpus ordered without the chains. That
+second pair is a third baseline, not the table's: it still places the dummies
+and differs only in whether the order stage saw them, so its widths do not
+compare with the table's 60%. On the 1k, 8.03x and 8.61x against 3.63x and
+2.76x. Both stages improved in absolute terms; grid improved far more. Those
+ratios predate packing dummies `edgeSep` apart; the 2026-12-05 measurement below
+is the current comparison (4.1x the width and 3.6x the horizontal edge length on
+the 1k).
 
 The cause is not what it looks like. The obvious
 reading is that a dummy chain is the long alignment block this algorithm exists
 to straighten, so the chains made the blocks long and a long block under a
 longest-path compaction pushes everything after it. That is refuted by
-measurement: capping block length on the 1k corpus, no alignment at all is
-1.00x, blocks of two are already 5.18x, and uncapped is 7.36x with the longest
-block only 59. Blocks of two cost 70% of the blowup and further length buys
-almost nothing, and a single alignment lands where the median of four does. What
-was left to suspect was that the compaction only ever takes maxima and never pulls a block
-back left, so **any** alignment propagates the widest row's packing pressure
-into every row it touches.
+measurement on the same date: capping block length on the 1k corpus, no
+alignment at all is 1.00x, blocks of two are already 5.18x, and uncapped is
+7.36x with the longest block only 59. Blocks of two cost 70% of the blowup and
+further length buys almost nothing, and a single alignment lands where the
+median of four does. What was left to suspect was that the compaction only ever
+takes maxima and never pulls a block back left, so **any** alignment propagates
+the widest row's packing pressure into every row it touches.
 
 **A contraction does not take it back.** Measured 2026-12-03 on an Apple
 M4, with `nodeSep` beside every dummy: the paper's class shift resolved soundly, by longest path over the class
