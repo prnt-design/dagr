@@ -11,6 +11,10 @@ of doc prose.
 
 ## Unreleased
 
+- `diffLayout` walks the next result's edges through `Map.forEach` rather than
+  destructured `entries()` pairs. On the 10k corpus an added leaf's edge pass
+  drops from about 8.2ms to about 5.2ms (Ryzen 9 9900X, Node 22.22.1); the
+  deltas are the same.
 - The order stage's seed walk, cohorts, sweeps and transpose read their
   `Int32Array`s through the same `Int32Array`-only read as its index. On the
   10k corpus a cold run of the stage drops from about 400ms to about 350ms and

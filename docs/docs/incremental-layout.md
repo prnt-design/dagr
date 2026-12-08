@@ -709,6 +709,15 @@ went from 38.7ms to 39.6ms down to 37.9ms to 38.3ms, less in every pair but
 overlapping, and the whole added leaf did not separate. These timings do not
 replace the table above.
 
+On 2026-12-08 UTC, `diffLayout` walked the next result's edges through
+`Map.forEach` rather than destructured `entries()` pairs, with the same
+comparisons in the same order. On a Ryzen 9 9900X under Node 22.22.1, at load
+averages of 1.02 to 1.26, with scratch timing around that pass over 11 added
+leaves on the 10k corpus, five alternating pairs took it from 8.07ms to 8.77ms
+down to 5.11ms to 5.43ms, less in every pair, with the same deltas. The whole
+added leaf did not separate, medians of 164ms to 182ms before and 165ms to
+187ms after. These timings do not replace the table above.
+
 Like the pipeline page's [What a run costs](layout.md#what-a-run-costs), which
 was measured on a different machine, this is a measurement and not a baseline:
 nothing gates on it. The test that holds this table to the committed file also
