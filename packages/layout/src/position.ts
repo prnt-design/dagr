@@ -749,27 +749,31 @@ function rowCentres(input: OrderedState): Float64Array {
  * **THE PREREQUISITE IS MET AND IT DID NOT HELP. IT HURT.** Every figure in
  * that table was taken over a drawing whose long edges were invisible here, and
  * the prediction attached to it was that the chains would fix that. They fixed
- * the visibility and made the comparison worse. Re-measured over a layering
- * with the chains consumed, summing the horizontal component over every SEGMENT
- * of the drawing (which is not the table's quantity, so read the ratios and not
- * the levels): on the 10k this stage is 15.91x `gridPositionStage`'s segment
- * length and 13.81x its width, against 9.41x and 4.53x over the same corpus
- * ordered without the chains, a baseline that still PLACES the dummies and
- * differs from the table above in that as well as in the ordering, so neither
- * its lengths nor its widths are the table's. On the 1k, 8.03x and 8.61x against 3.63x and
- * 2.76x. Both stages improved in absolute terms and grid improved far more.
+ * the visibility and made the comparison worse. Re-measured 2026-08-06 over a
+ * layering with the chains consumed, with `nodeSep` beside every dummy as this
+ * stage kept it until 2026-12-04, summing the horizontal component over every
+ * SEGMENT of the drawing (which is not the table's quantity, so read the ratios
+ * and not the levels): on the 10k this stage is 15.91x `gridPositionStage`'s
+ * segment length and 13.81x its width, against 9.41x and 4.53x over the same
+ * corpus ordered without the chains, a baseline that still PLACES the dummies
+ * and differs from the table above in that as well as in the ordering, so
+ * neither its lengths nor its widths are the table's. On the 1k, 8.03x and
+ * 8.61x against 3.63x and 2.76x. Both stages improved in absolute terms and
+ * grid improved far more. Those ratios predate packing dummies `edgeSep` apart;
+ * the 2026-12-05 measurement below is the current comparison (4.1x the width
+ * and 3.6x the horizontal edge length on the 1k).
  *
  * WHY, and it is NOT the obvious answer. The obvious answer is that a chain is
  * the long alignment block this algorithm exists to straighten, so the chains
  * made the blocks long and a long block under a longest-path compaction pushes
  * everything after it. THAT IS REFUTED, by capping block length in `solve` and
- * measuring on the 1k corpus with the chains consumed, balanced against
- * `gridPositionStage`, summed over segments: cap 1 (no alignment at all) 1.00x
- * length and 1.00x width, cap 2 5.18x and 5.12x, cap 4 6.63x, cap 8 7.23x,
- * uncapped 7.36x and 7.87x with the longest block only 59. Blocks of TWO
- * already cost 70% of the blowup and further length buys almost nothing, so
- * block length is not the mechanism. Nor is the median of four: a single
- * alignment lands in the same place (down-left 7.14x, up-right 7.22x).
+ * measuring on the 1k corpus with the chains consumed, on the same date,
+ * balanced against `gridPositionStage`, summed over segments: cap 1 (no
+ * alignment at all) 1.00x length and 1.00x width, cap 2 5.18x and 5.12x, cap 4
+ * 6.63x, cap 8 7.23x, uncapped 7.36x and 7.87x with the longest block only 59.
+ * Blocks of TWO already cost 70% of the blowup and further length buys almost
+ * nothing, so block length is not the mechanism. Nor is the median of four: a
+ * single alignment lands in the same place (down-left 7.14x, up-right 7.22x).
  *
  * What was left to suspect was the COMPACTION. It only ever takes maxima and never
  * pulls a block back left, so any alignment at all propagates the widest row's
@@ -927,9 +931,9 @@ function rowCentres(input: OrderedState): Float64Array {
  * neighbour's block placed first. The block order is acyclic, so this is a
  * longest path over a DAG and it CANNOT overlap. It was clean on both corpora
  * and over 60,000 random layerings crossed with all four alignments. On these
- * corpora it costs almost nothing in width: 27,550 against the class form's
- * 26,725 on the 1k, 3% wider, and the 10k is actually NARROWER, 264,175 against
- * 264,400.
+ * corpora it cost almost nothing in width, measured 2026-07-29 before the
+ * chains: 27,550 against the class form's 26,725 on the 1k, 3% wider, and the
+ * 10k was actually NARROWER, 264,175 against 264,400.
  *
  * ## Spacing, and what it is a property of
  *
@@ -1034,10 +1038,10 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * Nothing measurable. One pass over the graph's own nodes and one sort of their
  * displacements, against a stage whose index build alone walks a roster
- * eighteen times larger. Four timed runs of the protocol in the cost section
- * above put the warm stage at 0.96x to 1.04x the cold one on both corpora,
- * which is the noise this box has, so no absolute figure for the pass is quoted
- * here: there is none to quote.
+ * sixteen to eighteen times larger. Four timed runs of the protocol in the cost
+ * section above put the warm stage at 0.96x to 1.04x the cold one on both
+ * corpora, which is the noise this box has, so no absolute figure for the pass
+ * is quoted here: there is none to quote.
  *
  * ## Determinism
  *
