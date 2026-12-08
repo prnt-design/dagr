@@ -2893,8 +2893,8 @@ edges that reroute only falls from 100% to between 93% and 99%. Adding a leaf
 moves no node at all, so there is nothing to shift.
 
 It costs nothing measurable: one pass over the graph's own nodes and one sort of
-their displacements, beside a stage whose index build walks a roster eighteen
-times larger.
+their displacements, beside a stage whose index build walks a roster sixteen to
+eighteen times larger.
 
 **Today this describes a stage you cannot select.** `grid-position`, the
 default, anchors every row on `x = 0`, so it has no translation to choose and
@@ -3264,7 +3264,8 @@ corpora's edges. Against
 figures were taken when a long edge was invisible to this stage, and the
 prediction attached to them was that dummy chains would fix that. The chains are
 now read here, every segment is visible, and the comparison got worse:
-re-measured over a layering that consumes them, summing the horizontal component
+re-measured 2026-08-06 over a layering that consumes them, with `nodeSep` beside
+every dummy as this stage kept it until 2026-12-04, summing the horizontal component
 over every segment of the drawing, Brandes-Koepf is **15.91x** `grid-position`'s
 segment length on the 10k and **13.81x** its width, against 9.41x and 4.53x over
 the same corpus ordered without the chains. That second pair is a third
@@ -3272,6 +3273,8 @@ baseline, not the table's: it still places the dummies and differs only in
 whether the order stage saw them, so its widths do not compare with the table's
 60%. On the 1k, 8.03x and 8.61x against
 3.63x and 2.76x. Both stages improved in absolute terms; grid improved far more.
+Those ratios predate packing dummies `edgeSep` apart; the 2026-12-05
+measurement below is the current one.
 
 The cause is not what it looks like. The obvious
 reading is that a dummy chain is the long alignment block this algorithm exists

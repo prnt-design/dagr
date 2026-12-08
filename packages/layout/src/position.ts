@@ -749,8 +749,9 @@ function rowCentres(input: OrderedState): Float64Array {
  * **THE PREREQUISITE IS MET AND IT DID NOT HELP. IT HURT.** Every figure in
  * that table was taken over a drawing whose long edges were invisible here, and
  * the prediction attached to it was that the chains would fix that. They fixed
- * the visibility and made the comparison worse. Re-measured over a layering
- * with the chains consumed, summing the horizontal component over every SEGMENT
+ * the visibility and made the comparison worse. Re-measured 2026-08-06 over a
+ * layering with the chains consumed, with `nodeSep` beside every dummy as this
+ * stage kept it until 2026-12-04, summing the horizontal component over every SEGMENT
  * of the drawing (which is not the table's quantity, so read the ratios and not
  * the levels): on the 10k this stage is 15.91x `gridPositionStage`'s segment
  * length and 13.81x its width, against 9.41x and 4.53x over the same corpus
@@ -758,6 +759,8 @@ function rowCentres(input: OrderedState): Float64Array {
  * differs from the table above in that as well as in the ordering, so neither
  * its lengths nor its widths are the table's. On the 1k, 8.03x and 8.61x against 3.63x and
  * 2.76x. Both stages improved in absolute terms and grid improved far more.
+ * Those ratios predate packing dummies `edgeSep` apart; the 2026-12-05
+ * measurement below is the current one.
  *
  * WHY, and it is NOT the obvious answer. The obvious answer is that a chain is
  * the long alignment block this algorithm exists to straighten, so the chains
@@ -1034,7 +1037,7 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * Nothing measurable. One pass over the graph's own nodes and one sort of their
  * displacements, against a stage whose index build alone walks a roster
- * eighteen times larger. Four timed runs of the protocol in the cost section
+ * sixteen to eighteen times larger. Four timed runs of the protocol in the cost section
  * above put the warm stage at 0.96x to 1.04x the cold one on both corpora,
  * which is the noise this box has, so no absolute figure for the pass is quoted
  * here: there is none to quote.
