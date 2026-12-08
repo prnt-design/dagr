@@ -75,10 +75,10 @@ export interface BrandesKoepfOptions {
    * section of {@link brandesKoepfPosition}, where the counterexample that
    * decided the compaction is an up-left one and is invisible to a caller who
    * can only ask for the median. And a single pass is the cheap answer: four
-   * passes cost 7.0x one of them in solve time on the 10k corpus and 6.3x on
-   * the 1k (measured on an earlier input), and buy 23.6% and 5.8% of the
-   * horizontal edge length back from `'down-left'`, though the median is not
-   * the shortest of the five; see the four passes section of
+   * passes cost 4.0x one of them in solve time on both corpora and about 1.5x
+   * to 1.8x the whole stage, and buy 5.8% of the horizontal edge length back
+   * from `'down-left'` on the 1k and 23.6% on the 10k, though the median is
+   * not the shortest of the five; see the four passes section of
    * {@link brandesKoepfPosition}.
    *
    * @throws {InvalidConfigError} when it is not one of the five names. Checked
@@ -119,9 +119,9 @@ function resolveVariant(variant: BrandesKoepfOptions['variant']): Variant {
  * position, because the neighbours of one node in one gap all sit in one layer.
  *
  * Everything after this reads numbers, so no pass touches a string, a `Map`, or
- * the graph. Building it is the larger half of the stage's cost, and it is the
- * half all four passes share; see the cost section of
- * {@link brandesKoepfPosition} for the split and for what it was measured on.
+ * the graph. Building it is a large share of the stage's cost, and all four
+ * passes share it; see the cost section of {@link brandesKoepfPosition} for
+ * the split and for what it was measured on.
  */
 interface PositionIndex {
   /** Node number to id, in layer order. */
@@ -687,11 +687,10 @@ function rowCentres(input: OrderedState): Float64Array {
  * warm starts too, off `previous.positions`, and that arrives per run on the
  * record rather than per stage in a call. {@link BrandesKoepfOptions.variant}
  * is the whole reason. Whether to spend four passes or one is a cost and
- * quality trade a single call site makes, about 6.3x to 7x the solve time (on
- * an earlier input) and about 1.8x the whole stage on the 1k and 1.5x on the
- * 10k for 5.8% and 23.6% of the horizontal edge length against `'down-left'`
- * (see below), and there is no one answer to freeze into a second shared
- * stage.
+ * quality trade a single call site makes, about 4x the solve time and about
+ * 1.6x to 1.8x the whole stage on the 1k and 1.5x on the 10k for 5.8% and
+ * 23.6% of the horizontal edge length against `'down-left'` (see below), and
+ * there is no one answer to freeze into a second shared stage.
  *
  * THERE IS NO OPTION TO TURN THE WARM START OFF, and that is a decision rather
  * than an omission. An option earns its place when a caller has a trade to
@@ -858,13 +857,13 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * ## What the four passes buy
  *
- * Solve time only, they are about 7x one downward left-biased pass: 3.85ms
+ * Solve time only, they were about 7x one downward left-biased pass: 3.85ms
  * against 0.554ms on the 10k, and 6.3x on the 1k, 0.370ms against 0.059ms. The
  * shared index build takes that back to about 1.6x for the whole stage
  * (10.395ms against 6.538ms, and 0.780ms against 0.479ms; 4.491 against 2.810
  * for the shipping form, and 2.1x on its 1k, 0.590 against 0.278). Those
- * timings came off an earlier input than the one below, and the solve-time
- * ratio has not been measured on it.
+ * timings came off an earlier input than the one below; the solve-time ratio
+ * on the one below closes this section.
  *
  * Measured 2026-12-05 UTC on an Apple M4 (Node 25.6.1) over the layering
  * the default pipeline hands this stage, which places 15,746 nodes on the 1k
@@ -895,6 +894,17 @@ function rowCentres(input: OrderedState): Float64Array {
  * `'down-left'`, a different quantity from the segment sums above. A single
  * pass is reachable through {@link BrandesKoepfOptions.variant} for a caller
  * who wants that trade.
+ *
+ * Measured 2026-12-08 UTC on the Apple M4 (Node 25.6.1, loads 3.4 to 3.6)
+ * over the same input, timing each part inside the stage, median of 15 runs
+ * after 5 warmups in each of two runs, the four solves take 4.0x one: 37.3ms
+ * to 37.5ms against 9.2ms to 9.3ms on the 10k and 3.5ms against 0.86ms to
+ * 0.88ms on the 1k. Each solve costs what a single pass does, and only the
+ * solve is paid four times: the index (about 37ms and 2.6ms), the marking
+ * pass (7ms to 10ms and 0.6ms to 0.8ms), the warm start and the positions the
+ * stage returns run once either way. Balancing the four adds 7.0ms to 8.7ms
+ * and 0.57ms to 0.70ms, which makes 4.7x to 4.9x one solve. The whole stage
+ * took 1.5x the one-pass stage on the 10k and 1.6x to 1.7x on the 1k here.
  *
  * ## The compaction is NOT the paper's, and this is the part to read
  *
