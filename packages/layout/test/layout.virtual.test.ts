@@ -203,7 +203,6 @@ describe('virtual nodes', () => {
       name: 'tampering-order',
       run: (input) => {
         const output = defaultStages.order.run(input);
-        // eslint-disable-next-line @typescript-eslint/no-array-delete
         delete (output.layers as NodeId[][])[1]?.[0];
         (input.virtualNodes as Set<NodeId>).delete('ab#1');
         return output;
