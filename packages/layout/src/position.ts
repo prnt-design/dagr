@@ -120,8 +120,9 @@ function resolveVariant(variant: BrandesKoepfOptions['variant']): Variant {
  *
  * Everything after this reads numbers, so no pass touches a string, a `Map`, or
  * the graph. Building it is a large share of the stage's cost, and all four
- * passes share it; see the cost section of {@link brandesKoepfPosition} for
- * the split and for what it was measured on.
+ * passes share it; see the "What it costs" section (the `##` one, not the
+ * displacement shift's `###`) of {@link brandesKoepfPosition} for the split and
+ * for what it was measured on.
  */
 interface PositionIndex {
   /** Node number to id, in layer order. */
@@ -1048,11 +1049,11 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * Nothing measurable. One pass over the graph's own nodes and one sort of their
  * displacements, against a stage whose index build alone walks a roster
- * sixteen to eighteen times larger. Four timed runs of the stage's own "What it
- * costs" protocol (median of 15 timed runs of `run` alone after 5 warmups) put
- * the warm stage at 0.96x to 1.04x the cold one on both corpora, which is the
- * noise this box has, so no absolute figure for the pass is quoted here: there
- * is none to quote.
+ * sixteen to eighteen times larger. Four timed runs of the protocol in the
+ * stage-level `## What it costs` (median of 15 timed runs of `run` alone after
+ * 5 warmups) put the warm stage at 0.96x to 1.04x the cold one on both corpora,
+ * which is the noise this box has, so no absolute figure for the pass is quoted
+ * here: there is none to quote.
  *
  * ## Determinism
  *
