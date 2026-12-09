@@ -1048,10 +1048,11 @@ function rowCentres(input: OrderedState): Float64Array {
  *
  * Nothing measurable. One pass over the graph's own nodes and one sort of their
  * displacements, against a stage whose index build alone walks a roster
- * sixteen to eighteen times larger. Four timed runs of the protocol in the cost
- * section above put the warm stage at 0.96x to 1.04x the cold one on both
- * corpora, which is the noise this box has, so no absolute figure for the pass
- * is quoted here: there is none to quote.
+ * sixteen to eighteen times larger. Four timed runs of the stage's own "What it
+ * costs" protocol (median of 15 timed runs of `run` alone after 5 warmups) put
+ * the warm stage at 0.96x to 1.04x the cold one on both corpora, which is the
+ * noise this box has, so no absolute figure for the pass is quoted here: there
+ * is none to quote.
  *
  * ## Determinism
  *
