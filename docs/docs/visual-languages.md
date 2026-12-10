@@ -35,9 +35,10 @@ wiring audio or compiling a query.
 **Dagr provides** the graph model with stable node identity and patch-based
 mutation, incremental layout with explicit deltas, and
 instanced GPU rendering. Shared gestures, selection and exact
-`DagrCanvas` node hits ship in `@prnt/dagr-react`. Port hits and
-drag-to-connect are planned (M6.3). GPU picking is an optional future adapter,
-not a prerequisite for reusable interaction or typed connections.
+`DagrCanvas` node hits ship in `@prnt/dagr-react`, with edge hits and opt-in
+GPU node picks (`hitTesting="gpu"`). Port hits and drag-to-connect (M6.3) are
+not built and are parked. GPU picking is not a prerequisite for reusable
+interaction or typed connections.
 
 **You provide** the meaning. What node kinds exist, what a port carries,
 whether two ports may connect, what a config field is, and what evaluating the
@@ -85,7 +86,7 @@ renderer draw a nested group. See the [graph model](./graph-model.md).
 toolkit](./vdsl.md) page covers the adapter
 interface and the registry that resolves a node to a spec (M6.1), and port
 type tokens with connection validation (M6.2). Drag-to-connect and subgraph
-nodes are planned for v0.2 (M6.3 to M6.6) and are not built.
+nodes (M6.3 to M6.6) did not ship in 0.2.0; they are not built and are parked.
 
 `@prnt/dagr-graph` and `@prnt/dagr-layout` are usable today: you can model and lay out a
 node graph on them now. Reusable selection (M5.2a) and native
