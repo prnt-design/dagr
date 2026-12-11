@@ -6,11 +6,9 @@ sidebar_position: 10
 
 # Mobile is a shared library capability
 
-:::note[Unreleased]
+:::note
 
-The shared pinch and visible-frame APIs are repository implementations for the
-next release. Current 0.1.4 npm packages do not include them; publication
-remains maintainer-gated.
+The shared pinch and visible-frame APIs are published from 0.2.0.
 
 :::
 
