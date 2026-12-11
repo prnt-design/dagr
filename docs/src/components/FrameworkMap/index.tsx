@@ -146,10 +146,8 @@ export default function FrameworkMap() {
           Read packages, features and dependencies without the map
         </summary>
         <p>
-          Published baseline is 0.1.4 for the seven public packages. This map
-          describes current repository source, including later work; it does not
-          announce a 0.2.0 publication. Chart public metadata is approved;
-          publication remains pending. Follow the
+          All eight public packages are published at 0.2.0. This map
+          describes current repository source, including later work. Follow the
           package sources for current details. Graph models parent
           relationships, but layout ignores parent today. Drill-down (M6.4),
           collapse/expand and compound layout (M7) remain planned.
