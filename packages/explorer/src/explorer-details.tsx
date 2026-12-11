@@ -212,7 +212,7 @@ export function ExplorerDetails<N extends ExplorerNode = ExplorerNode, E extends
           title={labels.close}
           style={{ minWidth: 44, minHeight: 44, flexShrink: 0 }}
           onClick={(event) => {
-            // WebKit gives a clicked button no focus and focuses the root around it, where the root would leave it.
+            // WebKit focuses the root, not a clicked button, and the root restores focus only when the drawer took it away.
             event.currentTarget.focus({ preventScroll: true });
             state.closeDetails();
           }}
