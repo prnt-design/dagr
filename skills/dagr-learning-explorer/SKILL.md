@@ -74,10 +74,10 @@ On narrow hosts, compose public parts under one `ExplorerRoot` if needed;
 second graph dataset, search implementation or selection store for a mobile
 version.
 
-Versions after 0.1.4 dock details below the map in containers narrower than
-720 CSS pixels, with no host code; in 0.1.4 details stay a side overlay, so
-check them in a narrow container either way. The same versions add an opt-in
-outline reader. If the installed types export `ExplorerOutline` and
+From 0.2.0, details dock below the map in containers narrower than 720 CSS
+pixels, with no host code; in 0.1.4 details stay a side overlay, so check them
+in a narrow container either way. Version 0.2.0 also adds an opt-in outline
+reader. If the installed types export `ExplorerOutline` and
 `DagrExplorerMode`, `DagrExplorer` takes `mode` (`'map'` or `'outline'`),
 `defaultMode` and `onModeChange`, and a composed host can place
 `ExplorerOutline` under the same `ExplorerRoot`. The outline lists every node
