@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- In Safari, closing the drawer with its close button returns focus to what
+  opened it, as it already did in Chromium. WebKit does not focus a clicked
+  button, so focus stayed on the explorer's root element.
 - Over the outline, only a drawer docked below the list leaves it room to
   scroll clear. A drawer docked to the side spans the full height, so the
   extra room after the last item could not uncover anything, and it is gone.

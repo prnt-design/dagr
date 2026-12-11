@@ -92,6 +92,27 @@ React 19, including SSR/hydration, controlled rejection, cancellation before
 the search framing callback, retained details/focus while docking, observer
 cleanup and current obstruction geometry before observer delivery.
 
+### WebKit
+
+On 2026-12-11, on an Apple M4 running macOS 27.2.1, headless with touch
+emulation at DPR 1 (Playwright 1.66), the eight after scenarios passed in both
+WebKit 27.2 and Chromium 160.0.8195.19. In WebKit the panel and control sizes
+match the table above. WebKit could not launch on the Linux host of the
+2026-10-27 run, which lacks its system libraries.
+
+The first WebKit run failed all eight scenarios: closing the details with the
+close button left focus on the explorer's root rather than on the search
+result that opened them. WebKit does not focus a clicked button and focuses
+the nearest focusable element around it, the root, which the focus restore
+took for a place the reader had chosen. The close button now takes focus
+before it closes the details.
+
+A WebKit scenario has seven checks, of which page scroll around the graph is
+recorded as `n/a`, because Playwright has no mouse wheel in mobile WebKit. Taps
+are native. Playwright sends WebKit no other touch, so pinch, pan, cancel and
+the page swipe over an unfocused graph ran only in Chromium, as did 200%
+visual zoom.
+
 ## Delivery gate
 
 Earlier local benchmark gates on this branch failed on entries the change does
@@ -104,15 +125,10 @@ gate change; the earlier failures remain under investigation in
 
 ## Checks that remain unavailable
 
-WebKit 27.2 (Playwright build 2370) downloaded, but could not launch on this
-Ubuntu 26.04 host: GTK4, Graphene, GStreamer, libsoup and other shared libraries
-are absent. Installing system dependencies requires a sudo password. The
-report records the actual launch error. No WebKit check is claimed.
-
 No real iOS/Android device, screen reader or software keyboard was available.
 A headless desktop browser with touch emulation does not open an operating
 system software keyboard. Viewport shrinking exercises retained state and
 reachable controls, not keyboard occlusion or input-method behavior. Real
 keyboard occlusion, safe-area behavior on hardware, desktop browser zoom and
-WebKit reading/gesture parity remain explicit follow-up checks. No mobile
+WebKit gesture parity remain explicit follow-up checks. No mobile
 10k performance claim is made.

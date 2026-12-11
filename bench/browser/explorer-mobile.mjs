@@ -176,12 +176,16 @@ try {
           assert(await opener.evaluate(el => document.activeElement === el));
           checks.push({ name: 'keyboard inspect, Escape and focus return', status: 'pass' });
           // Native wheel outside the graph must continue to scroll the page.
-          await page.mouse.move(viewport.width - 3, viewport.height / 2);
-          const scroll = await page.evaluate(() => window.scrollY);
-          await page.mouse.wheel(0, 300);
-          await page.waitForTimeout(150);
-          assert(await page.evaluate(() => window.scrollY) > scroll, 'page scroll outside graph');
-          checks.push({ name: 'page scroll around graph', status: 'pass' });
+          // Playwright has no mouse wheel in mobile WebKit.
+          if (engine === 'webkit') checks.push({ name: 'page scroll around graph', status: 'n/a' });
+          else {
+            await page.mouse.move(viewport.width - 3, viewport.height / 2);
+            const scroll = await page.evaluate(() => window.scrollY);
+            await page.mouse.wheel(0, 300);
+            await page.waitForTimeout(150);
+            assert(await page.evaluate(() => window.scrollY) > scroll, 'page scroll outside graph');
+            checks.push({ name: 'page scroll around graph', status: 'pass' });
+          }
           await gestures(page, context, engine, viewport, name, checks);
           assert.deepEqual(pageErrors, [], 'no page errors');
           report.results.push({ name, browser: browser.version(), status: 'pass', checks });

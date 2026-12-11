@@ -211,7 +211,11 @@ export function ExplorerDetails<N extends ExplorerNode = ExplorerNode, E extends
           aria-label={labels.close}
           title={labels.close}
           style={{ minWidth: 44, minHeight: 44, flexShrink: 0 }}
-          onClick={() => state.closeDetails()}
+          onClick={(event) => {
+            // WebKit gives a clicked button no focus and focuses the root around it, where the root would leave it.
+            event.currentTarget.focus({ preventScroll: true });
+            state.closeDetails();
+          }}
         >
           <CloseIcon />
         </button>
