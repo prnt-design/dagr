@@ -367,6 +367,15 @@ describe('ExplorerDetails: focus and Escape', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('returns focus to the opener when the click on the close button focuses the root instead, as WebKit does', async () => {
+    await ready();
+    const opener = await openFrom('a');
+    part('root').focus();
+    await flush(() => part('details-close').click());
+    expect(find('details')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
   it('keeps the original opener across connection buttons', async () => {
     await ready();
     const opener = await openFrom('a');
