@@ -226,10 +226,8 @@ earlier row at that size passed.
 `--browser=webkit` launches Playwright's WebKit instead (install it with
 `playwright-core install webkit`). Playwright can send WebKit a tap but no
 drag or second finger, so the swipe, pinch, resize and lost-capture rows are
-recorded as `n/a`, never as passes: 16 of the 22 rows per size. The first-tap,
-reduced-motion, keyboard and controlled-selection rows run. Of those,
-DagrCanvas has only the reduced-motion and keyboard rows: its taps are checked
-inside the resize rows, so a DagrCanvas tap is untested in WebKit.
+recorded as `n/a`, never as passes: 16 of the 23 rows per size. The first-tap,
+reduced-motion, keyboard, controlled-selection and DagrCanvas tap rows run.
 
 On 2026-12-12 that run passed all 36 rows it can send, with 96 `n/a`, in WebKit
 27.2 (Playwright 1.66) headless on an Apple M4 running macOS 27.2.1. Both
@@ -251,6 +249,16 @@ called `focusNode` before the page had rendered a frame under the new
 preference. Until then WebKit answers a `MediaQueryList` the page already
 holds, as Explorer does, with the old value. The check now lets two frames
 pass first.
+
+The DagrCanvas tap row, added later on 2026-12-12, adds 6 scenarios: the
+graph is fitted, a tap lands on a node above the middle of the canvas, and
+`onNodeClick` must report that node once. In WebKit it is the canvas's first
+touch. With it, the WebKit run passed 42 with 96 `n/a`, and the Chromium run
+passed all 138, on the same machine, browsers and backends as above. Two
+mutations to the built React package failed the WebKit run at this row:
+counting a single touch as a pinch, and flipping the tap's vertical position
+before the hit test. It taps a node's centre, so it says nothing about touch
+tolerance near an edge.
 
 Chromium's touch emulation is the only source of the drag and two-finger events
 here. Whether a real phone browser ever takes a touch's capture away
