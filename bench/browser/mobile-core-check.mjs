@@ -2,10 +2,11 @@
  * One touch sequence replayed on DagrCanvas and Explorer at phone/tablet sizes,
  * portrait and landscape, plus which of page and camera a one-finger swipe
  * moves under each surface's scroll policy, whether focusNode flies or,
- * under reduced motion, lands at once, what keys do on a focused graph, that a
- * controlled Explorer selection changes only when its owner's prop does, that
- * a pinch or drag survives a resize under it, and what each surface does when
- * a drag or pinch contact's pointer capture is taken away.
+ * under reduced motion, lands at once, what keys do on a focused graph, that
+ * DagrCanvas reports a tapped node, that a controlled Explorer selection
+ * changes only when its owner's prop does, that a pinch or drag survives a
+ * resize under it, and what each surface does when a drag or pinch contact's
+ * pointer capture is taken away.
  * Build first. DAGR_BROWSER_DEPS points to a directory with playwright-core and
  * esbuild installed in node_modules; DAGR_CHROMIUM can override the executable.
  * Launched, it is headless correctness only; software rendering is allowed, not
@@ -435,7 +436,7 @@ try {
         if (pause) await sleep(400);
         await tap(hit.x, hit.y);
         if (surface === 'canvas') {
-          assert.deepEqual((await page.evaluate(() => window.__dagrMobile.canvasClicks())).slice(clicks), [hit.id], `${stem}: a tap afterwards hits node ${hit.id}`);
+          assert.deepEqual((await page.evaluate(() => window.__dagrMobile.canvasClicks())).slice(clicks), [hit.id], `${stem}: a tap hits node ${hit.id}`);
         } else {
           assert.equal((await read('explorer')).selectedId, hit.id, `${stem}: a tap afterwards selects node ${hit.id}`);
           // Closes the details the selection opened.
@@ -444,6 +445,20 @@ try {
         }
         return { id: hit.id, flown };
       };
+      {
+        const stem = `canvas-tap-${size}`;
+        // focusNode left node a mid-canvas, where a hit that ignored the tap's
+        // position would still find it. Fitted, a sits well above the middle.
+        // Landed at once: software rendering can leave the flight still for
+        // longer than centre waits.
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await settle();
+        assert.ok(await page.evaluate(() => window.__dagrMobile.canvasFit()), `${stem}: the graph fits`);
+        await page.emulateMedia({ reducedMotion: 'no-preference' });
+        const tapped = await tapNodeUnder('canvas', stem, false);
+        await page.screenshot({ path: join(OUT, `${stem}.png`) });
+        report.scenarios.push({ kind: 'tap', surface: 'canvas', width, height, orientation, deviceScaleFactor, tapped, result: 'pass' });
+      }
       for (const surface of gestureSurfaces('resize-pinch')) {
         const stem = `${surface}-resize-pinch-${size}`;
         const section = page.locator(surface === 'canvas' ? '#canvas' : '#explorer');

@@ -27,6 +27,7 @@ function CanvasProbe({ name }) {
       viewport: { ...handle.renderer.camera.viewport },
     });
     window.__dagrMobile[`${name}Focus`] = (id) => handle.focusNode(id);
+    window.__dagrMobile[`${name}Fit`] = () => handle.fit();
     // Each node's centre in CSS pixels from the canvas's top-left; world y is up.
     window.__dagrMobile[`${name}Nodes`] = () => [...handle.result.nodes.values()].map((node) => ({
       id: node.id, ...handle.renderer.camera.worldToScreen({ x: node.x, y: -node.y }),
@@ -34,6 +35,7 @@ function CanvasProbe({ name }) {
     return () => {
       delete window.__dagrMobile[name];
       delete window.__dagrMobile[`${name}Focus`];
+      delete window.__dagrMobile[`${name}Fit`];
       delete window.__dagrMobile[`${name}Nodes`];
     };
   }, [handle, name]);
