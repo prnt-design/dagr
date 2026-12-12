@@ -402,7 +402,8 @@ graph's accessible description says so and gives the node and edge counts.
 When the drawer closes, focus returns to what opened it, else to the search
 field, else to the root. An opener now hidden, as the map is behind
 `DagrExplorer`'s outline, hands focus to that node's control in the
-presentation that shows. `Escape` closes the drawer from anywhere in the root.
+presentation that shows. A control of yours that closes the drawer keeps its
+focus. `Escape` closes the drawer from anywhere in the root.
 
 `ExplorerOutline` reaches every node too, as a list. It is one tab stop: the
 selected node's item, else the last one focused, else the first. The up and

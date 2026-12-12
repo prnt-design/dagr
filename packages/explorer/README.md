@@ -224,9 +224,10 @@ so. The list shows the first `maxResults` matches in data order, then a line
 saying how many more there are. The count and `Enter` cover every match, and
 a longer query narrows the list.
 
-When the drawer closes with focus inside it, focus returns to what opened
-it, or to the search field if that element is gone, or to the root element
-if there is no search field. A control of yours that closes the drawer keeps
+When the drawer closes with focus inside it, or on `Escape` after a click on
+text such as its title, focus returns to what opened it, or to the search
+field if that element is gone, or to the root element if there is no search
+field. A control of yours that closes the drawer keeps
 its focus. A connection button in the drawer follows its edge: it inspects
 the neighbor, keeping the original opener, and pans it into view at the
 current zoom. It shows the edge's direction as an arrow (`→` out, `←` in, `↻`
