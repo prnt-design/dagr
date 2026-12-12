@@ -275,8 +275,8 @@ try {
 
       // A key that scrolls the page by default must move only the graph. Long
       // enough for a smooth keyboard scroll to have shown up.
-      // Playwright's WebKit scrolls no page on an arrow key, so it proves
-      // nothing there.
+      // In Playwright's WebKit this page rarely scrolls on an arrow key even
+      // without preventDefault, so a still page proves nothing there.
       const arrowScroll = session ? 'pass' : 'n/a';
       const pageStays = async (page0, stem) => {
         await sleep(300);

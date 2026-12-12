@@ -227,7 +227,9 @@ earlier row at that size passed.
 `playwright-core install webkit`). Playwright can send WebKit a tap but no
 drag or second finger, so the swipe, pinch, resize and lost-capture rows are
 recorded as `n/a`, never as passes: 16 of the 22 rows per size. The first-tap,
-reduced-motion, keyboard and controlled-selection rows run.
+reduced-motion, keyboard and controlled-selection rows run. Of those,
+DagrCanvas has only the reduced-motion and keyboard rows: its taps are checked
+inside the resize rows, so a DagrCanvas tap is untested in WebKit.
 
 On 2026-12-12 that run passed all 36 rows it can send, with 96 `n/a`, in WebKit
 27.2 (Playwright 1.66) headless on an Apple M4 running macOS 27.2.1. Both
@@ -238,9 +240,11 @@ DagrCanvas or Explorer flying whatever the motion preference, Explorer ignoring
 a controlled `selectedId`, and Escape not blurring the graph.
 
 Two more did not: DagrCanvas's or Explorer's arrow keys not calling
-`preventDefault`. Playwright's WebKit does not scroll a page on an arrow key
-even with no graph on it, so whether an arrow key also scrolls the page is
-untested in WebKit, and its keyboard rows report `pageStays` as `n/a`.
+`preventDefault`. Without it, this page still scrolled on only 2 of 144
+ArrowDown presses in Playwright's WebKit, whatever the wait before the key,
+while a plain page with no graph scrolled on 29 of 30. The cause is not
+established. A page that stays put therefore proves nothing in this run, and
+the WebKit keyboard rows report `pageStays` as `n/a`.
 
 The first WebKit run failed Explorer's reduced-motion row, because the check
 called `focusNode` before the page had rendered a frame under the new
