@@ -12,7 +12,8 @@
  * a performance or real-device/backend-parity claim. DAGR_CDP attaches to a
  * running Chrome instead (see windows-chrome.mjs), and then the run fails
  * unless both canvases drew on WebGPU and the page's default adapter is not a
- * fallback.
+ * fallback. --browser=webkit launches Playwright's WebKit, where only taps can
+ * be sent: rows that drag or use two fingers are recorded as n/a there.
  * Writes screenshots and report.json.
  */
 import assert from 'node:assert/strict';
@@ -26,8 +27,10 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const deps = createRequire(join(process.env.DAGR_BROWSER_DEPS ?? join(ROOT, 'bench/browser'), 'package.json'));
 const { build } = deps('esbuild');
-const { chromium } = deps('playwright-core');
+const engines = deps('playwright-core');
 const CDP = process.env.DAGR_CDP;
+const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
+assert.ok(ENGINE === 'chromium' || (ENGINE === 'webkit' && !CDP), '--browser is chromium or webkit, and DAGR_CDP attaches only to Chrome');
 // Requests to this origin are answered by route handlers, not a server, so a
 // Chrome on another host (Windows, from WSL2) loads the same files. Loopback,
 // because WebGPU exists only in a secure context.
@@ -62,12 +65,12 @@ section{border:1px solid #bbb}button{font:inherit}
 const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/app.css': ['app.css', 'text/css'] };
 let browser;
 const report = {
-  mode: CDP ? `attached Chrome touch emulation at ${CDP}, WebGPU required` : 'headless Chromium touch emulation, correctness only',
+  mode: CDP ? `attached Chrome touch emulation at ${CDP}, WebGPU required` : `headless ${ENGINE} touch emulation, correctness only`,
   backends: [],
   scenarios: [],
 };
 try {
-  browser = CDP ? await chromium.connectOverCDP(CDP) : await chromium.launch({
+  browser = CDP ? await engines.chromium.connectOverCDP(CDP) : ENGINE === 'webkit' ? await engines.webkit.launch() : await engines.chromium.launch({
     headless: true,
     ...(process.env.DAGR_CHROMIUM ? { executablePath: process.env.DAGR_CHROMIUM } : {}),
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
@@ -102,8 +105,14 @@ try {
         assert.ok(drawn.canvas === 'webgpu' && drawn.canvasTwoFinger === 'webgpu', `${size}: both canvases drew on webgpu`);
         assert.equal(drawn.adapter?.isFallbackAdapter, false, `${size}: the adapter is not a fallback`);
       }
-      const session = await context.newCDPSession(page);
+      const session = ENGINE === 'chromium' ? await context.newCDPSession(page) : null;
       const send = (type, points) => session.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+      const notSent = (row) => report.scenarios.push({ ...row, width, height, orientation, deviceScaleFactor, result: 'n/a' });
+      const gestureSurfaces = (kind) => {
+        if (session) return ['canvas', 'explorer'];
+        for (const surface of ['canvas', 'explorer']) notSent({ kind, surface });
+        return [];
+      };
       const settle = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
       const read = (surface) => page.evaluate((name) => window.__dagrMobile[name](), SURFACES[surface].probe);
       const scrollY = () => page.evaluate(() => window.scrollY);
@@ -136,12 +145,15 @@ try {
         return dragging;
       };
       const tap = async (x, y) => {
-        await send('touchStart', [{ id: 1, x, y }]);
-        await send('touchEnd', []);
+        if (session) {
+          await send('touchStart', [{ id: 1, x, y }]);
+          await send('touchEnd', []);
+        } else await page.touchscreen.tap(x, y);
         await settle();
       };
 
       const scroll = async (surface, policy, owner) => {
+        if (!session) return notSent({ kind: 'scroll', surface, policy, owner });
         const { x, y } = await centre(surface);
         const stem = `${surface}-scroll-${policy}-${size}`;
         const page0 = await scrollY();
@@ -191,7 +203,7 @@ try {
       await page.locator(SURFACES.explorer.selector).focus();
       await scroll('explorer', 'focused', 'camera');
 
-      for (const surface of ['canvas', 'explorer']) {
+      for (const surface of gestureSurfaces('pinch')) {
         const { host, x, y } = await centre(surface);
         await host.focus();
         const touch = (id, px) => ({ id, x: px, y });
@@ -221,6 +233,9 @@ try {
       // Returns the camera two frames after focusNode, and once it has settled.
       const flight = async (surface, motion, id) => {
         await page.emulateMedia({ reducedMotion: motion });
+        // WebKit updates a MediaQueryList the page already holds, as Explorer
+        // does, only with the next rendered frame.
+        await settle();
         const result = await page.evaluate(async ({ probe, id }) => {
           const read = () => window.__dagrMobile[probe]();
           const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
@@ -260,6 +275,9 @@ try {
 
       // A key that scrolls the page by default must move only the graph. Long
       // enough for a smooth keyboard scroll to have shown up.
+      // Playwright's WebKit scrolls no page on an arrow key, so it proves
+      // nothing there.
+      const arrowScroll = session ? 'pass' : 'n/a';
       const pageStays = async (page0, stem) => {
         await sleep(300);
         assert.equal(await scrollY(), page0, `${stem}: page stays`);
@@ -285,7 +303,7 @@ try {
         await pageStays(page0, stem);
         await page.screenshot({ path: join(OUT, `${stem}.png`) });
         report.scenarios.push({ kind: 'keyboard', surface: 'canvas', width, height, orientation, deviceScaleFactor,
-          before, panned, back, zoomed, result: 'pass' });
+          before, panned, back, zoomed, pageStays: arrowScroll, result: 'pass' });
       }
       const activeNode = (section) => page.evaluate((selector) => document.activeElement?.closest(selector)
         ? document.activeElement.getAttribute('data-node-id') : null, section);
@@ -324,7 +342,7 @@ try {
         await settle();
         assert.equal(await focused(), false, `${stem}: Escape leaves the graph`);
         report.scenarios.push({ kind: 'keyboard', surface: 'explorer', width, height, orientation, deviceScaleFactor,
-          focus: [from, to], scale: [before.scale, out.scale, zoomed.scale], result: 'pass' });
+          focus: [from, to], scale: [before.scale, out.scale, zoomed.scale], pageStays: arrowScroll, result: 'pass' });
       }
       {
         const stem = `explorer-controlled-${size}`;
@@ -426,7 +444,7 @@ try {
         }
         return { id: hit.id, flown };
       };
-      for (const surface of ['canvas', 'explorer']) {
+      for (const surface of gestureSurfaces('resize-pinch')) {
         const stem = `${surface}-resize-pinch-${size}`;
         const section = page.locator(surface === 'canvas' ? '#canvas' : '#explorer');
         const { host, x, y } = await centre(surface);
@@ -463,7 +481,7 @@ try {
         report.scenarios.push({ kind: 'resize-pinch', surface, width, height, orientation, deviceScaleFactor,
           sectionWidth: [before, shrunk], resized, after, tapped, result: 'pass' });
       }
-      for (const surface of ['canvas', 'explorer']) {
+      for (const surface of gestureSurfaces('resize-drag')) {
         const stem = `${surface}-resize-drag-${size}`;
         const { host, x, y } = await centre(surface);
         await host.focus();
@@ -511,7 +529,7 @@ try {
       }, { selector: SURFACES[surface].selector, nth });
       const dragState = (surface) => page.evaluate(({ selector, attribute }) => document.querySelector(selector).hasAttribute(attribute),
         { selector: SURFACES[surface].selector, attribute: surface === 'canvas' ? 'data-dagr-dragging' : 'data-dragging' });
-      for (const surface of ['canvas', 'explorer']) {
+      for (const surface of gestureSurfaces('lost-capture-drag')) {
         const stem = `${surface}-lost-capture-drag-${size}`;
         const { host, x, y } = await centre(surface);
         await host.focus();
@@ -547,7 +565,7 @@ try {
         report.scenarios.push({ kind: 'lost-capture-drag', surface, width, height, orientation, deviceScaleFactor,
           holder, lost, after, moved, result: 'pass' });
       }
-      for (const surface of ['canvas', 'explorer']) {
+      for (const surface of gestureSurfaces('lost-capture-pinch')) {
         const stem = `${surface}-lost-capture-pinch-${size}`;
         // From focusNode's zoom, landed at once, so the closing pinch below
         // has room before Explorer's minimum.
@@ -594,7 +612,7 @@ try {
         report.scenarios.push({ kind: 'lost-capture-pinch', surface, width, height, orientation, deviceScaleFactor,
           holder, start, lost, after, fresh, result: 'pass' });
       }
-      for (const surface of ['canvas', 'explorer']) {
+      for (const surface of gestureSurfaces('lost-capture-drag-pinch')) {
         const stem = `${surface}-lost-capture-drag-pinch-${size}`;
         // As in the pinch row, so the closing pinch has room before Explorer's minimum.
         await flight(surface, 'reduce', 'b');
@@ -652,4 +670,4 @@ try {
   if (browser) await browser.close();
   await writeFile(join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 }
-console.log(JSON.stringify({ out: OUT, scenarios: report.scenarios.length, browser: report.browser, backends: [...new Set(report.backends.flatMap((one) => [one.canvas, one.canvasTwoFinger]))] }));
+console.log(JSON.stringify({ out: OUT, passed: report.scenarios.filter((one) => one.result === 'pass').length, notSent: report.scenarios.filter((one) => one.result === 'n/a').length, browser: report.browser, backends: [...new Set(report.backends.flatMap((one) => [one.canvas, one.canvasTwoFinger]))] }));

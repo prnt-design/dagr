@@ -223,9 +223,34 @@ canvases on `webgpu`, not a fallback. DagrCanvas's pinch tracker not listening
 for `lostpointercapture` failed the launched run at the new row, after every
 earlier row at that size passed.
 
-Chromium's touch emulation is the only source of these events here. Whether a
-real phone browser ever takes a touch's capture away mid-gesture, rather than
-cancelling it, is not tested.
+`--browser=webkit` launches Playwright's WebKit instead (install it with
+`playwright-core install webkit`). Playwright can send WebKit a tap but no
+drag or second finger, so the swipe, pinch, resize and lost-capture rows are
+recorded as `n/a`, never as passes: 16 of the 22 rows per size. The first-tap,
+reduced-motion, keyboard and controlled-selection rows run.
+
+On 2026-12-12 that run passed all 36 rows it can send, with 96 `n/a`, in WebKit
+27.2 (Playwright 1.66) headless on an Apple M4 running macOS 27.2.1. Both
+canvases drew on `webgpu` at every size, adapter `apple`, not a fallback. The
+same check passed all 132 in Chromium 160.0.8195.19 headless there, on WebGL2
+software. Four mutations to the built packages failed the WebKit run:
+DagrCanvas or Explorer flying whatever the motion preference, Explorer ignoring
+a controlled `selectedId`, and Escape not blurring the graph.
+
+Two more did not: DagrCanvas's or Explorer's arrow keys not calling
+`preventDefault`. Playwright's WebKit does not scroll a page on an arrow key
+even with no graph on it, so whether an arrow key also scrolls the page is
+untested in WebKit, and its keyboard rows report `pageStays` as `n/a`.
+
+The first WebKit run failed Explorer's reduced-motion row, because the check
+called `focusNode` before the page had rendered a frame under the new
+preference. Until then WebKit answers a `MediaQueryList` the page already
+holds, as Explorer does, with the old value. The check now lets two frames
+pass first.
+
+Chromium's touch emulation is the only source of the drag and two-finger events
+here. Whether a real phone browser ever takes a touch's capture away
+mid-gesture, rather than cancelling it, is not tested.
 
 ## Mobile pixel-ratio budget
 
