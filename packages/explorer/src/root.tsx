@@ -21,14 +21,14 @@
  * element itself, never to the page. An opener that is now hidden hands
  * focus to the same node's control that shows (`DagrExplorer`'s outline item
  * for a node opened on its map). Only when focus was lost with the
- * drawer (it was inside it, or on a node that left the data), so a host
- * control that closes the drawer keeps its focus. `Escape` anywhere in the
- * root closes the drawer, except where a part has its own precedence (the
- * search field, the drawer) or a host control handled the key. On a node or
- * the graph's surface it closes the drawer and nothing else, so focus stays
- * where it is and a second `Escape` leaves the graph. It is taken in the
- * capture phase for that, before the camera's own `Escape` would blur the
- * graph and drop focus to the page.
+ * drawer (it was inside it, or on a node that left the data) or sat on the
+ * root at an `Escape`, so a host control that closes the drawer keeps its
+ * focus. `Escape` anywhere in the root closes the drawer, except where a part
+ * has its own precedence (the search field, the drawer) or a host control
+ * handled the key. On a node or the graph's surface it closes the drawer and
+ * nothing else, so focus stays where it is and a second `Escape` leaves the
+ * graph. It is taken in the capture phase for that, before the camera's own
+ * `Escape` would blur the graph and drop focus to the page.
  *
  * **Validation and layout run in render,** so a data error reaches an error
  * boundary. Every view is validated; only the active one is laid out, and
@@ -513,6 +513,9 @@ export function ExplorerRoot<N extends ExplorerNode = ExplorerNode, E extends Ex
     // The search field and the drawer keep their own precedence, and so
     // does a host control that handled the key.
     if (event.defaultPrevented || target === internals.searchInputRef.current) return;
+    // A click on the drawer's text focuses the root. Letting go here, not in
+    // the restore, keeps a view switch from moving focus off the root.
+    if (target === rootRef.current) rootRef.current.blur();
     api.closeDetails();
   };
 

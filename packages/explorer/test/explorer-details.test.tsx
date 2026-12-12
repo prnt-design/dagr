@@ -376,6 +376,24 @@ describe('ExplorerDetails: focus and Escape', () => {
     expect(document.activeElement).toBe(opener);
   });
 
+  it('returns focus to the opener on Escape after a click on the drawer title focused the root', async () => {
+    await ready();
+    const opener = await openFrom('a');
+    part('root').focus();
+    await escape(part('root'));
+    expect(find('details')).toBeNull();
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('leaves focus on the root when a view switch closes the drawer, as after a tab click in WebKit', async () => {
+    await ready();
+    await flush(() => state().inspect('a', searchInput()));
+    part('root').focus();
+    await flush(() => state().selectView('detail'));
+    expect(find('details')).toBeNull();
+    expect(document.activeElement).toBe(part('root'));
+  });
+
   it('keeps the original opener across connection buttons', async () => {
     await ready();
     const opener = await openFrom('a');
