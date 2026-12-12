@@ -453,7 +453,7 @@ try {
         // longer than centre waits.
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await settle();
-        await page.evaluate(() => window.__dagrMobile.canvasFit());
+        assert.ok(await page.evaluate(() => window.__dagrMobile.canvasFit()), `${stem}: the graph fits`);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const tapped = await tapNodeUnder('canvas', stem, false);
         await page.screenshot({ path: join(OUT, `${stem}.png`) });
