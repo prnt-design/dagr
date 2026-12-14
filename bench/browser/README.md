@@ -21,6 +21,21 @@ clicks at 10,000 nodes. `windows-chrome.mjs` lets the probe, the frame
 profile, the GPU hover check, the mobile input check and the mobile
 pixel-ratio budget reach a Windows GPU from WSL2.
 
+**Nothing here is part of `pnpm bench:ci`, and it is not a gate.** The gate
+compares Node medians against a committed baseline on one machine; a browser
+frame time cannot join it, for the reason M4.10's roadmap entry already gives
+about GPU frame times: there is no automated way to re-measure it, even on the
+baseline machine. What this directory is for is answering a question once, with
+numbers, and writing down how the numbers were taken so somebody can disagree
+with them later.
+
+**A harness only counts once it is in the repo.** These files are committed,
+and that is the point: a measurement script kept in a scratch directory is
+outside `pnpm lint`, outside `pnpm typecheck` and outside review, so every
+green gate while it lives there is true and says nothing about it.
+`card-heights.mjs` went red on its first lint the moment it was committed,
+having "passed" for an entire review cycle from a scratchpad.
+
 ## Shared mobile input check
 
 `mobile-core-check.mjs` replays one touch sequence on both public surfaces:
@@ -356,21 +371,6 @@ zoom: the 200% case is a metrics override, not Ctrl-plus. Removing
 `visualViewportInset`'s pinch-zoom guard, or its subtraction of what the
 layout viewport hides, each fails the run. This is Chromium emulation, not
 iOS, Android, Safari or software-keyboard evidence, and not a WebGPU result.
-
-**Nothing here is part of `pnpm bench:ci`, and it is not a gate.** The gate
-compares Node medians against a committed baseline on one machine; a browser
-frame time cannot join it, for the reason M4.10's roadmap entry already gives
-about GPU frame times: there is no automated way to re-measure it, even on the
-baseline machine. What this directory is for is answering a question once, with
-numbers, and writing down how the numbers were taken so somebody can disagree
-with them later.
-
-**A harness only counts once it is in the repo.** These files are committed,
-and that is the point: a measurement script kept in a scratch directory is
-outside `pnpm lint`, outside `pnpm typecheck` and outside review, so every
-green gate while it lives there is true and says nothing about it.
-`card-heights.mjs` went red on its first lint the moment it was committed,
-having "passed" for an entire review cycle from a scratchpad.
 
 ## Running the overlay harness
 
