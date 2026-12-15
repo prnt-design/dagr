@@ -238,7 +238,9 @@ anywhere in the root, with two places that keep their own order. In the
 search field it closes the drawer first and clears the query second. On a
 node or the graph's surface it closes the drawer first, keeping focus where
 it is, and releases graph focus second. A control of yours that handles
-`Escape` and calls `preventDefault()` keeps it.
+`Escape` and calls `preventDefault()` keeps it. An `Escape` that closes the
+drawer calls `preventDefault()` itself, so a listener of yours above the
+root, such as a modal's, can check `defaultPrevented` and stay open.
 
 ### Keyboard
 

@@ -570,6 +570,44 @@ describe('ExplorerDetails: focus and Escape', () => {
     expect(document.activeElement).toBe(part('trace'));
   });
 
+  it('marks every Escape that closes the drawer handled, so a host listener above the root can tell', async () => {
+    tree = await mount(
+      <ExplorerRoot<Item, ExplorerEdge> label="Map" views={[overview]}>
+        <ExplorerTraceToggle />
+        <ExplorerViewport />
+        <ExplorerDetails />
+        <ExplorerToolbar />
+        <Probe />
+      </ExplorerRoot>,
+    );
+    await resizeTo(800, 480);
+    await runFramesUntilIdle();
+    const seen: boolean[] = [];
+    const host = (event: KeyboardEvent): void => {
+      seen.push(event.defaultPrevented);
+    };
+    document.addEventListener('keydown', host);
+    try {
+      const own = document.createElement('span');
+      own.tabIndex = -1;
+      node('b').append(own);
+      const fit = part('toolbar').querySelector<HTMLButtonElement>('[data-action="fit"]');
+      if (fit === null) throw new Error('no fit');
+      const targets = [() => fit, () => part('trace'), () => part('root'), () => own, () => node('b'), () => part('details-close')];
+      for (const at of targets) {
+        await flush(() => state().inspect('b'));
+        const target = at();
+        target.focus();
+        await escape(target);
+        expect(find('details')).toBeNull();
+      }
+      own.remove();
+      expect(seen).toEqual([true, true, true, true, true, true]);
+    } finally {
+      document.removeEventListener('keydown', host);
+    }
+  });
+
   it('leaves an Escape a host control handled alone', async () => {
     tree = await mount(
       <ExplorerRoot<Item, ExplorerEdge> label="Map" views={[overview]}>

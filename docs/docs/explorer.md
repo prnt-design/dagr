@@ -403,7 +403,9 @@ When the drawer closes, focus returns to what opened it, else to the search
 field, else to the root. An opener now hidden, as the map is behind
 `DagrExplorer`'s outline, hands focus to that node's control in the
 presentation that shows. A control of yours that closes the drawer keeps its
-focus. `Escape` closes the drawer from anywhere in the root.
+focus. `Escape` closes the drawer from anywhere in the root, and calls
+`preventDefault()` when it does, so a modal of yours that closes on an
+unhandled `Escape` stays open.
 
 `ExplorerOutline` reaches every node too, as a list. It is one tab stop: the
 selected node's item, else the last one focused, else the first. The up and

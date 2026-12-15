@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Every `Escape` that closes the drawer is marked handled. From a toolbar
+  button, the trace toggle, the explorer's root element or content you render
+  inside a node, it closed the drawer without `preventDefault()`, so a modal
+  of yours that closes on an unhandled `Escape` closed with it.
 - In Safari, closing the drawer with its close button returns focus to what
   opened it, as it already did in Chromium. WebKit does not focus a clicked
   button, so focus stayed on the explorer's root element.
