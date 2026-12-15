@@ -25,7 +25,8 @@
  * root at an `Escape`, so a host control that closes the drawer keeps its
  * focus. `Escape` anywhere in the root closes the drawer, except where a part
  * has its own precedence (the search field, the drawer) or a host control
- * handled the key. On a node or the graph's surface it closes the drawer and
+ * handled the key. Every `Escape` that closes it is marked handled, so a host
+ * modal listening above the root stays open. On a node or the graph's surface it closes the drawer and
  * nothing else, so focus stays where it is and a second `Escape` leaves the
  * graph. It is taken in the capture phase for that, before the camera's own
  * `Escape` would blur the graph and drop focus to the page.
@@ -507,6 +508,7 @@ export function ExplorerRoot<N extends ExplorerNode = ExplorerNode, E extends Ex
       // The camera has already released graph focus by now: its listener is
       // on the viewport, below this one.
       skipRestore.current = true;
+      event.preventDefault();
       api.closeDetails();
       return;
     }
@@ -516,6 +518,7 @@ export function ExplorerRoot<N extends ExplorerNode = ExplorerNode, E extends Ex
     // A click on the drawer's text focuses the root. Letting go here, not in
     // the restore, keeps a view switch from moving focus off the root.
     if (target === rootRef.current) rootRef.current.blur();
+    event.preventDefault();
     api.closeDetails();
   };
 
