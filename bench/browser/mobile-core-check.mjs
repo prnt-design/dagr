@@ -417,14 +417,34 @@ try {
         const selected = surface === 'explorer' ? (await read('explorer')).selectedId : null;
         return points.find((point) => inside(point) && point.id !== selected);
       };
+      // The plane is composited exactly while a flight or drag moves it, so this
+      // waits out a flight however far apart software rendering spaces its
+      // frames, which a quiet interval like centre's does not.
+      const explorerAtRest = () => page.waitForFunction(() => new Promise((resolve) => {
+        const plane = document.querySelector('#explorer [data-dagr-explorer="plane"]');
+        let last = null;
+        let still = 0;
+        const step = () => {
+          still = plane.style.willChange === '' && plane.style.transform === last ? still + 1 : 0;
+          last = plane.style.transform;
+          if (still >= 5) resolve(true);
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }));
       // An Explorer zoomed in past its graph may show no node at all; it then
-      // flies to one first, and the report says so.
+      // flies to one first, landing at once, and the report says so.
       const tapNodeUnder = async (surface, stem, pause) => {
+        if (surface === 'explorer') await explorerAtRest();
         let hit = await nodeOnScreen(surface);
         let flown = false;
         if (!hit && surface === 'explorer') {
           const selected = (await read('explorer')).selectedId;
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await settle();
           await page.evaluate((id) => window.__dagrMobile.explorerFocus(id), selected === 'c' ? 'b' : 'c');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
+          await explorerAtRest();
           flown = true;
           hit = await nodeOnScreen(surface);
         }
