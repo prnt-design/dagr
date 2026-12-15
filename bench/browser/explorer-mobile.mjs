@@ -15,7 +15,7 @@ const before = process.argv.includes('--before');
 const out = process.env.DAGR_MOBILE_OUT ?? '/tmp/dagr-mobile-evidence';
 await mkdir(out, { recursive: true });
 const result = await build({ plugins: before ? [{ name: 'baseline', setup(builder) {
-  builder.onLoad({ filter: /packages\/explorer\/(src\/(explorer-details|explorer-search|use-explorer-camera)\.tsx?|styles\.css)$/ }, args => ({
+  builder.onLoad({ filter: /packages\/explorer\/(src\/.*\.tsx?|styles\.css)$/ }, args => ({
     contents: execFileSync('git', ['show', `2a653da:${args.path.slice(root.length)}`], { cwd: root, encoding: 'utf8' }),
     loader: args.path.endsWith('.css') ? 'css' : 'tsx', resolveDir: args.path.slice(0, args.path.lastIndexOf('/')),
   }));
@@ -164,9 +164,10 @@ try {
           await page.screenshot({ path: join(out, `${name}-follow.png`), fullPage: true });
           await page.locator(hook('details-close')).tap();
           await details.waitFor({ state: 'detached' });
-          assert(await opener.evaluate(el => document.activeElement === el), 'focus returns to search opener');
+          const focusReturned = await opener.evaluate(el => document.activeElement === el);
+          if (!before) assert(focusReturned, 'focus returns to search opener');
           await page.screenshot({ path: join(out, `${name}-close.png`), fullPage: true });
-          checks.push({ name: 'close and focus return', status: 'pass' });
+          checks.push({ name: 'close and focus return', status: focusReturned ? 'pass' : 'fail' });
           await opener.focus();
           await page.keyboard.press('Enter');
           await details.waitFor();
