@@ -398,8 +398,24 @@ try {
           `${stem}: the camera viewport follows the resize`);
       };
       const isDragging = () => page.evaluate((selector) => document.querySelector(selector).hasAttribute('data-dragging'), SURFACES.explorer.selector);
+      // The plane is composited exactly while a flight or drag moves it, so this
+      // waits out a flight however far apart software rendering spaces its
+      // frames, which a quiet interval like centre's does not.
+      const explorerAtRest = () => page.waitForFunction(() => new Promise((resolve) => {
+        const plane = document.querySelector('#explorer [data-dagr-explorer="plane"]');
+        let last = null;
+        let still = 0;
+        const step = () => {
+          still = plane.style.willChange === '' && plane.style.transform === last ? still + 1 : 0;
+          last = plane.style.transform;
+          if (still >= 5) resolve(true);
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }));
       const nodeOnScreen = async (surface) => {
         const { host } = await centre(surface);
+        if (surface === 'explorer') await explorerAtRest();
         const box = await host.boundingBox();
         const inside = (point) => point.x > box.x + 12 && point.x < box.x + box.width - 12
           && point.y > box.y + 12 && point.y < box.y + box.height - 12;
@@ -418,13 +434,16 @@ try {
         return points.find((point) => inside(point) && point.id !== selected);
       };
       // An Explorer zoomed in past its graph may show no node at all; it then
-      // flies to one first, and the report says so.
+      // flies to one first, landing at once, and the report says so.
       const tapNodeUnder = async (surface, stem, pause) => {
         let hit = await nodeOnScreen(surface);
         let flown = false;
         if (!hit && surface === 'explorer') {
           const selected = (await read('explorer')).selectedId;
+          await page.emulateMedia({ reducedMotion: 'reduce' });
+          await settle();
           await page.evaluate((id) => window.__dagrMobile.explorerFocus(id), selected === 'c' ? 'b' : 'c');
+          await page.emulateMedia({ reducedMotion: 'no-preference' });
           flown = true;
           hit = await nodeOnScreen(surface);
         }

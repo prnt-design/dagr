@@ -279,8 +279,16 @@ so a wrong one would pass.
 
 One of that day's Chromium runs failed instead at Explorer's 1024x768
 resize-drag row, in the tap after the drag. The check without the tap row
-failed there too, in 1 of 6 runs at that size, so rerun before reading that
-failure as a regression.
+failed there too, in 1 of 6 runs at that size. On 2026-12-14 a trace found
+the cause in the check, not the package: that row flies the Explorer to a node
+before the tap, and the check read the node's position while the flight was
+under way and tapped 400 ms later, by when the camera had moved about 105 CSS
+pixels. A quiet interval cannot tell a slow software-rendered flight from
+rest, so the check now flies under reduced motion and reads a node only once
+Explorer's plane is at rest: not composited, its transform unchanged for five
+frames. That size alone then passed 30 of 30 runs on the same Apple M4, 10
+in Chromium 156 and 20 in Chromium 160 headless, and the whole check passed
+in both engines with the counts above.
 
 Chromium's touch emulation is the only source of the drag and two-finger events
 here. Whether a real phone browser ever takes a touch's capture away
