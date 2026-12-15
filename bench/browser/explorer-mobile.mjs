@@ -15,7 +15,7 @@ const before = process.argv.includes('--before');
 const out = process.env.DAGR_MOBILE_OUT ?? '/tmp/dagr-mobile-evidence';
 await mkdir(out, { recursive: true });
 const result = await build({ plugins: before ? [{ name: 'baseline', setup(builder) {
-  builder.onLoad({ filter: /packages\/explorer\/(src\/(explorer-details|explorer-search|use-explorer-camera)\.tsx?|styles\.css)$/ }, args => ({
+  builder.onLoad({ filter: /packages\/explorer\/(src\/.*\.tsx?|styles\.css)$/ }, args => ({
     contents: execFileSync('git', ['show', `2a653da:${args.path.slice(root.length)}`], { cwd: root, encoding: 'utf8' }),
     loader: args.path.endsWith('.css') ? 'css' : 'tsx', resolveDir: args.path.slice(0, args.path.lastIndexOf('/')),
   }));

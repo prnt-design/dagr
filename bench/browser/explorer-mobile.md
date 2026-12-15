@@ -18,8 +18,9 @@ DAGR_BROWSER_DEPS=/tmp/dagr-mobile-deps node bench/browser/explorer-mobile.mjs
 selects the evidence directory (default `/tmp/dagr-mobile-evidence`). The
 script launches headless browsers, uses an ephemeral server port and closes
 contexts, browsers and server on completion or failure. Before mode bundles
-the changed library modules and stylesheet from `2a653da`, without modifying
-the checkout. After mode bundles current source. Missing browsers are named
+every Explorer source module and the stylesheet from `2a653da`, without
+modifying the checkout, against the current fixture and the workspace's other
+packages. After mode bundles current source. Missing browsers are named
 in the JSON report, not counted as passes; at least one browser must run.
 
 The fixture uses controlled selection and the default connection list. It
@@ -74,6 +75,9 @@ passed (ten named checks per after scenario). The 96 screenshots and both
 JSON reports are attached to Dispatch task `tsk_eb73b47f05e3`, in the evidence
 thread under comment `886f975f-c537-482b-9249-c38c0303e444`. Before mode records
 the small controls and coverage; it does not assert the repaired geometry.
+On 2026-12-15, Chromium 160.0.8195.19 headless shell on macOS, all eight before
+scenarios completed again, with details covering the whole 320 and 358px
+graphs and 28px controls, and all eight after scenarios matched the table below.
 
 | Container | Portrait details after | Landscape details after | Close/zoom after |
 | --- | --- | --- | --- |
