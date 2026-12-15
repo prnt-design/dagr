@@ -21,13 +21,17 @@ clicks at 10,000 nodes. `windows-chrome.mjs` lets the probe, the frame
 profile, the GPU hover check, the mobile input check and the mobile
 pixel-ratio budget reach a Windows GPU from WSL2.
 
-**Nothing here is part of `pnpm bench:ci`, and it is not a gate.** The gate
+**Nothing here is part of `pnpm bench:ci` or `pnpm bench:gate`, and it is not
+a gate.** The gate
 compares Node medians against a committed baseline on one machine; a browser
 frame time cannot join it, for the reason M4.10's roadmap entry already gives
 about GPU frame times: there is no automated way to re-measure it, even on the
 baseline machine. What this directory is for is answering a question once, with
 numbers, and writing down how the numbers were taken so somebody can disagree
-with them later.
+with them later. Several files here are checks that pass or fail rather than
+measurements, but CI does not run them either, since this repo has no browser on
+CI: they run by hand, and their results are recorded below with the browser they
+ran on.
 
 **A harness only counts once it is in the repo.** These files are committed,
 and that is the point: a measurement script kept in a scratch directory is
