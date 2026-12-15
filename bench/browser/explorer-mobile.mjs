@@ -164,9 +164,10 @@ try {
           await page.screenshot({ path: join(out, `${name}-follow.png`), fullPage: true });
           await page.locator(hook('details-close')).tap();
           await details.waitFor({ state: 'detached' });
-          assert(await opener.evaluate(el => document.activeElement === el), 'focus returns to search opener');
+          const focusReturned = await opener.evaluate(el => document.activeElement === el);
+          if (!before) assert(focusReturned, 'focus returns to search opener');
           await page.screenshot({ path: join(out, `${name}-close.png`), fullPage: true });
-          checks.push({ name: 'close and focus return', status: 'pass' });
+          checks.push({ name: 'close and focus return', status: focusReturned ? 'pass' : 'fail' });
           await opener.focus();
           await page.keyboard.press('Enter');
           await details.waitFor();

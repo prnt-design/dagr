@@ -74,10 +74,12 @@ DPR 1, all eight before scenarios completed and all eight after scenarios
 passed (ten named checks per after scenario). The 96 screenshots and both
 JSON reports are attached to Dispatch task `tsk_eb73b47f05e3`, in the evidence
 thread under comment `886f975f-c537-482b-9249-c38c0303e444`. Before mode records
-the small controls and coverage; it does not assert the repaired geometry.
-On 2026-12-15, Chromium 160.0.8195.19 headless shell on macOS, all eight before
-scenarios completed again, with details covering the whole 320 and 358px
-graphs and 28px controls, and all eight after scenarios matched the table below.
+the small controls and coverage; it does not assert the repaired geometry or
+focus return after a tap on the close button, which it records as a check.
+On 2026-12-15 on macOS, headless, Chromium 160.0.8195.19 and WebKit 27.2, all
+sixteen before scenarios completed, with details covering the whole 320 and
+358px graphs and 28px controls, and WebKit's close button leaving focus off
+the opener; all sixteen after scenarios passed with the geometry below.
 
 | Container | Portrait details after | Landscape details after | Close/zoom after |
 | --- | --- | --- | --- |
