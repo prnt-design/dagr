@@ -15,6 +15,10 @@ const edges = [
   { id: 'bc', source: 'b', target: 'c' },
   { id: 'cd', source: 'c', target: 'd' },
 ];
+// b and e share a layer, so a tap's horizontal position decides which it hits.
+const branched = new Graph();
+for (const id of ['a', 'b', 'c', 'd', 'e']) branched.addNode(id);
+for (const [a, b] of [['a', 'b'], ['a', 'e'], ['b', 'c'], ['c', 'd']]) branched.addEdge(a, b);
 
 window.__dagrMobile = {};
 function CanvasProbe({ name }) {
@@ -80,7 +84,7 @@ createRoot(document.getElementById('root')).render(h(React.Fragment, null,
   h('p', null, 'Correctness fixture, not a mobile performance measurement.'),
   h('h2', null, 'DagrCanvas'),
   h('section', { id: 'canvas' }, h(DagrCanvas, {
-    graph, navigation: true, label: 'Core canvas', cameraLimits: false,
+    graph: branched, navigation: true, label: 'Core canvas', cameraLimits: false,
     clearColor: 0xfafafa, style: { height: 300 }, onError, onNodeClick: (id) => canvasClicks.push(id),
   }, h(CanvasProbe, { name: 'canvas' }))),
   h('h2', null, 'DagrCanvas, two-finger'),

@@ -413,7 +413,7 @@ try {
         };
         requestAnimationFrame(step);
       }));
-      const nodeOnScreen = async (surface) => {
+      const nodeOnScreen = async (surface, farthest) => {
         const { host } = await centre(surface);
         if (surface === 'explorer') await explorerAtRest();
         const box = await host.boundingBox();
@@ -431,12 +431,15 @@ try {
           }));
         }
         const selected = surface === 'explorer' ? (await read('explorer')).selectedId : null;
-        return points.find((point) => inside(point) && point.id !== selected);
+        const candidates = points.filter((point) => inside(point) && point.id !== selected);
+        if (!farthest) return candidates[0];
+        const off = (point) => Math.abs(point.x - (box.x + box.width / 2));
+        return candidates.reduce((best, point) => (best && off(best) >= off(point) ? best : point), undefined);
       };
       // An Explorer zoomed in past its graph may show no node at all; it then
       // flies to one first, landing at once, and the report says so.
-      const tapNodeUnder = async (surface, stem, pause) => {
-        let hit = await nodeOnScreen(surface);
+      const tapNodeUnder = async (surface, stem, pause, farthest = false) => {
+        let hit = await nodeOnScreen(surface, farthest);
         let flown = false;
         if (!hit && surface === 'explorer') {
           const selected = (await read('explorer')).selectedId;
@@ -445,7 +448,7 @@ try {
           await page.evaluate((id) => window.__dagrMobile.explorerFocus(id), selected === 'c' ? 'b' : 'c');
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           flown = true;
-          hit = await nodeOnScreen(surface);
+          hit = await nodeOnScreen(surface, farthest);
         }
         assert.ok(hit, `${stem}: a node is on screen to tap`);
         const clicks = surface === 'canvas' ? (await page.evaluate(() => window.__dagrMobile.canvasClicks())).length : 0;
@@ -462,19 +465,23 @@ try {
           await page.keyboard.press('Escape');
           await settle();
         }
-        return { id: hit.id, flown };
+        return { id: hit.id, x: hit.x, y: hit.y, flown };
       };
       {
         const stem = `canvas-tap-${size}`;
         // focusNode left node a mid-canvas, where a hit that ignored the tap's
-        // position would still find it. Fitted, a sits well above the middle.
-        // Landed at once: software rendering can leave the flight still for
-        // longer than centre waits.
+        // position would still find it. Fitted, b and e sit above the middle,
+        // one either side of it, so a hit that mirrored either axis would miss
+        // the tapped node. Landed at once: software rendering can leave the
+        // flight still for longer than centre waits.
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await settle();
         assert.ok(await page.evaluate(() => window.__dagrMobile.canvasFit()), `${stem}: the graph fits`);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
-        const tapped = await tapNodeUnder('canvas', stem, false);
+        const tapped = await tapNodeUnder('canvas', stem, false, true);
+        const box = await page.locator('#canvas canvas').first().boundingBox();
+        assert.ok(Math.abs(tapped.x - (box.x + box.width / 2)) > 20, `${stem}: the tapped node is off the horizontal middle`);
+        assert.ok(tapped.y < box.y + box.height / 2 - 20, `${stem}: the tapped node is above the middle`);
         await page.screenshot({ path: join(OUT, `${stem}.png`) });
         report.scenarios.push({ kind: 'tap', surface: 'canvas', width, height, orientation, deviceScaleFactor, tapped, result: 'pass' });
       }

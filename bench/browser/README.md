@@ -277,8 +277,7 @@ passed all 138, on the same machine, browsers and backends as above. Two
 mutations to the built React package failed the WebKit run at the tap row:
 counting a single touch as a pinch, and flipping the tap's vertical position
 before the hit test. The row taps a node's centre, so it says nothing about
-touch tolerance near an edge, and all four nodes share one horizontal position,
-so a wrong one would pass.
+touch tolerance near an edge.
 
 One of that day's Chromium runs failed instead at Explorer's 1024x768
 resize-drag row, in the tap after the drag. The check without the tap row
@@ -292,6 +291,18 @@ Explorer's plane is at rest: not composited, its transform unchanged for five
 frames. That size alone then passed 30 of 30 runs on the same Apple M4, 10
 in Chromium 156 and 20 in Chromium 160 headless, and the whole check passed
 in both engines with the counts above.
+
+On 2026-12-15 the tapped canvas took a graph of its own: the chain a-b-c-d
+plus a second child of a, e, beside b in the same layer. The other surfaces
+keep the chain. The row now taps whichever node is farthest from the canvas's
+horizontal middle (b or e) and fails unless that node is more than 20 CSS
+pixels off the horizontal middle and more than 20 above the vertical one.
+Mirroring the tap's horizontal position before the hit test then failed the
+WebKit run at the tap row, where the earlier check passed all 14 rows it could
+send at 320x568 in both orientations under the same mutation; the vertical
+flip still fails it. With the change the WebKit run passed 42 with 96 `n/a`,
+and the Chromium run passed all 138, on the same machine, browsers and
+backends.
 
 Chromium's touch emulation is the only source of the drag and two-finger events
 here. Whether a real phone browser ever takes a touch's capture away
