@@ -347,7 +347,12 @@ the mobile input check does:
 DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/mobile-budget.mjs
 DAGR_CDP=http://127.0.0.1:9445 DAGR_BROWSER_DEPS=/tmp/dagr-browser \
   node bench/browser/mobile-budget.mjs   # attached: webgpu and a non-fallback adapter required
+DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/mobile-budget.mjs --browser=webkit
 ```
+
+`--browser=webkit` launches Playwright's WebKit, which has no CDP to collect
+the heap or send the touch events: its rows run the ratio, buffer and idle
+checks and record the heap and the gesture as `n/a`.
 
 On 2026-11-03, on the WSL2 machine (AMD Ryzen 9 9900X, 30 GB to WSL), all six
 rows passed launched (Chromium 148.0.7778.96 headless, `webgl2` on SwiftShader)
@@ -380,6 +385,18 @@ show what a 3x phone pays, and it is no basis for a default cap.
 `maxPixelRatio` stays an opt-in until a real device shows a cost. DagrCanvas
 ignoring `maxPixelRatio` in the built package failed the launched run at the
 first capped row.
+
+On 2026-12-16, on an Apple M4 Mac mini (macOS 27.2.1), all six rows passed
+twice in Playwright 1.66's WebKit 27.2 headless with `--browser=webkit`, the
+canvas on `webgpu`, adapter `apple` `apple` (vendor and architecture), not a
+fallback (recorded; the check asserts neither), with every drawing buffer the
+viewport at `min(devicePixelRatio, maxPixelRatio)` (1170x2532, 780x1688 and
+390x844 at DPR 3) and nothing drawn over 120 idle frames, whose interval had a
+median of 17 ms (WebKit's frame timestamps are whole milliseconds). The same
+`maxPixelRatio` mutation failed the WebKit run at the first capped row, and
+Chromium 160.0.8195.19 launched on the same Mac still passed all six, on
+`webgl2`. That is WebKit's sizing on a desktop GPU, not Safari on a phone: the
+drawing buffer's GPU memory and a phone's frame budget stay unmeasured.
 
 ## Visible frame check
 
