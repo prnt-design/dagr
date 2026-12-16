@@ -11,10 +11,11 @@
  * run fails unless the canvas drew on WebGPU and the page's default adapter is
  * not a fallback. --browser=webkit launches Playwright's WebKit, which has no
  * CDP: the ratio, buffer and idle checks run, and the heap and the gesture are
- * recorded as n/a.
+ * recorded as n/a. --require-webgpu applies DAGR_CDP's WebGPU check to a
+ * launched browser.
  *
  * ```
- * node bench/browser/mobile-budget.mjs [--nodes=1000] [--out=DIR] [--browser=webkit]
+ * node bench/browser/mobile-budget.mjs [--nodes=1000] [--out=DIR] [--browser=webkit] [--require-webgpu]
  * ```
  *
  * Writes a screenshot per row and report.json.
@@ -39,6 +40,7 @@ const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`)
 const OUT = option('out') ?? join(tmpdir(), `dagr-mobile-budget-${Date.now()}`);
 const NODES = Number(option('nodes') ?? 1000);
 const ENGINE = option('browser') ?? 'chromium';
+const REQUIRE_WEBGPU = Boolean(CDP) || process.argv.includes('--require-webgpu');
 assert.ok(ENGINE === 'chromium' || (ENGINE === 'webkit' && !CDP), '--browser is chromium or webkit, and DAGR_CDP attaches only to Chrome');
 assert.ok(Number.isInteger(NODES) && NODES > 0, `--nodes has to be a whole number, got ${option('nodes')}`);
 const DEVICES = [
@@ -70,7 +72,7 @@ const gaps = (stamps) => stamps.slice(1).map((at, i) => at - stamps[i]);
 
 let browser;
 const report = {
-  mode: CDP ? `attached Chrome at ${CDP}, WebGPU required` : `launched headless ${ENGINE}`,
+  mode: CDP ? `attached Chrome at ${CDP}, WebGPU required` : `launched headless ${ENGINE}${REQUIRE_WEBGPU ? ', WebGPU required' : ''}`,
   machine: { cpu: cpus()[0]?.model, cores: cpus().length, memoryGb: Math.round(totalmem() / 2 ** 30), platform: `${process.platform} ${process.arch}` },
   nodes: NODES,
   rows: [],
@@ -104,7 +106,7 @@ try {
         return { vendor, architecture, description, isFallbackAdapter: found.info?.isFallbackAdapter ?? found.isFallbackAdapter };
       });
       const state = await page.evaluate(() => window.__dagrBudget.state());
-      if (CDP) {
+      if (REQUIRE_WEBGPU) {
         assert.equal(state.backend, 'webgpu', `${stem}: the canvas drew on webgpu`);
         assert.equal(adapter?.isFallbackAdapter, false, `${stem}: the adapter is not a fallback`);
       }

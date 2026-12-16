@@ -102,7 +102,8 @@ entries and one dependency graph; build current source first.
 
 `DAGR_CDP` attaches to a running Chrome instead of launching one, and the run
 then fails unless both canvases drew on `webgpu` and the page's default WebGPU
-adapter reports `isFallbackAdapter: false`. On WSL2, start the Windows side's
+adapter reports `isFallbackAdapter: false`. `--require-webgpu` makes a
+launched browser's run fail the same way. On WSL2, start the Windows side's
 Chrome with `windows-chrome.mjs` (see [From WSL2, through the Windows side's
 Chrome](#from-wsl2-through-the-windows-sides-chrome)):
 
@@ -318,6 +319,12 @@ passed all 138. Removing either surface's arrow-key `preventDefault` from the
 built packages failed both engines at that surface's first keyboard row
 (320x568, DPR 1).
 
+On 2026-12-16 `--browser=webkit --require-webgpu` passed 42 with 96 `n/a`
+twice on the same machine, both canvases on `webgpu`, adapter `apple`, not a
+fallback. It failed at the first size when `forceWebGLFor` in the render
+source returned true, when a scratch copy of the check read the adapter as a
+fallback, and in launched Chromium, whose canvases draw on `webgl2` there.
+
 Chromium's touch emulation is the only source of the drag and two-finger events
 here. Whether a real phone browser ever takes a touch's capture away
 mid-gesture, rather than cancelling it, is not tested.
@@ -346,12 +353,13 @@ the mobile input check does:
 DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/mobile-budget.mjs
 DAGR_CDP=http://127.0.0.1:9445 DAGR_BROWSER_DEPS=/tmp/dagr-browser \
   node bench/browser/mobile-budget.mjs   # attached: webgpu and a non-fallback adapter required
-DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/mobile-budget.mjs --browser=webkit
+DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/mobile-budget.mjs --browser=webkit --require-webgpu
 ```
 
 `--browser=webkit` launches Playwright's WebKit, which has no CDP to collect
 the heap or send the touch events: its rows run the ratio, buffer and idle
-checks and record the heap and the gesture as `n/a`.
+checks and record the heap and the gesture as `n/a`. `--require-webgpu`
+applies the attached run's `webgpu` and adapter check to a launched browser.
 
 On 2026-11-03, on the WSL2 machine (AMD Ryzen 9 9900X, 30 GB to WSL), all six
 rows passed launched (Chromium 148.0.7778.96 headless, `webgl2` on SwiftShader)
@@ -388,13 +396,19 @@ first capped row.
 On 2026-12-16, on an Apple M4 Mac mini (macOS 27.2.1), all six rows passed
 twice in Playwright 1.66's WebKit 27.2 headless with `--browser=webkit`, the
 canvas on `webgpu`, adapter `apple` `apple` (vendor and architecture), not a
-fallback (recorded; the check asserts neither), with every drawing buffer the
+fallback, with every drawing buffer the
 viewport at `min(devicePixelRatio, maxPixelRatio)` (1170x2532, 780x1688 and
 390x844 at DPR 3) and nothing drawn over 120 idle frames, whose interval had a
 median of 17 ms (WebKit's frame timestamps are whole milliseconds). The same
 `maxPixelRatio` mutation failed the WebKit run at the first capped row, and
 Chromium 160.0.8195.19 launched on the same Mac still passed all six, on
-`webgl2`. That is WebKit's sizing on a desktop GPU, not Safari on a phone: the
+`webgl2`. Those two runs recorded the backend and adapter without checking
+them. Later that day the six rows passed twice more with `--require-webgpu`,
+which failed at the first row when `forceWebGLFor` in the render source
+returned true (the same run without the flag passed, on `webgl2`), when a
+scratch copy of the check read the adapter as a fallback, and in launched
+Chromium. That is
+WebKit's sizing on a desktop GPU, not Safari on a phone: the
 drawing buffer's GPU memory and a phone's frame budget stay unmeasured.
 
 ## Visible frame check
