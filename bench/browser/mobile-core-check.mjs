@@ -278,7 +278,7 @@ try {
       // enough for a smooth keyboard scroll to have shown up.
       // WebKit stops a keyboard scroll at keyup, and a press with no delay
       // usually sends keyup before the scroll's first frame, so ArrowDown is
-      // held long enough for an unhandled key to scroll the page every time.
+      // held long enough for an unhandled key to scroll the page reliably.
       const holdArrowDown = () => page.keyboard.press('ArrowDown', { delay: 100 });
       const pageStays = async (page0, stem) => {
         await sleep(300);
