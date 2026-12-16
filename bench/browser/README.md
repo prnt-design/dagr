@@ -10,8 +10,8 @@ animating, with `--memory` measure what each pass holds in GPU and heap
 memory, with `--gpu` the GPU time of each pass (of each frame on WebGL2), and with `--motion=springs`
 animate through `createSceneMotion`, with `--moving` retargeting only a share
 of the nodes, and with `--backend=webgl2` draw through the WebGL2 fallback.
-`backend-probe.html` and `backend-probe.mjs` are the odd ones out and the
-directory name undersells them: they do not measure anything, they CHECK
+`backend-probe.html` and `backend-probe.mjs` are the first of several files
+the directory name undersells: they do not measure anything, they CHECK
 something, which is which backend `@prnt/dagr-render` comes up on and whether the
 shapes reach the canvas once it has. They live here because this is where the
 browser is, and because the rule below about a committed harness applies to them
@@ -27,10 +27,9 @@ baseline on one machine; a browser frame time cannot join it, for the reason
 M4.10's roadmap entry already gives about GPU frame times: there is no automated
 way to re-measure it, even on the baseline machine. What this directory is for
 is answering a question once, with numbers, and writing down how the numbers
-were taken so somebody can disagree with them later. Like the probe, several
-files here are checks that pass or fail rather than measurements, and since CI
-installs no browser, they run by hand too, with their results recorded below
-beside the browser they ran on.
+were taken so somebody can disagree with them later. Since CI installs no
+browser, the checks run by hand too, with their results recorded below beside
+the browser they ran on.
 
 **A harness only counts once it is in the repo.** These files are committed,
 and that is the point: a measurement script kept in a scratch directory is
