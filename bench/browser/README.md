@@ -21,6 +21,24 @@ clicks at 10,000 nodes. `windows-chrome.mjs` lets the probe, the frame
 profile, the GPU hover check, the mobile input check and the mobile
 pixel-ratio budget reach a Windows GPU from WSL2.
 
+The public surfaces have checks of their own. `mobile-core-check.mjs` replays
+one touch sequence on DagrCanvas and Explorer (the
+[shared mobile input check](#shared-mobile-input-check)), `mobile-budget.mjs`
+holds a phone-sized DagrCanvas to its pixel ratio (the
+[mobile pixel-ratio budget](#mobile-pixel-ratio-budget)),
+`visible-frame-check.mjs` checks both surfaces' visible frame (the
+[visible frame check](#visible-frame-check)) and `explorer-check.mjs` validates
+`@prnt/dagr-explorer` ([the explorer check](#the-explorer-check-and-the-svg-ceiling)).
+Each file whose name ends in `-page` is a page that one of the runners here
+loads in the browser, not a script for node.
+`explorer-mobile.mjs` is documented in [explorer-mobile.md](explorer-mobile.md),
+and [outline-scaling.md](outline-scaling.md) records the outline measurements
+behind M5.7c's virtualization decision. `edge-lifetime.mjs`,
+`edge-lifetime-snapshot.mjs` and `edge-space.mjs` are heap diagnostics for edge
+motion, described under
+[frame-point retainers](#frame-point-retainers-2026-10-29) and
+[where the frame points are allocated](#where-the-frame-points-are-allocated-2026-10-30).
+
 **Nothing here runs in `pnpm bench:ci`, `pnpm bench:gate` or CI.** The
 baseline gate both commands share compares Node medians against a committed
 baseline on one machine; a browser frame time cannot join it, for the reason
