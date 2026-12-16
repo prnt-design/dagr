@@ -322,9 +322,8 @@ built packages failed both engines at that surface's first keyboard row
 On 2026-12-16 `--browser=webkit --require-webgpu` passed 42 with 96 `n/a`
 twice on the same machine, both canvases on `webgpu`, adapter `apple`, not a
 fallback. It failed at the first size when `forceWebGLFor` in the render
-source returned true (both canvases then on `webgl2`), when the check read the
-adapter as a fallback, and in launched Chromium, whose canvases draw on
-`webgl2` there.
+source returned true, when a scratch copy of the check read the adapter as a
+fallback, and in launched Chromium, whose canvases draw on `webgl2` there.
 
 Chromium's touch emulation is the only source of the drag and two-finger events
 here. Whether a real phone browser ever takes a touch's capture away
@@ -404,9 +403,11 @@ median of 17 ms (WebKit's frame timestamps are whole milliseconds). The same
 `maxPixelRatio` mutation failed the WebKit run at the first capped row, and
 Chromium 160.0.8195.19 launched on the same Mac still passed all six, on
 `webgl2`. Those two runs recorded the backend and adapter without checking
-them; later that day both passed again with `--require-webgpu`, which failed
-at the first row when `forceWebGLFor` in the render source returned true, when
-the check read the adapter as a fallback, and in launched Chromium. That is
+them. Later that day the six rows passed twice more with `--require-webgpu`,
+which failed at the first row when `forceWebGLFor` in the render source
+returned true (the same run without the flag passed, on `webgl2`), when a
+scratch copy of the check read the adapter as a fallback, and in launched
+Chromium. That is
 WebKit's sizing on a desktop GPU, not Safari on a phone: the
 drawing buffer's GPU memory and a phone's frame budget stay unmeasured.
 
