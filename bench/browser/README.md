@@ -307,11 +307,12 @@ Later on 2026-12-15 the cause of the still page turned out to be the check's
 key press, not the page: WebKit stops a keyboard scroll at keyup, and a press
 with no delay usually sends keyup before the scroll's first frame. A plain page
 with no graph scrolled on 4 of 12 such presses (1 of 6 without touch
-emulation), not the 29 of 30 recorded above, whose page is not recorded, and on
-30 of 30 presses held for 50 ms. Held the same way, ArrowDown also scrolled the page on 30 of 30
-presses with focus on the canvas, on an Explorer node whose arrow handling a
-capturing listener kept from running, and on the page body, and on none with
-that handling intact. The check now holds ArrowDown for 100 ms in both engines
+emulation) and on 30 of 30 presses held for 50 ms. The 29 of 30 above did not
+reproduce, and the page it used was not kept. Held the same way, ArrowDown
+also scrolled the page on 30 of 30 presses with focus on the DagrCanvas and on
+an Explorer node, each with its arrow handling kept from running by a
+capturing listener, and on the page body, and on none with the Explorer's
+handling intact. The check now holds ArrowDown for 100 ms in both engines
 and asserts in WebKit too that the page stays put. On the same Apple M4,
 WebKit 27.2 passed 42 with 96 `n/a` in 4 of 4 runs and Chromium 160.0.8195.19
 passed all 138. Removing either surface's arrow-key `preventDefault` from the
