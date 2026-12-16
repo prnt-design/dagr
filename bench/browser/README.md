@@ -27,10 +27,9 @@ baseline on one machine; a browser frame time cannot join it, for the reason
 M4.10's roadmap entry already gives about GPU frame times: there is no automated
 way to re-measure it, even on the baseline machine. What this directory is for
 is answering a question once, with numbers, and writing down how the numbers
-were taken so somebody can disagree with them later. Like the probe, several
-files here are checks that pass or fail rather than measurements, and since CI
-installs no browser, they run by hand too, with their results recorded below
-beside the browser they ran on.
+were taken so somebody can disagree with them later. Since CI installs no
+browser, the checks run by hand too, with their results recorded below beside
+the browser they ran on.
 
 **A harness only counts once it is in the repo.** These files are committed,
 and that is the point: a measurement script kept in a scratch directory is
