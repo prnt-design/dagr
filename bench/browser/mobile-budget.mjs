@@ -9,10 +9,12 @@
  * Launched, it runs headless Chromium on whatever WebGL2 it has. DAGR_CDP
  * attaches to a running Chrome instead (see windows-chrome.mjs), and then the
  * run fails unless the canvas drew on WebGPU and the page's default adapter is
- * not a fallback.
+ * not a fallback. --browser=webkit launches Playwright's WebKit, which has no
+ * CDP: the ratio, buffer and idle checks run, and the heap and the gesture are
+ * recorded as n/a.
  *
  * ```
- * node bench/browser/mobile-budget.mjs [--nodes=1000] [--out=DIR]
+ * node bench/browser/mobile-budget.mjs [--nodes=1000] [--out=DIR] [--browser=webkit]
  * ```
  *
  * Writes a screenshot per row and report.json.
@@ -29,13 +31,15 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const deps = createRequire(join(process.env.DAGR_BROWSER_DEPS ?? join(ROOT, 'bench/browser'), 'package.json'));
 const { build } = deps('esbuild');
-const { chromium } = deps('playwright-core');
+const engines = deps('playwright-core');
 const CDP = process.env.DAGR_CDP;
 // Loopback, because WebGPU exists only in a secure context; see mobile-core-check.mjs.
 const ORIGIN = 'http://127.0.0.1:8734';
 const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
 const OUT = option('out') ?? join(tmpdir(), `dagr-mobile-budget-${Date.now()}`);
 const NODES = Number(option('nodes') ?? 1000);
+const ENGINE = option('browser') ?? 'chromium';
+assert.ok(ENGINE === 'chromium' || (ENGINE === 'webkit' && !CDP), '--browser is chromium or webkit, and DAGR_CDP attaches only to Chrome');
 assert.ok(Number.isInteger(NODES) && NODES > 0, `--nodes has to be a whole number, got ${option('nodes')}`);
 const DEVICES = [
   { width: 390, height: 844, deviceScaleFactor: 3 },
@@ -66,13 +70,13 @@ const gaps = (stamps) => stamps.slice(1).map((at, i) => at - stamps[i]);
 
 let browser;
 const report = {
-  mode: CDP ? `attached Chrome at ${CDP}, WebGPU required` : 'launched headless Chromium',
+  mode: CDP ? `attached Chrome at ${CDP}, WebGPU required` : `launched headless ${ENGINE}`,
   machine: { cpu: cpus()[0]?.model, cores: cpus().length, memoryGb: Math.round(totalmem() / 2 ** 30), platform: `${process.platform} ${process.arch}` },
   nodes: NODES,
   rows: [],
 };
 try {
-  browser = CDP ? await chromium.connectOverCDP(CDP) : await chromium.launch({
+  browser = CDP ? await engines.chromium.connectOverCDP(CDP) : ENGINE === 'webkit' ? await engines.webkit.launch() : await engines.chromium.launch({
     headless: true,
     ...(process.env.DAGR_CHROMIUM ? { executablePath: process.env.DAGR_CHROMIUM } : {}),
   });
@@ -109,12 +113,24 @@ try {
       assert.deepEqual(state.buffer, { width: Math.round(width * ratio), height: Math.round(height * ratio) },
         `${stem}: the drawing buffer is the viewport at ratio ${ratio}`);
 
-      const cdp = await context.newCDPSession(page);
-      await cdp.send('HeapProfiler.collectGarbage');
-      const heap = await cdp.send('Runtime.getHeapUsage');
+      const cdp = ENGINE === 'chromium' ? await context.newCDPSession(page) : null;
+      if (cdp) await cdp.send('HeapProfiler.collectGarbage');
+      const heap = cdp ? await cdp.send('Runtime.getHeapUsage') : null;
       const control = gaps(await page.evaluate((frames) => window.__dagrBudget.frames(frames), CONTROL_FRAMES));
       const idle = await page.evaluate(() => window.__dagrBudget.state());
       assert.equal(idle.drawn, state.drawn, `${stem}: nothing drew during the control frames`);
+      const row = {
+        width, height, deviceScaleFactor, maxPixelRatio: cap ?? null, ratio, backend: state.backend, adapter,
+        buffer: state.buffer, bufferPixels: state.buffer.width * state.buffer.height,
+        heapMb: heap ? round(heap.usedSize / 2 ** 20) : 'n/a',
+        controlIntervalMs: summarise(control),
+      };
+      if (!cdp) {
+        await page.screenshot({ path: join(OUT, `${stem}.png`) });
+        report.rows.push({ ...row, gesture: 'n/a', scale: [state.scale] });
+        console.error(`${stem}: ${state.backend} buffer ${state.buffer.width}x${state.buffer.height}, no gesture`);
+        continue;
+      }
 
       const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
       const x = width / 2;
@@ -140,10 +156,7 @@ try {
       assert.ok(after.scale > state.scale, `${stem}: the pinch zoomed in`);
       await page.screenshot({ path: join(OUT, `${stem}.png`) });
       report.rows.push({
-        width, height, deviceScaleFactor, maxPixelRatio: cap ?? null, ratio, backend: state.backend, adapter,
-        buffer: state.buffer, bufferPixels: state.buffer.width * state.buffer.height,
-        heapMb: round(heap.usedSize / 2 ** 20),
-        controlIntervalMs: summarise(control),
+        ...row,
         gesture: {
           touchEvents, inputMs: Math.round(inputMs), msPerTouchEvent: round(inputMs / touchEvents),
           draws: draws.length, renderMs: summarise(draws.map((draw) => draw.ms)),
