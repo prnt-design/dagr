@@ -388,8 +388,8 @@ first capped row.
 
 On 2026-12-16, on an Apple M4 Mac mini (macOS 27.2.1), all six rows passed
 twice in Playwright 1.66's WebKit 27.2 headless with `--browser=webkit`, the
-canvas recorded on `webgpu` (the check does not assert it), adapter `apple`
-`apple` (vendor and architecture), not a fallback, with every drawing buffer the
+canvas on `webgpu`, adapter `apple` `apple` (vendor and architecture), not a
+fallback (recorded; the check asserts neither), with every drawing buffer the
 viewport at `min(devicePixelRatio, maxPixelRatio)` (1170x2532, 780x1688 and
 390x844 at DPR 3) and nothing drawn over 120 idle frames, whose interval had a
 median of 17 ms (WebKit's frame timestamps are whole milliseconds). The same
