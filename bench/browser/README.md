@@ -10,8 +10,8 @@ animating, with `--memory` measure what each pass holds in GPU and heap
 memory, with `--gpu` the GPU time of each pass (of each frame on WebGL2), and with `--motion=springs`
 animate through `createSceneMotion`, with `--moving` retargeting only a share
 of the nodes, and with `--backend=webgl2` draw through the WebGL2 fallback.
-`backend-probe.html` and `backend-probe.mjs` are the odd ones out and the
-directory name undersells them: they do not measure anything, they CHECK
+`backend-probe.html` and `backend-probe.mjs` are the first of several files
+the directory name undersells: they do not measure anything, they CHECK
 something, which is which backend `@prnt/dagr-render` comes up on and whether the
 shapes reach the canvas once it has. They live here because this is where the
 browser is, and because the rule below about a committed harness applies to them
