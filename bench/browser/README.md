@@ -256,12 +256,19 @@ software. Four mutations to the built packages failed the WebKit run:
 DagrCanvas or Explorer flying whatever the motion preference, Explorer ignoring
 a controlled `selectedId`, and Escape not blurring the graph.
 
-Two more did not: DagrCanvas's or Explorer's arrow keys not calling
+Two more did not then: DagrCanvas's or Explorer's arrow keys not calling
 `preventDefault`. Without it, this page still scrolled on only 2 of 144
-ArrowDown presses in Playwright's WebKit, whatever the wait before the key,
-while a plain page with no graph scrolled on 29 of 30. The cause is not
-established. A page that stays put therefore proves nothing in this run, and
-the WebKit keyboard rows report `pageStays` as `n/a`.
+ArrowDown presses in Playwright's WebKit, so the WebKit keyboard rows reported
+`pageStays` as `n/a`. On 2026-12-15 the cause turned out to be the check's key
+press, not the page: WebKit stops a keyboard scroll at keyup, and a press with
+no delay usually sends keyup before the scroll's first frame. A plain page with
+no graph scrolled on 4 of 12 such presses, and on 30 of 30 presses held for
+50 ms, as did the canvas, an Explorer node and the page body. The check now
+holds ArrowDown for 100 ms in both engines and asserts that the page stays put
+in WebKit too. On the same Apple M4, WebKit 27.2 passed 42 with 96 `n/a` in 4
+of 4 runs and Chromium 160.0.8195.19 passed all 138, and removing either
+surface's arrow-key `preventDefault` from the built packages failed both
+engines at the first keyboard row.
 
 The first WebKit run failed Explorer's reduced-motion row, because the check
 called `focusNode` before the page had rendered a frame under the new
