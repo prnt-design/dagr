@@ -256,12 +256,11 @@ software. Four mutations to the built packages failed the WebKit run:
 DagrCanvas or Explorer flying whatever the motion preference, Explorer ignoring
 a controlled `selectedId`, and Escape not blurring the graph.
 
-Two more did not: DagrCanvas's or Explorer's arrow keys not calling
+Two more did not then: DagrCanvas's or Explorer's arrow keys not calling
 `preventDefault`. Without it, this page still scrolled on only 2 of 144
 ArrowDown presses in Playwright's WebKit, whatever the wait before the key,
-while a plain page with no graph scrolled on 29 of 30. The cause is not
-established. A page that stays put therefore proves nothing in this run, and
-the WebKit keyboard rows report `pageStays` as `n/a`.
+while a plain page with no graph scrolled on 29 of 30. So the WebKit keyboard
+rows reported `pageStays` as `n/a`.
 
 The first WebKit run failed Explorer's reduced-motion row, because the check
 called `focusNode` before the page had rendered a frame under the new
@@ -303,6 +302,22 @@ send at 320x568 in both orientations under the same mutation; the vertical
 flip still fails it. With the change the WebKit run passed 42 with 96 `n/a`,
 and the Chromium run passed all 138, on the same machine, browsers and
 backends.
+
+Later on 2026-12-15 the cause of the still page turned out to be the check's
+key press, not the page: WebKit stops a keyboard scroll at keyup, and a press
+with no delay usually sends keyup before the scroll's first frame. A plain page
+with no graph scrolled on 4 of 12 such presses (1 of 6 without touch
+emulation) and on 30 of 30 presses held for 50 ms. The 29 of 30 above did not
+reproduce, and the page it used was not kept. Held the same way, ArrowDown
+also scrolled the page on 30 of 30 presses with focus on the DagrCanvas and on
+an Explorer node, each with its arrow handling kept from running by a
+capturing listener, and on the page body, and on none with the Explorer's
+handling intact. The check now holds ArrowDown for 100 ms in both engines
+and asserts in WebKit too that the page stays put. On the same Apple M4,
+WebKit 27.2 passed 42 with 96 `n/a` in 4 of 4 runs and Chromium 160.0.8195.19
+passed all 138. Removing either surface's arrow-key `preventDefault` from the
+built packages failed both engines at that surface's first keyboard row
+(320x568, DPR 1).
 
 Chromium's touch emulation is the only source of the drag and two-finger events
 here. Whether a real phone browser ever takes a touch's capture away

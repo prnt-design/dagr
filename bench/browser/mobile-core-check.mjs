@@ -276,9 +276,10 @@ try {
 
       // A key that scrolls the page by default must move only the graph. Long
       // enough for a smooth keyboard scroll to have shown up.
-      // In Playwright's WebKit this page rarely scrolls on an arrow key even
-      // without preventDefault, so a still page proves nothing there.
-      const arrowScroll = session ? 'pass' : 'n/a';
+      // WebKit stops a keyboard scroll at keyup, and a press with no delay
+      // usually sends keyup before the scroll's first frame, so ArrowDown is
+      // held long enough for an unhandled key to scroll the page reliably.
+      const holdArrowDown = () => page.keyboard.press('ArrowDown', { delay: 100 });
       const pageStays = async (page0, stem) => {
         await sleep(300);
         assert.equal(await scrollY(), page0, `${stem}: page stays`);
@@ -297,14 +298,14 @@ try {
         await settle();
         const back = await read('canvas');
         assert.ok(back.center.x !== panned.center.x && back.scale === panned.scale, `${stem}: ArrowLeft pans`);
-        await page.keyboard.press('ArrowDown');
+        await holdArrowDown();
         await settle();
         const zoomed = await read('canvas');
         assert.ok(zoomed.scale < back.scale, `${stem}: ArrowDown zooms out`);
         await pageStays(page0, stem);
         await page.screenshot({ path: join(OUT, `${stem}.png`) });
         report.scenarios.push({ kind: 'keyboard', surface: 'canvas', width, height, orientation, deviceScaleFactor,
-          before, panned, back, zoomed, pageStays: arrowScroll, result: 'pass' });
+          before, panned, back, zoomed, pageStays: 'pass', result: 'pass' });
       }
       const activeNode = (section) => page.evaluate((selector) => document.activeElement?.closest(selector)
         ? document.activeElement.getAttribute('data-node-id') : null, section);
@@ -335,7 +336,7 @@ try {
         // No node lies below in the chain, so ArrowDown moves nothing; it
         // would scroll the page if the node did not take it.
         const page0 = await scrollY();
-        await page.keyboard.press('ArrowDown');
+        await holdArrowDown();
         await pageStays(page0, stem);
         await page.screenshot({ path: join(OUT, `${stem}.png`) });
         assert.equal(await focused(), true, `${stem}: the graph still has focus`);
@@ -343,7 +344,7 @@ try {
         await settle();
         assert.equal(await focused(), false, `${stem}: Escape leaves the graph`);
         report.scenarios.push({ kind: 'keyboard', surface: 'explorer', width, height, orientation, deviceScaleFactor,
-          focus: [from, to], scale: [before.scale, out.scale, zoomed.scale], pageStays: arrowScroll, result: 'pass' });
+          focus: [from, to], scale: [before.scale, out.scale, zoomed.scale], pageStays: 'pass', result: 'pass' });
       }
       {
         const stem = `explorer-controlled-${size}`;
