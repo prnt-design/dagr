@@ -15,6 +15,7 @@
  * unless both canvases drew on WebGPU and the page's default adapter is not a
  * fallback. --browser=webkit launches Playwright's WebKit, where only taps can
  * be sent: rows that drag or use two fingers are recorded as n/a there.
+ * --require-webgpu applies DAGR_CDP's WebGPU check to a launched browser.
  * Writes screenshots and report.json.
  */
 import assert from 'node:assert/strict';
@@ -31,6 +32,7 @@ const { build } = deps('esbuild');
 const engines = deps('playwright-core');
 const CDP = process.env.DAGR_CDP;
 const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
+const REQUIRE_WEBGPU = Boolean(CDP) || process.argv.includes('--require-webgpu');
 assert.ok(ENGINE === 'chromium' || (ENGINE === 'webkit' && !CDP), '--browser is chromium or webkit, and DAGR_CDP attaches only to Chrome');
 // Requests to this origin are answered by route handlers, not a server, so a
 // Chrome on another host (Windows, from WSL2) loads the same files. Loopback,
@@ -66,7 +68,8 @@ section{border:1px solid #bbb}button{font:inherit}
 const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/app.css': ['app.css', 'text/css'] };
 let browser;
 const report = {
-  mode: CDP ? `attached Chrome touch emulation at ${CDP}, WebGPU required` : `headless ${ENGINE} touch emulation, correctness only`,
+  mode: CDP ? `attached Chrome touch emulation at ${CDP}, WebGPU required`
+    : `headless ${ENGINE} touch emulation, ${REQUIRE_WEBGPU ? 'WebGPU required' : 'correctness only'}`,
   backends: [],
   scenarios: [],
 };
@@ -102,7 +105,7 @@ try {
         return { canvas: window.__dagrMobile.canvas().backend, canvasTwoFinger: window.__dagrMobile.canvasTwoFinger().backend, adapter };
       });
       report.backends.push({ width, height, orientation, deviceScaleFactor, ...drawn });
-      if (CDP) {
+      if (REQUIRE_WEBGPU) {
         assert.ok(drawn.canvas === 'webgpu' && drawn.canvasTwoFinger === 'webgpu', `${size}: both canvases drew on webgpu`);
         assert.equal(drawn.adapter?.isFallbackAdapter, false, `${size}: the adapter is not a fallback`);
       }
