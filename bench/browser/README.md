@@ -29,13 +29,15 @@ holds a phone-sized DagrCanvas to its pixel ratio (the
 `visible-frame-check.mjs` checks both surfaces' visible frame (the
 [visible frame check](#visible-frame-check)) and `explorer-check.mjs` validates
 `@prnt/dagr-explorer` ([the explorer check](#the-explorer-check-and-the-svg-ceiling)).
-Each file whose name ends in `-page` is a page that one of the runners here
+Each `*-page` file (`.mjs` or `.tsx`) is a page that one of the runners here
 loads in the browser, not a script for node.
 `explorer-mobile.mjs` is documented in [explorer-mobile.md](explorer-mobile.md),
 and [outline-scaling.md](outline-scaling.md) records the outline measurements
-behind M5.7c's virtualization decision. `edge-lifetime.mjs`,
-`edge-lifetime-snapshot.mjs` and `edge-space.mjs` are heap diagnostics for edge
-motion, described under
+behind M5.7c's virtualization decision, with its raw samples in
+`outline-scaling.json`; `results/` keeps the raw evidence of one recorded run
+([PR #159 refreshed](#pr-159-refreshed-with-reclaimable-partial-motion-spares-2026-11-18)).
+`edge-lifetime.mjs`, `edge-lifetime-snapshot.mjs` and `edge-space.mjs` are heap
+diagnostics for edge motion, described under
 [frame-point retainers](#frame-point-retainers-2026-10-29) and
 [where the frame points are allocated](#where-the-frame-points-are-allocated-2026-10-30).
 
