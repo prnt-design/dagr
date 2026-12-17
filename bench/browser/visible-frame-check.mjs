@@ -7,8 +7,9 @@
  * correctness only, software rendering allowed. --browser=webkit launches
  * Playwright's WebKit, which has no DevTools protocol: page-scroll and
  * layout-shrink resize the viewport instead, and the other rows are recorded
- * as n/a. Writes screenshots and report.json, including what the browser could
- * not emulate.
+ * as n/a. --require-webgpu fails the run unless DagrCanvas drew on webgpu and
+ * the page's default adapter is not a fallback. Writes screenshots and
+ * report.json, including what the browser could not emulate.
  */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -24,6 +25,7 @@ const { build } = deps('esbuild');
 const engines = deps('playwright-core');
 const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
 assert.ok(ENGINE === 'chromium' || ENGINE === 'webkit', '--browser is chromium or webkit');
+const REQUIRE_WEBGPU = process.argv.includes('--require-webgpu');
 const OUT = process.argv.find((arg) => arg.startsWith('--out='))?.slice(6)
   ?? join(tmpdir(), `dagr-visible-frame-${Date.now()}`);
 await mkdir(OUT, { recursive: true });
@@ -182,9 +184,9 @@ const scenarios = {
 
 let browser;
 const report = {
-  mode: ENGINE === 'webkit'
-    ? 'headless WebKit, mobile and touch emulation, viewport resizes only, correctness only'
-    : 'headless Chromium, DevTools mobile and touch emulation, correctness only',
+  mode: `${ENGINE === 'webkit'
+    ? 'headless WebKit, mobile and touch emulation, viewport resizes only'
+    : 'headless Chromium, DevTools mobile and touch emulation'}, ${REQUIRE_WEBGPU ? 'WebGPU required' : 'correctness only'}`,
   scenarios: [],
 };
 try {
@@ -215,8 +217,19 @@ try {
         assert.equal(await page.evaluate(() => window.__dagrFrame.error), undefined, 'renderer initialized');
         await page.evaluate(() => window.__dagrFrame.select('b'));
         const before = await settle(page);
-        const cdp = ENGINE === 'chromium' ? await context.newCDPSession(page) : null;
         const stem = `${name}-${viewport.width}-dpr${viewport.dpr}`;
+        if (REQUIRE_WEBGPU) {
+          const adapter = await page.evaluate(async () => {
+            const found = await window.navigator.gpu?.requestAdapter();
+            if (!found) return null;
+            const { vendor, architecture, description } = found.info ?? {};
+            return { vendor, architecture, description, isFallbackAdapter: found.info?.isFallbackAdapter ?? found.isFallbackAdapter };
+          });
+          report.adapter ??= adapter;
+          assert.equal(before.canvas.backend, 'webgpu', `${stem}: DagrCanvas drew on webgpu`);
+          assert.equal(adapter?.isFallbackAdapter, false, `${stem}: the adapter is not a fallback`);
+        }
+        const cdp = ENGINE === 'chromium' ? await context.newCDPSession(page) : null;
         await page.screenshot({ path: join(OUT, `${stem}-before.png`) });
         const steps = [];
         await run({ page, cdp, viewport, steps });
