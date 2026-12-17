@@ -459,6 +459,15 @@ zoom: the 200% case is a metrics override, not Ctrl-plus. Removing
 layout viewport hides, each fails the run. This is Chromium emulation, not
 iOS, Android, Safari or software-keyboard evidence, and not a WebGPU result.
 
+On 2026-12-17 on an Apple M4 (macOS 27.2.1), Chromium 160.0.8195.19 headless
+shell with SwiftShader, DagrCanvas on WebGL2, the check failed 7 runs of 7,
+each at one row: a `visualViewport` resize not yet observed, or DagrCanvas
+not yet on the new pixel ratio. Two reads 120 ms apart agreed before the
+browser had rendered a frame after the change, so the check now waits two
+animation frames before its first read. It then passed 8 runs of 8, with
+`setVisibleSize` again not reproduced at either size, and still fails when
+the page stops listening for `visualViewport` events.
+
 ## Running the overlay harness
 
 ```
