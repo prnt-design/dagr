@@ -48,7 +48,7 @@ const read = (page) => page.evaluate(() => {
   return { visual: probe.visual(), events, canvas: probe.canvas(), explorer: probe.explorer() };
 });
 /**
- * Waits out a rendered frame, which runs the change's resize steps, then
+ * Waits two animation frames, so the change's resize steps have run, then
  * reads until two in a row agree, so an ease or a flight has landed.
  */
 async function settle(page) {
