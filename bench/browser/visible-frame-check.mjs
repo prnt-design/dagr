@@ -4,8 +4,11 @@
  * shorter layout viewport, and an emulated 200% zoom. Build first.
  * DAGR_BROWSER_DEPS points to a directory with playwright-core and esbuild in
  * node_modules; DAGR_CHROMIUM can override the executable. Headless Chromium
- * correctness only, software rendering allowed. Writes screenshots and
- * report.json, including what Chromium could not emulate.
+ * correctness only, software rendering allowed. --browser=webkit launches
+ * Playwright's WebKit, which has no DevTools protocol: page-scroll and
+ * layout-shrink resize the viewport instead, and the other rows are recorded
+ * as n/a. Writes screenshots and report.json, including what the browser could
+ * not emulate.
  */
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -18,7 +21,9 @@ import { fileURLToPath } from 'node:url';
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
 const deps = createRequire(join(process.env.DAGR_BROWSER_DEPS ?? join(ROOT, 'bench/browser'), 'package.json'));
 const { build } = deps('esbuild');
-const { chromium } = deps('playwright-core');
+const engines = deps('playwright-core');
+const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
+assert.ok(ENGINE === 'chromium' || ENGINE === 'webkit', '--browser is chromium or webkit');
 const OUT = process.argv.find((arg) => arg.startsWith('--out='))?.slice(6)
   ?? join(tmpdir(), `dagr-visible-frame-${Date.now()}`);
 await mkdir(OUT, { recursive: true });
@@ -87,6 +92,15 @@ const scenarios = {
       await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.5 });
       await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
     },
+    async webkit({ page, viewport }) {
+      await page.evaluate(() => {
+        const top = document.querySelector('#canvas').getBoundingClientRect().top + window.scrollY;
+        window.scrollTo(0, top + 100);
+      });
+      await page.setViewportSize({ width: viewport.width, height: viewport.height - 100 });
+      await settle(page);
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    },
     check(stem, before, steps, after) {
       assert.ok(after.visual.canvasBox.top < 0, `${stem}: canvas partly above the layout viewport`);
       assert.equal(after.visual.scale, 1, `${stem}: zoom reset`);
@@ -120,6 +134,9 @@ const scenarios = {
       await cdp.send('Emulation.setDeviceMetricsOverride', {
         width: viewport.width, height: Math.round(viewport.height * 0.6), deviceScaleFactor: viewport.dpr, mobile: true,
       });
+    },
+    async webkit({ page, viewport }) {
+      await page.setViewportSize({ width: viewport.width, height: Math.round(viewport.height * 0.6) });
     },
     check(stem, before, steps, after) {
       assert.ok(after.events.includes('resize'), `${stem}: visualViewport resize observed`);
@@ -164,11 +181,13 @@ const scenarios = {
 
 let browser;
 const report = {
-  mode: 'headless Chromium, DevTools mobile and touch emulation, correctness only',
+  mode: ENGINE === 'webkit'
+    ? 'headless WebKit, mobile and touch emulation, viewport resizes only, correctness only'
+    : 'headless Chromium, DevTools mobile and touch emulation, correctness only',
   scenarios: [],
 };
 try {
-  browser = await chromium.launch({
+  browser = ENGINE === 'webkit' ? await engines.webkit.launch() : await engines.chromium.launch({
     headless: true,
     ...(process.env.DAGR_CHROMIUM ? { executablePath: process.env.DAGR_CHROMIUM } : {}),
     args: ['--enable-unsafe-swiftshader', '--use-angle=swiftshader'],
@@ -176,7 +195,9 @@ try {
   report.browser = browser.version();
   const address = server.address();
   for (const viewport of [{ width: 390, height: 844, dpr: 3 }, { width: 320, height: 568, dpr: 1 }]) {
-    for (const [name, { run, check }] of Object.entries(scenarios)) {
+    for (const [name, { run: chromiumRun, webkit, check }] of Object.entries(scenarios)) {
+      const run = ENGINE === 'webkit' ? webkit : chromiumRun;
+      if (!run) { report.scenarios.push({ name, viewport, result: 'n/a' }); continue; }
       const context = await browser.newContext({
         viewport: { width: viewport.width, height: viewport.height },
         deviceScaleFactor: viewport.dpr, isMobile: true, hasTouch: true,
@@ -193,7 +214,7 @@ try {
         assert.equal(await page.evaluate(() => window.__dagrFrame.error), undefined, 'renderer initialized');
         await page.evaluate(() => window.__dagrFrame.select('b'));
         const before = await settle(page);
-        const cdp = await context.newCDPSession(page);
+        const cdp = ENGINE === 'chromium' ? await context.newCDPSession(page) : null;
         const stem = `${name}-${viewport.width}-dpr${viewport.dpr}`;
         await page.screenshot({ path: join(OUT, `${stem}-before.png`) });
         const steps = [];
@@ -215,6 +236,8 @@ try {
   await writeFile(join(OUT, 'report.json'), JSON.stringify(report, null, 2));
 }
 console.log(JSON.stringify({
-  out: OUT, browser: report.browser, backend: report.scenarios[0]?.before.canvas.backend,
-  passed: report.scenarios.map(({ name, viewport, reproduced }) => `${name} ${viewport.width}${reproduced === false ? ' (not reproduced)' : ''}`),
+  out: OUT, browser: report.browser, backend: report.scenarios.find(({ before }) => before)?.before.canvas.backend,
+  passed: report.scenarios.filter(({ result }) => result === 'pass')
+    .map(({ name, viewport, reproduced }) => `${name} ${viewport.width}${reproduced === false ? ' (not reproduced)' : ''}`),
+  notSent: report.scenarios.filter(({ result }) => result === 'n/a').map(({ name, viewport }) => `${name} ${viewport.width}`),
 }));
