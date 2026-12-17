@@ -155,12 +155,15 @@ The visual-viewport coordinates are covered by jsdom tests and by
 `bench/browser/visible-frame-check.mjs` in headless Chromium, which scrolls the
 page past the canvas's top, pinch-zooms it and pans the zoomed view, shortens
 the layout viewport and emulates 200% zoom, and finds both cameras and the
-selection where the policies above put them. Chromium's DevTools protocol
-could not shrink the visual viewport at scale 1, the software-keyboard case,
-so that remains covered by jsdom only, and nothing here is verified on a real
-iOS or Android device. Current engines report `getBoundingClientRect` relative
-to the layout viewport, which is what `visualViewportInset`'s use of
-`offsetLeft` and `offsetTop` relies on.
+selection where the policies above put them. In headless WebKit the same
+check covers the page scroll and the shorter layout viewport only, since
+without the DevTools protocol Playwright cannot pinch-zoom WebKit, change its
+pixel ratio on an open page or shrink only its visual viewport.
+Chromium's DevTools protocol could not shrink the visual viewport at scale 1,
+the software-keyboard case, so that remains covered by jsdom only, and nothing
+here is verified on a real iOS or Android device. Current engines report
+`getBoundingClientRect` relative to the layout viewport, which is what
+`visualViewportInset`'s use of `offsetLeft` and `offsetTop` relies on.
 
 ## Page scrolling remains an explicit policy
 
@@ -202,4 +205,4 @@ safe areas are still to come.
 
 See the [roadmap](https://github.com/prnt-design/dagr/blob/main/ROADMAP.md#core-mobile-framework-track)
 for the viewport/occlusion and conformance work. Tests of a gesture state machine
-or Chromium touch emulation are not real iOS/Android device validation.
+or Chromium or WebKit emulation are not real iOS/Android device validation.

@@ -439,14 +439,15 @@ Explorer node, and checks M5.8b's visible-frame contract (see
 
 | Scenario | How it is produced | Checked |
 | --- | --- | --- |
-| `page-scroll` | `scrollTo` past the canvas top, then page scale 1.5 and back so the observers run | a `visualViewport` resize observed while scrolled; both cameras, the selection and DagrCanvas's frame unchanged |
+| `page-scroll` | `scrollTo` past the canvas top, then page scale 1.5 and back so the observers run (in WebKit, a viewport 100 px shorter and back) | a `visualViewport` resize observed while scrolled; both cameras, the selection and DagrCanvas's frame unchanged |
 | `pinch-zoom` | `Emulation.setPageScaleFactor` 2, a protocol touch drag on the page, then scale 1 | a `visualViewport` resize and scrolls observed, part of the canvas hidden, everything unchanged |
-| `layout-shrink` | `Emulation.setDeviceMetricsOverride` at 60% height | the canvas partly below the layout viewport, everything unchanged |
+| `layout-shrink` | `Emulation.setDeviceMetricsOverride` at 60% height (in WebKit, `setViewportSize`) | the canvas partly below the layout viewport, everything unchanged |
 | `zoom-200-emulated` | metrics override at half the CSS size and twice the DPR | DagrCanvas takes the new ratio, resizes its buffer, keeps its camera; Explorer keeps the selection |
 | `visual-shrink-attempt` | `Emulation.setVisibleSize` at 60% height | recorded as reproduced or not; if it was, part of the canvas hidden and DagrCanvas's frame shorter, otherwise everything unchanged |
 
 Run it with the same dependencies as the input check:
-`DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/visible-frame-check.mjs`.
+`DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/visible-frame-check.mjs`,
+with `--browser=webkit` for WebKit.
 
 The 2026-11-01 run on Linux (WSL2), Chromium 148.0.7778.96 headless with
 SwiftShader, DagrCanvas on WebGL2, passed all ten runs (five scenarios at
@@ -467,6 +468,20 @@ the browser had rendered a frame after the change, so the check now waits
 two animation frames before its first read. It then passed 8 runs of 8, with
 `setVisibleSize` again not reproduced at either size, and still fails when
 the page stops listening for `visualViewport` events.
+
+`--browser=webkit` launches Playwright's WebKit, which has no DevTools
+protocol: `page-scroll` and `layout-shrink` resize the viewport through
+Playwright instead, and the three rows that need the protocol are recorded as
+`n/a`. On 2026-12-17 on the same Apple M4, WebKit 27.2 (Playwright 1.66)
+headless passed 4 with 6 `n/a` in 4 runs of 4, DagrCanvas on WebGPU (recorded,
+not required): each viewport resize fired a `visualViewport` resize, with the
+page scrolled 100 px past the canvas's top (checked both shorter and restored)
+or the canvas running below the shorter layout viewport, and both cameras, the
+selection and DagrCanvas's frame stayed put. Taking out
+`visualViewportInset`'s subtraction of what the layout viewport hides fails
+the WebKit run at `page-scroll`. Chromium 160 still passed all ten rows.
+WebKit on a desktop is not Safari on a phone: pinch-zoom, real zoom and a
+software keyboard stay unverified there.
 
 ## Running the overlay harness
 
