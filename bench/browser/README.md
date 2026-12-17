@@ -447,7 +447,9 @@ Explorer node, and checks M5.8b's visible-frame contract (see
 
 Run it with the same dependencies as the input check:
 `DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/visible-frame-check.mjs`,
-with `--browser=webkit` for WebKit.
+with `--browser=webkit` for WebKit. `--require-webgpu` fails every row
+unless DagrCanvas drew on `webgpu` and the page's default adapter reports
+`isFallbackAdapter: false`.
 
 The 2026-11-01 run on Linux (WSL2), Chromium 148.0.7778.96 headless with
 SwiftShader, DagrCanvas on WebGL2, passed all ten runs (five scenarios at
@@ -480,6 +482,11 @@ or the canvas running below the shorter layout viewport, and both cameras, the
 selection and DagrCanvas's frame stayed put. Taking out
 `visualViewportInset`'s subtraction of what the layout viewport hides fails
 the WebKit run at `page-scroll`. Chromium 160 still passed all ten rows.
+Later that day the WebKit run passed 4 with 6 `n/a` in 3 runs of 3 with
+`--require-webgpu`, so DagrCanvas's `webgpu` backend and a non-fallback
+adapter are now required rather than recorded; the same flag fails the
+Chromium 160 SwiftShader run at its first row, where DagrCanvas draws on
+WebGL2.
 WebKit on a desktop is not Safari on a phone: pinch-zoom, real zoom and a
 software keyboard stay unverified there.
 
