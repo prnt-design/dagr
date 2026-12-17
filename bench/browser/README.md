@@ -482,9 +482,10 @@ or the canvas running below the shorter layout viewport, and both cameras, the
 selection and DagrCanvas's frame stayed put. Taking out
 `visualViewportInset`'s subtraction of what the layout viewport hides fails
 the WebKit run at `page-scroll`. Chromium 160 still passed all ten rows.
-Later that day the WebKit run passed 4 with 6 `n/a` in 3 runs of 3 with
+Later that day the WebKit run passed 4 with 6 `n/a` in 6 runs of 6 with
 `--require-webgpu`, so DagrCanvas's `webgpu` backend and a non-fallback
-adapter are now required rather than recorded; the same flag fails the
+adapter (`report.json` names it: `apple`) are now required rather than
+recorded; the same flag fails the
 Chromium 160 SwiftShader run at its first row, where DagrCanvas draws on
 WebGL2.
 WebKit on a desktop is not Safari on a phone: pinch-zoom, real zoom and a

@@ -184,10 +184,9 @@ const scenarios = {
 
 let browser;
 const report = {
-  mode: ENGINE === 'webkit'
-    ? 'headless WebKit, mobile and touch emulation, viewport resizes only, correctness only'
-    : 'headless Chromium, DevTools mobile and touch emulation, correctness only',
-  requireWebgpu: REQUIRE_WEBGPU,
+  mode: `${ENGINE === 'webkit'
+    ? 'headless WebKit, mobile and touch emulation, viewport resizes only'
+    : 'headless Chromium, DevTools mobile and touch emulation'}, ${REQUIRE_WEBGPU ? 'WebGPU required' : 'correctness only'}`,
   scenarios: [],
 };
 try {
@@ -222,8 +221,11 @@ try {
         if (REQUIRE_WEBGPU) {
           const adapter = await page.evaluate(async () => {
             const found = await window.navigator.gpu?.requestAdapter();
-            return found ? { isFallbackAdapter: found.info?.isFallbackAdapter ?? found.isFallbackAdapter } : null;
+            if (!found) return null;
+            const { vendor, architecture, description } = found.info ?? {};
+            return { vendor, architecture, description, isFallbackAdapter: found.info?.isFallbackAdapter ?? found.isFallbackAdapter };
           });
+          report.adapter ??= adapter;
           assert.equal(before.canvas.backend, 'webgpu', `${stem}: DagrCanvas drew on webgpu`);
           assert.equal(adapter?.isFallbackAdapter, false, `${stem}: the adapter is not a fallback`);
         }
