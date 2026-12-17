@@ -47,8 +47,12 @@ const read = (page) => page.evaluate(() => {
   const events = probe.events.splice(0);
   return { visual: probe.visual(), events, canvas: probe.canvas(), explorer: probe.explorer() };
 });
-/** Reads until two in a row agree, so an ease or a flight has landed. */
+/**
+ * Waits two animation frames, so the change's resize steps have run, then
+ * reads until two in a row agree, so an ease or a flight has landed.
+ */
 async function settle(page) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   const { events, ...first } = await read(page);
   let last = JSON.stringify(first);
   for (let tries = 0; tries < 40; tries += 1) {
