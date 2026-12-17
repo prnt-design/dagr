@@ -82,8 +82,9 @@ const unmoved = (stem, before, ...states) => {
 
 const scenarios = {
   'page-scroll': {
-    // A page scroll fires no visualViewport event, so a zoom out and back
-    // makes both observers measure while the page is scrolled.
+    // A page scroll fires no visualViewport event, so a page scale change and
+    // back (in WebKit, a viewport resize and back) makes both observers
+    // measure while the page is scrolled.
     async run({ page, cdp }) {
       await page.evaluate(() => {
         const top = document.querySelector('#canvas').getBoundingClientRect().top + window.scrollY;
@@ -92,20 +93,20 @@ const scenarios = {
       await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1.5 });
       await cdp.send('Emulation.setPageScaleFactor', { pageScaleFactor: 1 });
     },
-    async webkit({ page, viewport }) {
+    async webkit({ page, viewport, steps }) {
       await page.evaluate(() => {
         const top = document.querySelector('#canvas').getBoundingClientRect().top + window.scrollY;
         window.scrollTo(0, top + 100);
       });
       await page.setViewportSize({ width: viewport.width, height: viewport.height - 100 });
-      await settle(page);
+      steps.push({ step: 'shorter', ...(await settle(page)) });
       await page.setViewportSize({ width: viewport.width, height: viewport.height });
     },
     check(stem, before, steps, after) {
       assert.ok(after.visual.canvasBox.top < 0, `${stem}: canvas partly above the layout viewport`);
       assert.equal(after.visual.scale, 1, `${stem}: zoom reset`);
-      assert.ok(after.events.includes('resize'), `${stem}: visualViewport resize observed while scrolled`);
-      unmoved(stem, before, after);
+      for (const state of [...steps, after]) assert.ok(state.events.includes('resize'), `${stem}: visualViewport resize observed while scrolled`);
+      unmoved(stem, before, ...steps, after);
     },
   },
   'pinch-zoom': {
