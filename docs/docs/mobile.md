@@ -205,4 +205,4 @@ safe areas are still to come.
 
 See the [roadmap](https://github.com/prnt-design/dagr/blob/main/ROADMAP.md#core-mobile-framework-track)
 for the viewport/occlusion and conformance work. Tests of a gesture state machine
-or Chromium touch emulation are not real iOS/Android device validation.
+or Chromium or WebKit emulation are not real iOS/Android device validation.

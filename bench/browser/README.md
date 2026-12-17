@@ -446,7 +446,8 @@ Explorer node, and checks M5.8b's visible-frame contract (see
 | `visual-shrink-attempt` | `Emulation.setVisibleSize` at 60% height | recorded as reproduced or not; if it was, part of the canvas hidden and DagrCanvas's frame shorter, otherwise everything unchanged |
 
 Run it with the same dependencies as the input check:
-`DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/visible-frame-check.mjs`.
+`DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/visible-frame-check.mjs`,
+with `--browser=webkit` for WebKit.
 
 The 2026-11-01 run on Linux (WSL2), Chromium 148.0.7778.96 headless with
 SwiftShader, DagrCanvas on WebGL2, passed all ten runs (five scenarios at
@@ -474,12 +475,13 @@ Playwright instead, and the three rows that need the protocol are recorded as
 `n/a`. On 2026-12-17 on the same Apple M4, WebKit 27.2 (Playwright 1.66)
 headless passed 4 with 6 `n/a` in 4 runs of 4, DagrCanvas on WebGPU (recorded,
 not required): each viewport resize fired a `visualViewport` resize, with the
-page scrolled 100 px past the canvas's top (checked both shorter and
-restored) or the canvas running below the shorter layout viewport, and both
-cameras, the selection and DagrCanvas's frame stayed put. Taking out `visualViewportInset`'s subtraction of what the
-layout viewport hides fails the WebKit run at `page-scroll`. Chromium 160
-still passed all ten rows. WebKit on a desktop is not Safari on a phone:
-pinch-zoom, real zoom and a software keyboard stay unverified there.
+page scrolled 100 px past the canvas's top (checked both shorter and restored)
+or the canvas running below the shorter layout viewport, and both cameras, the
+selection and DagrCanvas's frame stayed put. Taking out
+`visualViewportInset`'s subtraction of what the layout viewport hides fails
+the WebKit run at `page-scroll`. Chromium 160 still passed all ten rows.
+WebKit on a desktop is not Safari on a phone: pinch-zoom, real zoom and a
+software keyboard stay unverified there.
 
 ## Running the overlay harness
 
