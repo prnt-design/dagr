@@ -3,7 +3,11 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+// Each test spawns git and the gate in a fresh repo. A CI runner once stalled
+// one of them past the 5 s default while its siblings took about 1 s.
+vi.setConfig({ testTimeout: 30_000 });
 
 const source = fileURLToPath(new URL('../', import.meta.url));
 let root: string;
