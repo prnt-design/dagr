@@ -427,9 +427,9 @@ them. Later that day the six rows passed twice more with `--require-webgpu`,
 which failed at the first row when `forceWebGLFor` in the render source
 returned true (the same run without the flag passed, on `webgl2`), when a
 scratch copy of the check read the adapter as a fallback, and in launched
-Chromium. That is
-WebKit's sizing on a desktop GPU, not Safari on a phone: the
-drawing buffer's GPU memory and a phone's frame budget stay unmeasured.
+Chromium. The WebKit runs show WebKit's sizing on a desktop GPU, not Safari
+on a phone: the drawing buffer's GPU memory and a phone's frame budget stay
+unmeasured.
 
 ## Visible frame check
 
@@ -441,7 +441,7 @@ Explorer node, and checks M5.8b's visible-frame contract (see
 | --- | --- | --- |
 | `page-scroll` | `scrollTo` past the canvas top, then page scale 1.5 and back so the observers run (in WebKit, a viewport 100 px shorter and back) | a `visualViewport` resize observed while scrolled; both cameras, the selection and DagrCanvas's frame unchanged |
 | `pinch-zoom` | `Emulation.setPageScaleFactor` 2, a protocol touch drag on the page, then scale 1 | a `visualViewport` resize and scrolls observed, part of the canvas hidden, everything unchanged |
-| `layout-shrink` | `Emulation.setDeviceMetricsOverride` at 60% height (in WebKit, `setViewportSize`) | the canvas partly below the layout viewport, everything unchanged |
+| `layout-shrink` | `Emulation.setDeviceMetricsOverride` at 60% height (in WebKit, `setViewportSize`) | a `visualViewport` resize observed, the layout viewport shorter and the canvas partly below it, everything unchanged |
 | `zoom-200-emulated` | metrics override at half the CSS size and twice the DPR | DagrCanvas takes the new ratio, resizes its buffer, keeps its camera; Explorer keeps the selection |
 | `visual-shrink-attempt` | `Emulation.setVisibleSize` at 60% height | recorded as reproduced or not; if it was, part of the canvas hidden and DagrCanvas's frame shorter, otherwise everything unchanged |
 
@@ -452,7 +452,7 @@ unless DagrCanvas drew on `webgpu` and the page's default adapter reports
 `isFallbackAdapter: false`.
 
 The 2026-11-01 run on Linux (WSL2), Chromium 148.0.7778.96 headless with
-SwiftShader, DagrCanvas on WebGL2, passed all ten runs (five scenarios at
+SwiftShader, DagrCanvas on WebGL2, passed all ten rows (five scenarios at
 two sizes).
 `setVisibleSize` did not change `visualViewport` at either size, so a visual
 viewport smaller than the layout viewport at scale 1, the shape of an
