@@ -398,6 +398,7 @@ try {
       // camera stretched into the new box.
       const sizedToHost = async (state, stem) => {
         const box = await page.locator(SURFACES.canvas.selector).boundingBox();
+        assert.ok(box, `${stem}: the canvas has a bounding box`);
         assert.ok(Math.abs(state.viewport.width - box.width) < 1 && Math.abs(state.viewport.height - box.height) < 1,
           `${stem}: the camera viewport follows the resize`);
       };
