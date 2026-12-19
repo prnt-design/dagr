@@ -235,7 +235,7 @@ try {
       }
 
       // Returns the camera two frames after focusNode, and once it has settled.
-      const flight = async (surface, motion, id) => {
+      const flight = async (surface, motion, id, stem = `${surface}-reduced-motion-${size}`) => {
         await page.emulateMedia({ reducedMotion: motion });
         // WebKit updates a MediaQueryList the page already holds, as Explorer
         // does, only with the next rendered frame.
@@ -256,7 +256,7 @@ try {
           }
           return { early, late };
         }, { probe: SURFACES[surface].probe, id });
-        assert.ok(result, `${surface}-reduced-motion-${size}: focusNode found node ${id}`);
+        assert.ok(result, `${stem}: focusNode found node ${id}`);
         return result;
       };
       const at = (one, two) => Math.abs(one.scale - two.scale) < 1e-9
@@ -614,7 +614,7 @@ try {
         const stem = `${surface}-lost-capture-pinch-${size}`;
         // From focusNode's zoom, landed at once, so the closing pinch below
         // has room before Explorer's minimum.
-        await flight(surface, 'reduce', 'b');
+        await flight(surface, 'reduce', 'b', stem);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const { host, x, y } = await centre(surface);
         await host.focus();
@@ -660,7 +660,7 @@ try {
       for (const surface of gestureSurfaces('lost-capture-drag-pinch')) {
         const stem = `${surface}-lost-capture-drag-pinch-${size}`;
         // As in the pinch row, so the closing pinch has room before Explorer's minimum.
-        await flight(surface, 'reduce', 'b');
+        await flight(surface, 'reduce', 'b', stem);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const { host, x, y } = await centre(surface);
         await host.focus();
