@@ -96,8 +96,8 @@ try {
         && window.__dagrMobile?.canvasTwoFinger?.().scale > 0 && window.__dagrMobile?.explorer?.().scale > 0
         && window.__dagrMobile?.controlled?.().scale > 0));
       const error = await page.evaluate(() => window.__dagrMobile.error);
-      assert.equal(error, undefined, 'renderer initialized');
       const size = `${width}x${height}-dpr${deviceScaleFactor}`;
+      assert.equal(error, undefined, `${size}: renderer initialized`);
       const drawn = await page.evaluate(async () => {
         const found = await window.navigator.gpu?.requestAdapter();
         const { vendor, architecture, device, description, isFallbackAdapter } = found?.info ?? {};
@@ -130,7 +130,7 @@ try {
           window.setTimeout(() => resolve(JSON.stringify([window.scrollY, window.__dagrMobile[probe]().center]) === before), 100);
         }), SURFACES[surface].probe);
         const box = await host.boundingBox();
-        assert.ok(box);
+        assert.ok(box, `${surface}-${size}: the surface has a bounding box`);
         return { host, x: box.x + box.width / 2, y: box.y + box.height / 2 };
       };
       // Returns whether the Explorer viewport marked itself as dragging mid-swipe.
@@ -186,7 +186,7 @@ try {
       const tapNode = async () => {
         await centre('explorer');
         const box = await node.boundingBox();
-        assert.ok(box);
+        assert.ok(box, `explorer-focus-${size}: node ${nodeId} has a bounding box`);
         await tap(box.x + box.width / 2, box.y + box.height / 2);
       };
       const focused = () => page.evaluate((selector) => document.querySelector(selector).contains(document.activeElement), SURFACES.explorer.selector);
@@ -377,7 +377,7 @@ try {
         assert.ok(otherId !== null && otherId !== id, `${stem}: focus moves to another node`);
         await centre('controlled');
         const box = await page.locator(`#explorer-controlled [data-node-id="${otherId}"]`).boundingBox();
-        assert.ok(box);
+        assert.ok(box, `${stem}: node ${otherId} has a bounding box`);
         await tap(box.x + box.width / 2, box.y + box.height / 2);
         assert.deepEqual(await requests(), [id, otherId], `${stem}: a tap asks the owner for node ${otherId}`);
         await unselected('tap');
@@ -398,6 +398,7 @@ try {
       // camera stretched into the new box.
       const sizedToHost = async (state, stem) => {
         const box = await page.locator(SURFACES.canvas.selector).boundingBox();
+        assert.ok(box, `${stem}: the canvas has a bounding box`);
         assert.ok(Math.abs(state.viewport.width - box.width) < 1 && Math.abs(state.viewport.height - box.height) < 1,
           `${stem}: the camera viewport follows the resize`);
       };
