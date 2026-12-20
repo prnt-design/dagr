@@ -257,7 +257,7 @@ try {
         // WebKit updates a MediaQueryList the page already holds, as Explorer
         // does, only with the next rendered frame.
         await settle();
-        const result = await page.evaluate(async ({ probe, id }) => {
+        const result = await named(`${stem}: focusNode on ${id}`, page.evaluate(async ({ probe, id }) => {
           const read = () => window.__dagrMobile[probe]();
           const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
           if (!window.__dagrMobile[`${probe}Focus`](id)) return null;
@@ -272,7 +272,7 @@ try {
             late = next;
           }
           return { early, late };
-        }, { probe: SURFACES[surface].probe, id });
+        }, { probe: SURFACES[surface].probe, id }));
         assert.ok(result, `${stem}: focusNode found node ${id}`);
         return result;
       };
@@ -468,7 +468,7 @@ try {
           await page.emulateMedia({ reducedMotion: 'reduce' });
           await settle();
           const target = selected === 'c' ? 'b' : 'c';
-          const focused = await page.evaluate((id) => window.__dagrMobile.explorerFocus(id), target);
+          const focused = await named(`${stem}: focusNode on ${target}`, page.evaluate((id) => window.__dagrMobile.explorerFocus(id), target));
           assert.ok(focused, `${stem}: focusNode found node ${target}`);
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           flown = true;
