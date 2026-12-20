@@ -128,10 +128,21 @@ try {
         const host = page.locator(SURFACES[surface].selector);
         await host.evaluate((element) => element.scrollIntoView({ block: 'center' }));
         await settle();
-        await page.waitForFunction((probe) => new Promise((resolve) => {
-          const before = JSON.stringify([window.scrollY, window.__dagrMobile[probe]().center]);
-          window.setTimeout(() => resolve(JSON.stringify([window.scrollY, window.__dagrMobile[probe]().center]) === before), 100);
-        }), SURFACES[surface].probe);
+        // waitForFunction stops at the first returned Promise whatever it
+        // resolves to, so the Promise resolves only once 100 ms pass unchanged.
+        await named(`${surface}-${size}: the page and camera come to rest`, page.waitForFunction((probe) => new Promise((resolve) => {
+          const sample = () => JSON.stringify([window.scrollY, window.__dagrMobile[probe]().center]);
+          let before = sample();
+          const check = () => {
+            const now = sample();
+            if (now === before) resolve(true);
+            else {
+              before = now;
+              window.setTimeout(check, 100);
+            }
+          };
+          window.setTimeout(check, 100);
+        }), SURFACES[surface].probe));
         const box = await host.boundingBox();
         assert.ok(box, `${surface}-${size}: the surface has a bounding box`);
         return { host, x: box.x + box.width / 2, y: box.y + box.height / 2 };
