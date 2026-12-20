@@ -131,7 +131,10 @@ try {
         // waitForFunction stops at the first returned Promise whatever it
         // resolves to, so the Promise resolves only once 100 ms pass unchanged.
         await named(`${surface}-${size}: the page and camera come to rest`, page.waitForFunction((probe) => new Promise((resolve) => {
-          const sample = () => JSON.stringify([window.scrollY, window.__dagrMobile[probe]().center]);
+          const sample = () => {
+            const { center, scale } = window.__dagrMobile[probe]();
+            return JSON.stringify([window.scrollY, center, scale]);
+          };
           let before = sample();
           const check = () => {
             const now = sample();
