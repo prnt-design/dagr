@@ -66,6 +66,9 @@ body{margin:0;padding:8px;font:14px system-ui}h1{font-size:18px}h2{font-size:16p
 section{border:1px solid #bbb}button{font:inherit}
 </style></head><body><div id="root"></div><script src="/app.js"></script></body></html>`);
 const files = { '/': ['index.html', 'text/html'], '/app.js': ['app.js', 'text/javascript'], '/app.css': ['app.css', 'text/css'] };
+const named = (label, waiting) => waiting.catch((error) => {
+  throw new Error(`${label}: ${error.message}`, { cause: error });
+});
 let browser;
 const report = {
   mode: CDP ? `attached Chrome touch emulation at ${CDP}, WebGPU required`
@@ -92,11 +95,11 @@ try {
       });
       const page = await context.newPage();
       await page.goto(ORIGIN);
-      await page.waitForFunction(() => window.__dagrMobile?.error || (window.__dagrMobile?.canvas?.().scale > 0
-        && window.__dagrMobile?.canvasTwoFinger?.().scale > 0 && window.__dagrMobile?.explorer?.().scale > 0
-        && window.__dagrMobile?.controlled?.().scale > 0));
-      const error = await page.evaluate(() => window.__dagrMobile.error);
       const size = `${width}x${height}-dpr${deviceScaleFactor}`;
+      await named(`${size}: every surface reports a scale`, page.waitForFunction(() => window.__dagrMobile?.error
+        || (window.__dagrMobile?.canvas?.().scale > 0 && window.__dagrMobile?.canvasTwoFinger?.().scale > 0
+        && window.__dagrMobile?.explorer?.().scale > 0 && window.__dagrMobile?.controlled?.().scale > 0)));
+      const error = await page.evaluate(() => window.__dagrMobile.error);
       assert.equal(error, undefined, `${size}: renderer initialized`);
       const drawn = await page.evaluate(async () => {
         const found = await window.navigator.gpu?.requestAdapter();
@@ -406,7 +409,7 @@ try {
       // The plane is composited exactly while a flight or drag moves it, so this
       // waits out a flight however far apart software rendering spaces its
       // frames, which a quiet interval like centre's does not.
-      const explorerAtRest = () => page.waitForFunction(() => new Promise((resolve) => {
+      const explorerAtRest = () => named(`explorer-${size}: the plane comes to rest`, page.waitForFunction(() => new Promise((resolve) => {
         const plane = document.querySelector('#explorer [data-dagr-explorer="plane"]');
         let last = null;
         let still = 0;
@@ -417,7 +420,7 @@ try {
           else requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
-      }));
+      })));
       const nodeOnScreen = async (surface, farthest) => {
         const { host } = await centre(surface);
         if (surface === 'explorer') await explorerAtRest();
