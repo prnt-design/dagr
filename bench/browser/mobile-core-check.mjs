@@ -450,7 +450,9 @@ try {
           const selected = (await read('explorer')).selectedId;
           await page.emulateMedia({ reducedMotion: 'reduce' });
           await settle();
-          await page.evaluate((id) => window.__dagrMobile.explorerFocus(id), selected === 'c' ? 'b' : 'c');
+          const target = selected === 'c' ? 'b' : 'c';
+          const focused = await page.evaluate((id) => window.__dagrMobile.explorerFocus(id), target);
+          assert.ok(focused, `${stem}: focusNode found node ${target}`);
           await page.emulateMedia({ reducedMotion: 'no-preference' });
           flown = true;
           hit = await nodeOnScreen(surface, farthest);
