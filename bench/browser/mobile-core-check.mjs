@@ -121,7 +121,8 @@ try {
         return [];
       };
       const settle = () => page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-      const read = (surface) => page.evaluate((name) => window.__dagrMobile[name](), SURFACES[surface].probe);
+      const read = (surface) => named(`${surface}-${size}: read ${SURFACES[surface].probe}`,
+        page.evaluate((name) => window.__dagrMobile[name](), SURFACES[surface].probe));
       const scrollY = () => page.evaluate(() => window.scrollY);
       // Puts the surface's centre mid-viewport, with the page and the camera at rest.
       const centre = async (surface) => {
@@ -371,7 +372,7 @@ try {
         const requests = () => page.evaluate(() => window.__dagrMobile.controlledRequests());
         const pressed = () => page.locator('#explorer-controlled [aria-pressed="true"]').count();
         const owner = async (id) => {
-          await page.evaluate((next) => window.__dagrMobile.controlledSelect(next), id);
+          await named(`${stem}: controlledSelect ${id}`, page.evaluate((next) => window.__dagrMobile.controlledSelect(next), id));
           await settle();
         };
         await centre('controlled');
@@ -444,7 +445,7 @@ try {
         let points;
         if (surface === 'canvas') {
           const origin = await page.locator('#canvas canvas').first().boundingBox();
-          points = (await page.evaluate(() => window.__dagrMobile.canvasNodes()))
+          points = (await named(`canvas-${size}: read canvasNodes`, page.evaluate(() => window.__dagrMobile.canvasNodes())))
             .map(({ id, x, y }) => ({ id, x: origin.x + x, y: origin.y + y }));
         } else {
           points = await page.locator('#explorer [data-dagr-explorer="node"]').evaluateAll((elements) => elements.map((element) => {
@@ -500,7 +501,7 @@ try {
         // flight still for longer than centre waits.
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await settle();
-        assert.ok(await page.evaluate(() => window.__dagrMobile.canvasFit()), `${stem}: the graph fits`);
+        assert.ok(await named(`${stem}: fit`, page.evaluate(() => window.__dagrMobile.canvasFit())), `${stem}: the graph fits`);
         await page.emulateMedia({ reducedMotion: 'no-preference' });
         const tapped = await tapNodeUnder('canvas', stem, false, true);
         const box = await page.locator('#canvas canvas').first().boundingBox();
