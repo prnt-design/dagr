@@ -20,7 +20,13 @@
  * node bench/browser/windows-chrome.mjs --headless          # on WSL2, leave running
  * DAGR_CDP=http://127.0.0.1:9445 node bench/browser/gpu-hover.mjs
  *   # [--nodes=10000] [--samples=200] [--dpr=1,2] [--control]
+ * node bench/browser/gpu-hover.mjs --browser=webkit           # [--control]
  * ```
+ *
+ * The browser is Playwright's own Chromium unless `DAGR_CHROMIUM` names another
+ * executable, `DAGR_CHROMIUM_ARGS` adds launch flags and `DAGR_CDP` attaches to
+ * a running Chrome. `--browser=webkit` launches Playwright's WebKit instead, and
+ * takes none of the three.
  *
  * `--control` takes the reference from 9 CSS pixels right of the pointer, and
  * exits non-zero unless that run fails, so a pass is not a check that cannot
@@ -38,7 +44,7 @@ import { fileURLToPath } from 'node:url';
 
 const DEPS = process.env.DAGR_BROWSER_DEPS ?? fileURLToPath(new URL('.', import.meta.url));
 const require = createRequire(join(DEPS, 'package.json'));
-const { chromium } = require('playwright-core');
+const { chromium, webkit } = require('playwright-core');
 const esbuild = require('esbuild');
 
 const ROOT = fileURLToPath(new URL('../..', import.meta.url));
@@ -46,6 +52,10 @@ const ORIGIN = 'http://127.0.0.1:8733';
 const CDP = process.env.DAGR_CDP;
 const EXECUTABLE = process.env.DAGR_CHROMIUM;
 const LAUNCH_ARGS = (process.env.DAGR_CHROMIUM_ARGS ?? '').split(' ').filter(Boolean);
+const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
+if (!(ENGINE === 'chromium' || (ENGINE === 'webkit' && CDP === undefined && EXECUTABLE === undefined && LAUNCH_ARGS.length === 0))) {
+  throw new Error('--browser is chromium or webkit, and DAGR_CDP, DAGR_CHROMIUM and DAGR_CHROMIUM_ARGS apply only to Chromium');
+}
 const VIEWPORT = { width: 1280, height: 720 };
 const ANSWER_MS = 3_000;
 
@@ -243,7 +253,9 @@ async function run(browser, bundle, ratio) {
 
 const bundle = await bundlePage();
 const browser =
-  CDP === undefined
+  ENGINE === 'webkit'
+    ? await webkit.launch({ headless })
+    : CDP === undefined
     ? await chromium.launch({
         headless,
         args: LAUNCH_ARGS,
@@ -253,6 +265,7 @@ const browser =
 const runs = [];
 for (const ratio of ratios) runs.push(await run(browser, bundle, ratio));
 const launch = {
+  engine: ENGINE,
   browserVersion: browser.version(),
   ...(CDP === undefined ? { mode: headless ? 'headless' : 'headed', args: LAUNCH_ARGS } : { attached: CDP }),
 };
