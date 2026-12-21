@@ -261,7 +261,9 @@ try {
         const result = await named(`${stem}: focusNode on ${id}`, page.evaluate(async ({ probe, id }) => {
           const read = () => window.__dagrMobile[probe]();
           const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-          if (!window.__dagrMobile[`${probe}Focus`](id)) return null;
+          const focus = window.__dagrMobile[`${probe}Focus`];
+          if (typeof focus !== 'function') throw new Error(`no ${probe}Focus helper on the page`);
+          if (!focus(id)) return null;
           await frame();
           await frame();
           const early = read();
