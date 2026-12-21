@@ -545,7 +545,7 @@ camera, not picking during node animation or actual pointer event dispatch.
 pnpm --filter @prnt/dagr-render build          # the page imports from dist
 npm --prefix bench/browser install --no-save playwright-core
 python3 -m http.server 8733               # from the REPO ROOT
-node bench/browser/backend-probe.mjs [screenshot.png] [--headed]
+node bench/browser/backend-probe.mjs [screenshot.png] [--headed] [--browser=webkit]
 ```
 
 The browser is Playwright's default Chromium (`npx playwright-core install
@@ -555,7 +555,9 @@ one. A box without a GPU still needs the flags the 2026-08-23 run below used:
 `DAGR_CHROMIUM_ARGS="--no-sandbox --use-angle=swiftshader --enable-unsafe-swiftshader"`.
 `DAGR_BROWSER_DEPS` points at a directory whose `node_modules` holds
 `playwright-core`, if not this one. `DAGR_CDP` attaches to a Chrome that is
-already running instead; see the WSL2 section below. The output starts with
+already running instead; see the WSL2 section below. `--browser=webkit`
+launches Playwright's WebKit instead (`playwright-core install webkit`), and
+refuses the three Chromium variables. The output starts with
 the browser version, executable, mode and flags (when attached: the endpoint
 and the user agent, with the flags in the helper's own output), and the
 adapter's vendor and architecture, because a backend result without them
@@ -2337,6 +2339,42 @@ frames late, as node picks do. Revisit this if a measured hover or click
 workload on `DagrCanvas`'s own routes misses ticks, or for graphs well past
 10,000 nodes. Not measured: hover's one rebuild in six frames, `DagrCanvas`'s
 routes, the AMD integrated graphics, and WebGL2.
+
+## Parity and picking in WebKit
+
+```
+node bench/browser/backend-probe.mjs --browser=webkit --pick
+node bench/browser/backend-probe.mjs --browser=webkit --parity
+```
+
+On 2026-12-20, on an Apple M4 Mac mini (macOS 27.2.1) in Playwright 1.66.1's
+WebKit 27.2, headless (a desktop WebKit, not Safari on a phone): `navigator.gpu` gives an adapter that is not a fallback
+(vendor `apple`), and `'auto'` and `'webgpu'` both come up on `webgpu`, with
+the same three pixel counts as `'webgl2'` (10,780 lit, 3,908 amber, 2,432
+blue).
+
+**`--pick` passes there.** In 2 of 2 runs every pick agreed with the shapes'
+distance functions on both backends, at device pixel ratio 1 and 2 and at
+zoom 1, 0.5 and 1.2 (9,532, 9,550 and 9,467 picks per row), and the
+stale-camera control failed on both backends at both zooms, as it must.
+
+**`--parity` does not pass reliably there, so it is not recorded as a WebKit
+parity result.** In 3 runs, one passed every check and control. The other two
+each failed three or four of the fifteen calls that draw the scene over three
+frames: the check itself once, and the curve, layer and ratio controls failing
+on more than what each changes. Every check that draws a single frame passed
+in all three runs. The failures all sit on the second frame, the first drawn
+after a `requestAnimationFrame`. Repeating the three-frame check 30 times on
+one page failed 7 and 6 times in two runs, each identically. A diagnostic
+page that kept both sides' frames showed the cause: WebGPU's second frame,
+read back through `drawImage` straight after `render()`, was byte-identical to
+its first, while the WebGL2 side's matched its own flow. With the read
+moved two frames after the draw, none of 30 runs returned a stale frame, and
+neither did 30 runs of the WebGPU side drawn alone with the page's own timing.
+So the miss depends on timing the page does not control, and the comparison
+cannot tell a stale read from a wrong frame. Next: read each WebGPU frame back
+once the GPU has finished it rather than in the same task, and confirm in
+Chrome that the parity counts above do not change.
 
 ## Frame profile on WebGPU (M4.10a)
 
