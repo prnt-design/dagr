@@ -2358,10 +2358,21 @@ distance functions on both backends, at device pixel ratio 1 and 2 and at
 zoom 1, 0.5 and 1.2 (9,532, 9,550 and 9,467 picks per row), and the
 stale-camera control failed on both backends at both zooms, as it must.
 
-**`--parity` does not pass reliably there, so it is not recorded as a WebKit
-parity result.** In 3 runs, one passed every check and control. The other two
-each failed three or four of the fifteen calls that draw the scene over three
-frames: the check itself once, and the curve, layer and ratio controls failing
+**`--parity` passes there since 2026-12-21, after it first did not.** The
+page now draws each WebGPU frame, waits for the device's queue to drain
+(`onSubmittedWorkDone`), then draws the same frame again and reads it in that
+task. Reading later instead fails in Chrome, whose WebGPU canvas reads back
+transparent once the task ends, and a read one frame behind now returns the
+same frame. On the same machine and WebKit, 7 of 7 runs passed every check
+and control, and repeating the three-frame check on one page failed 0 of 30,
+0 of 30 and 0 of 100 times, where the page before the change failed 2 and 1
+of 30 (and one of two whole runs that day). In Chrome 159.0.8154.110 headless (`DAGR_CHROMIUM` naming Google
+Chrome) the whole `--parity` output was byte-identical before and after the
+change, and 0 of 100 repeated checks failed. `--pick` still passes in both.
+
+What the first runs found, on 2026-12-20: in 3 runs, one passed every check
+and control. The other two each failed three or four of the fifteen calls that
+draw the scene over three frames: the check itself once, and the curve, layer and ratio controls failing
 on more than what each changes. Every check that draws a single frame passed
 in all three runs. The failures all sit on the second frame, the first drawn
 after a `requestAnimationFrame`. Repeating the three-frame check 30 times on
@@ -2371,10 +2382,9 @@ read back through `drawImage` straight after `render()`, was byte-identical to
 its first, while the WebGL2 side's matched its own flow. With the read
 moved two frames after the draw, none of 30 runs returned a stale frame, and
 neither did 30 runs of the WebGPU side drawn alone with the page's own timing.
-So the miss depends on timing the page does not control, and the comparison
-cannot tell a stale read from a wrong frame. Next: read each WebGPU frame back
-once the GPU has finished it rather than in the same task, and confirm in
-Chrome that the parity counts above do not change.
+So the miss depended on timing the page did not control, and the comparison
+could not tell a stale read from a wrong frame, which is what the change above
+removes.
 
 ## Frame profile on WebGPU (M4.10a)
 

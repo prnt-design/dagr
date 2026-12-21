@@ -131,6 +131,28 @@
         return ctx.getImageData(0, 0, scratch.width, scratch.height).data;
       };
 
+      // In WebKit a `drawImage` of a WebGPU canvas straight after `render()`
+      // sometimes returns the frame before. Chrome cannot be read later
+      // instead: once the task ends its WebGPU canvas reads back transparent.
+      // So a WebGPU frame is drawn, the device's queue drained, and the same
+      // frame drawn again and read in that task, where a read one frame
+      // behind still returns this frame. The renderer keeps its GPUDevice to
+      // itself, so the page notes the last one requested.
+      let lastDevice = null;
+      if (typeof GPUAdapter !== 'undefined') {
+        const requestDevice = GPUAdapter.prototype.requestDevice;
+        GPUAdapter.prototype.requestDevice = async function (...args) {
+          lastDevice = await requestDevice.apply(this, args);
+          return lastDevice;
+        };
+      }
+      const renderSettled = async (renderer) => {
+        renderer.render();
+        if (renderer.backend !== 'webgpu') return;
+        await lastDevice.queue.onSubmittedWorkDone();
+        renderer.render();
+      };
+
       /**
        * Builds a renderer under one preference, draws one frame, and counts
        * what reached the canvas.
@@ -614,7 +636,7 @@
               dashFlowPixels,
             });
           }
-          renderer.render();
+          await renderSettled(renderer);
           frames.push(readPixels(canvas));
         }
         const reported = renderer.backend;
