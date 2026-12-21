@@ -2003,6 +2003,7 @@ at 10,000 nodes is the next section.
 pnpm build
 npm --prefix bench/browser install --no-save playwright-core esbuild
 DAGR_CDP=http://127.0.0.1:9445 node bench/browser/gpu-hover.mjs   # [--nodes=10000] [--samples=200] [--dpr=1,2] [--control]
+node bench/browser/gpu-hover.mjs --browser=webkit                  # [--control]
 ```
 
 `gpu-hover.mjs` checks the path a consumer gets rather than the pass alone:
@@ -2059,6 +2060,22 @@ and at most 3.3 to 12.4 ms. The page logged the same `Vertex attribute
 headless with the full 250 samples, failed all 250 at both ratios. These are
 historical results from the 2026-10-29 source and Apple M4, not a rerun of
 current source or evidence for the current PC.
+
+**In WebKit, 2026-12-21:** `--browser=webkit` launches Playwright's WebKit
+instead of Chromium (`playwright-core install webkit`), and takes none of
+`DAGR_CDP`, `DAGR_CHROMIUM` or `DAGR_CHROMIUM_ARGS`. On the same Apple M4 Mac
+mini, now on macOS 27.2.1, Playwright 1.66.1's WebKit 27.2 headless (a desktop
+WebKit, not Safari on a phone), `renderer.backend` `webgpu`, adapter `apple`
+(WebKit names no architecture or device), `isFallbackAdapter: false`: three
+runs, each at device pixel ratio 1 and 2 with 200 node and 50 background
+samples, all passed, every hover and every click naming the expected node or
+background, with 500 `pickNode` calls per run and the same skips as Chrome
+(59 ambiguous at ratio 1, none at 2, none empty). From the `pointermove` to
+the `onNodeHover` call took 2 ms at the median, 2 to 3 ms at the 95th
+percentile and at most 3 to 5 ms; WebKit's `performance.now()` here steps in
+whole milliseconds, so these are coarser than the Chrome figures. The page
+logged the same `Vertex attribute "position"` warning once per run and no
+page error. The control failed all 250 samples at both ratios.
 
 This is the hover demonstration, not the pricing: the latency is what a user
 waits for with nothing else moving, not what a pick costs a frame, and it
