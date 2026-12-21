@@ -20,14 +20,15 @@
  * pnpm --filter @prnt/dagr-render build      # the page imports from dist
  * npm --prefix bench/browser install --no-save playwright-core
  * python3 -m http.server 8733           # from the REPO ROOT
- * node bench/browser/backend-probe.mjs  # [screenshot.png] [--headed] [--parity] [--pick]
+ * node bench/browser/backend-probe.mjs  # [screenshot.png] [--headed] [--parity] [--pick] [--browser=webkit]
  * ```
  *
  * Pass a path to write the drawn frame there as a PNG. The browser is
  * Playwright's own Chromium unless `DAGR_CHROMIUM` names another executable,
  * and `DAGR_CHROMIUM_ARGS` adds space-separated launch flags. `DAGR_CDP`, a
  * DevTools endpoint such as `windows-chrome.mjs` prints, attaches to a running
- * Chrome instead of launching one. The output
+ * Chrome instead of launching one. `--browser=webkit` launches Playwright's
+ * WebKit instead, and takes none of the three. The output
  * records the browser, mode and flags, because a backend result without them
  * cannot be reproduced. `--parity` adds M4.9b's backend comparison and exits
  * non-zero unless it passes and all one hundred and forty of its
@@ -104,7 +105,7 @@ import { fileURLToPath } from 'node:url';
 
 const DEPS = process.env.DAGR_BROWSER_DEPS ?? fileURLToPath(new URL('.', import.meta.url));
 const require = createRequire(join(DEPS, 'package.json'));
-const { chromium } = require('playwright-core');
+const { chromium, webkit } = require('playwright-core');
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const ORIGIN = 'http://127.0.0.1:8733';
@@ -112,6 +113,10 @@ const ORIGIN = 'http://127.0.0.1:8733';
 const EXECUTABLE = process.env.DAGR_CHROMIUM;
 const LAUNCH_ARGS = (process.env.DAGR_CHROMIUM_ARGS ?? '').split(' ').filter(Boolean);
 const CDP = process.env.DAGR_CDP;
+const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
+if (!(ENGINE === 'chromium' || (ENGINE === 'webkit' && CDP === undefined && EXECUTABLE === undefined && LAUNCH_ARGS.length === 0))) {
+  throw new Error('--browser is chromium or webkit, and DAGR_CDP, DAGR_CHROMIUM and DAGR_CHROMIUM_ARGS apply only to Chromium');
+}
 const CONTROL_SHIFT_PX = 1 / 3;
 const EDGE_CONTROL_SHIFT_PX = 2;
 // A quarter of the dash period: wider than the band, so dash ends leave it.
@@ -580,7 +585,9 @@ if (!headless && CDP !== undefined) {
 }
 const screenshotPath = cliArgs.find((arg) => !arg.startsWith('--'));
 const browser =
-  CDP === undefined
+  ENGINE === 'webkit'
+    ? await webkit.launch({ headless })
+    : CDP === undefined
     ? await chromium.launch({
         headless,
         args: LAUNCH_ARGS,
@@ -1199,6 +1206,7 @@ if (screenshotPath !== undefined) {
   await page.locator('#stage').screenshot({ path: screenshotPath });
 }
 const launch = {
+  engine: ENGINE,
   browserVersion: browser.version(),
   ...(CDP === undefined
     ? { executable: EXECUTABLE ?? 'playwright default', mode: headless ? 'headless' : 'headed', args: LAUNCH_ARGS }
