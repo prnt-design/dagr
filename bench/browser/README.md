@@ -500,7 +500,8 @@ DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/label-throughput.mjs '[{"
 ```
 
 Like the other runners here, it loads `playwright-core` from
-`DAGR_BROWSER_DEPS` and launches Playwright's own Chromium unless
+`DAGR_BROWSER_DEPS` (installed as in the
+[shared mobile input check](#shared-mobile-input-check)) and launches Playwright's own Chromium unless
 `DAGR_CHROMIUM` names another. `card-heights.mjs` still wants a fixed
 Chromium path, at its launch call. Each plan step takes 90 frames, discards the first 30, and
 reports medians; one warm-up run happens before the plan, which is the rule
