@@ -25,7 +25,7 @@
  *   # [--sizes=1000,2500] [--edges=straight,dashed,smooth] [--nodes=shapes,rich]
  *   # [--zoom=fit|1] [--dpr=2] [--frames=300] [--warmup=60] [--hit] [--memory] [--headless]
  *   # [--gpu] [--parts=all,nodes,edges] [--motion=sway,springs] [--moving=1,0.1] [--pick] [--edge-hit]
- *   # [--backend=webgpu|webgl2]
+ *   # [--backend=webgpu|webgl2] [--browser=webkit]
  * ```
  *
  * By default the page asks for `backend: 'webgpu'`, so a browser without an adapter fails
@@ -41,7 +41,9 @@
  * canvas can present nothing while `renderer.backend` still says `webgpu`.
  *
  * `DAGR_CDP`, a DevTools endpoint such as `windows-chrome.mjs` prints, attaches
- * to a running Chrome instead of launching one.
+ * to a running Chrome instead of launching one. `--browser=webkit` launches
+ * Playwright's WebKit, and takes none of `DAGR_CDP`, `DAGR_CHROMIUM` and
+ * `DAGR_CHROMIUM_ARGS`, nor `--memory` or `--gpu`.
  */
 import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
@@ -51,7 +53,7 @@ import { fileURLToPath } from 'node:url';
 
 const DEPS = process.env.DAGR_BROWSER_DEPS ?? fileURLToPath(new URL('.', import.meta.url));
 const require = createRequire(join(DEPS, 'package.json'));
-const { chromium } = require('playwright-core');
+const { chromium, webkit } = require('playwright-core');
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 const ORIGIN = 'http://127.0.0.1:8733';
@@ -60,6 +62,10 @@ const PAGE = `${ORIGIN}/bench/browser/frame-profile.html`;
 const EXECUTABLE = process.env.DAGR_CHROMIUM;
 const LAUNCH_ARGS = (process.env.DAGR_CHROMIUM_ARGS ?? '').split(' ').filter(Boolean);
 const CDP = process.env.DAGR_CDP;
+const ENGINE = process.argv.find((arg) => arg.startsWith('--browser='))?.slice(10) ?? 'chromium';
+if (!(ENGINE === 'chromium' || (ENGINE === 'webkit' && CDP === undefined && EXECUTABLE === undefined && LAUNCH_ARGS.length === 0))) {
+  throw new Error('--browser is chromium or webkit, and DAGR_CDP, DAGR_CHROMIUM and DAGR_CHROMIUM_ARGS apply only to Chromium');
+}
 
 const option = (name, fallback) => {
   const arg = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -132,6 +138,12 @@ const pick = process.argv.includes('--pick');
 const edgeHit = process.argv.includes('--edge-hit');
 const memory = process.argv.includes('--memory');
 const gpu = process.argv.includes('--gpu');
+if (ENGINE === 'webkit' && (memory || gpu)) {
+  // grainNs would not catch the rounding: it read 64 ns while every pass read 0 or 1 ms.
+  throw new Error(
+    '--memory needs the DevTools protocol, which WebKit does not have, and --gpu finer timings than WebKit gives (whole milliseconds on WebGPU, no timer query on WebGL2)',
+  );
+}
 const BACKENDS = ['webgpu', 'webgl2'];
 const backend = option('backend', 'webgpu');
 if (!BACKENDS.includes(backend)) throw new Error(`--backend takes ${BACKENDS.join(', ')}, got ${backend}`);
@@ -240,7 +252,9 @@ function reportWrongBackend(rows, wanted) {
 }
 
 const browser =
-  CDP === undefined
+  ENGINE === 'webkit'
+    ? await webkit.launch({ headless })
+    : CDP === undefined
     ? await chromium.launch({
         headless,
         args: LAUNCH_ARGS,
@@ -266,6 +280,7 @@ const machine = {
 const launch =
   CDP === undefined
     ? {
+        engine: ENGINE,
         browserVersion: browser.version(),
         executable: EXECUTABLE ?? 'playwright default',
         mode: headless ? 'headless' : 'headed',
