@@ -384,8 +384,8 @@ function mergeParameters(
 }
 
 /**
- * The polyline `values` read at every parameter in `at`, given its own
- * `parameters`.
+ * Writes the polyline `values`, given its own `parameters`, into `sampled` as
+ * read at each of the first `atCount` parameters in `at`.
  *
  * A PARAMETER THAT IS ONE OF THE POLYLINE'S OWN RETURNS THAT VERTEX EXACTLY,
  * by equality rather than by interpolating with a fraction that ought to come
