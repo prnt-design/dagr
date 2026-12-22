@@ -5694,7 +5694,7 @@ tick was 17 ms in WebKit and 16.7 in Chrome, both a 60 Hz frame.
 
 WebKit's clock steps in whole milliseconds here, so its step times are good to
 about 1 ms and the small ones say little. With 300 frames, one missed tick is
-0.3%, where the runs above had 1,200. Times are animated-mode medians in
+0.3%, where the runs above had 1,200. Times are each mode's medians in
 milliseconds, a range over the three runs.
 
 | Browser | DPR | Edges | Motion | Interval p95 | Past one tick | `apply` | `advance` | `setNodes` | `setEdges` | `render` | Holds the tick |
