@@ -2414,7 +2414,7 @@ DAGR_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
   # [--sizes=1000,2500] [--edges=straight,dashed,smooth] [--nodes=shapes,rich]
   # [--zoom=fit|1] [--dpr=2] [--frames=300] [--warmup=60] [--hit] [--memory] [--headless]
   # [--gpu] [--parts=all,nodes,edges] [--motion=sway,springs] [--moving=1,0.1] [--pick]
-  # [--edge-hit] [--backend=webgpu|webgl2]
+  # [--edge-hit] [--backend=webgpu|webgl2] [--browser=webkit]
 ```
 
 `frame-profile.mjs` draws a grid of alternating rounded rectangles and circles
@@ -2462,6 +2462,14 @@ with `--use-angle=swiftshader` on the Apple M4, `renderer.backend` still read
 `webgl2` and the runner exited 1 on the renderer string. `--memory` counts
 WebGPU buffers and textures, so it takes only `--backend=webgpu`; `--gpu` on
 the fallback is described [below](#gpu-time-per-frame-on-the-webgl2-fallback).
+
+`--browser=webkit` launches Playwright's WebKit instead of Chromium
+(`playwright-core install webkit`), and takes none of `DAGR_CDP`,
+`DAGR_CHROMIUM` or `DAGR_CHROMIUM_ARGS`. It refuses `--memory`, which needs the
+DevTools protocol, and `--gpu`: WebKit 27.2 offers `timestamp-query` but its
+passes read 0 or 1 ms and nothing between, while `grainNs` still read 64, and
+its WebGL2 has no timer query. Its results are
+[below](#the-same-matrix-in-webkit-on-the-apple-m4-2026-12-22).
 
 `--edges` runs every size once per edge style, `straight` by default.
 `dashed` gives the group an 8 pixel dash at half duty, and its animated mode
@@ -5659,6 +5667,73 @@ read higher than moving ones here.
 Hit testing is not in these rows either. Still not covered by the matrix:
 sizes below 10,000, a zoom other than `fit`, rich nodes, the WebGL2 fallback,
 and unrounded GPU timestamps on the NVIDIA adapter.
+
+### The same matrix in WebKit on the Apple M4 (2026-12-22)
+
+The 10,000-node rows [above](#the-same-matrix-on-an-apple-m4-2026-10-31) in
+WebKit, with Chrome runs taken between them, on main `5698563` plus the
+runner's `--browser=webkit`.
+
+```
+python3 -m http.server 8733 --bind 127.0.0.1    # from the repo root
+node bench/browser/frame-profile.mjs --browser=webkit \
+  --motion=springs --sizes=10000 --edges=straight,smooth --moving=1,0.1 --frames=300 --dpr=1   # then --dpr=2
+DAGR_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+node bench/browser/frame-profile.mjs \
+  --motion=springs --sizes=10000 --edges=straight,smooth --moving=1,0.1 --frames=300 --dpr=1
+```
+
+The same Mac mini, now on macOS 27.2.1. Playwright 1.66.1's WebKit 27.2, headed
+(a desktop WebKit, not Safari on a phone), adapter `apple`, and Google Chrome
+159.0.8154.113, headed with no flags, adapter `apple` `metal-3`; neither a
+fallback, `renderer.backend` `webgpu` on every row of every run. Viewport 1280
+by 720, `fit` (zoom 0.0715), 13,169 edges, 60 warm-up and 300 measured frames
+per mode. Three rounds of WebKit at DPR 1, WebKit at DPR 2 and Chrome at DPR 1,
+one run at a time, load average 1.9 to 3.4 at the start of each. The control's
+tick was 17 ms in WebKit and 16.7 in Chrome, both a 60 Hz frame.
+
+WebKit's clock steps in whole milliseconds here, so its step times are good to
+about 1 ms and the small ones say little. With 300 frames, one missed tick is
+0.3%, where the runs above had 1,200. Times are each mode's medians in
+milliseconds, a range over the three runs.
+
+| Browser | DPR | Edges | Motion | Interval p95 | Past one tick | `apply` | `advance` | `setNodes` | `setEdges` | `render` | Holds the tick |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| WebKit | 1 | straight | still | 18 | 0% to 0.7% | | | | | 0 to 1 | yes |
+| WebKit | 1 | straight | all moving | 18 to 19 | 0%, 0%, 0% | 10 to 11 | 2 | 1 | 2 | 0 | yes |
+| WebKit | 1 | straight | a tenth | 18 to 19 | 0%, 0%, 0% | 1 to 2 | 1 | 2 | 2 | 1 | yes |
+| WebKit | 1 | smooth | still | 18 | 0% | | | | | 1 | yes |
+| WebKit | 1 | smooth | all moving | 18 to 19 | 3.3%, 3.3%, 3.3% | 17 to 18 | 3 | 1 | 5 | 2 | **no** |
+| WebKit | 1 | smooth | a tenth | 17 to 18 | 0%, 0%, 0% | 2 | 1 | 1 | 2 | 2 | yes |
+| WebKit | 2 | straight | still | 18 | 0% to 0.3% | | | | | 1 | yes |
+| WebKit | 2 | straight | all moving | 18 to 19 | 0%, 0.3%, 0% | 10 to 11 | 2 | 1 | 2 | 0 to 1 | yes |
+| WebKit | 2 | straight | a tenth | 18 | 0%, 0%, 0% | 2 | 1 | 2 | 2 | 1 | yes |
+| WebKit | 2 | smooth | still | 18 | 0% | | | | | 1 | yes |
+| WebKit | 2 | smooth | all moving | 18 | 3.3%, 3.3%, 3.3% | 17 to 18 | 3 to 4 | 1 | 5 to 6 | 2 | **no** |
+| WebKit | 2 | smooth | a tenth | 17 to 18 | 0%, 0%, 0% | 2 | 1 | 1 | 2 | 2 | yes |
+| Chrome | 1 | straight | still | 18.0 to 18.2 | 0% to 1.3% | | | | | 0.6 to 0.7 | yes |
+| Chrome | 1 | straight | all moving | 16.8 | 0%, 0%, 0% | 7.8 to 9.5 | 1.8 to 1.9 | 1.5 to 1.7 | 1.0 to 1.1 | 0.3 to 0.4 | yes |
+| Chrome | 1 | straight | a tenth | 16.8 to 16.9 | 0%, 0%, 0% | 1.3 to 1.4 | 0.5 to 0.8 | 1.9 to 2.0 | 0.9 to 1.1 | 0.5 | yes |
+| Chrome | 1 | smooth | still | 18.0 to 18.2 | 0% | | | | | 0.5 to 0.7 | yes |
+| Chrome | 1 | smooth | all moving | 16.8 to 16.9 | 0%, 0%, 0% | 11.6 to 12.9 | 1.8 to 3.1 | 1.2 to 1.3 | 6.7 to 7.5 | 0.6 | yes, in 300 frames |
+| Chrome | 1 | smooth | a tenth | 16.8 | 0%, 0%, 0% | 1.4 | 0.4 to 0.6 | 1.3 to 1.4 | 2.3 to 2.4 | 1.0 | yes |
+
+- **The same row fails in WebKit as elsewhere, and every other row holds the
+  tick.** Smooth edges with every node moving missed 10 of 300 ticks in each
+  of six runs, by one tick (the longest interval was 32 to 35 ms).
+- **The misses match the retargets.** A 300-frame mode retargets every 500 ms,
+  about ten times, and `apply` alone takes 17 to 18 ms on that row in WebKit,
+  a whole tick, against 11.6 to 12.9 in Chrome. The match is by count: which
+  frames missed was not traced. The steps between retargets sum to about 12
+  to 14 ms, inside the tick.
+- **Chrome's clean smooth row is not a pass of the M4.10 goal.** 900 frames
+  cannot rule out the 0.1% to 0.8% the 1,200-frame runs above measured there.
+- **DPR 2 changes nothing visible in WebKit**: the same rows hold and the same
+  row misses by the same share.
+
+Not covered: WebKit's GPU time and memory (see `--gpu` and `--memory`
+[above](#frame-profile-on-webgpu-m410a)), sizes below 10,000, zoom 1, rich
+nodes, and Safari itself.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
