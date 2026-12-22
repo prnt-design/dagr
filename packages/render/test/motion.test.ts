@@ -593,6 +593,17 @@ describe('createNodeMotion', () => {
       expect(revived?.center).toEqual(leaving);
     });
 
+    it('takes the last of two moves naming the same node', () => {
+      const motion = createNodeMotion({ halfLifeSeconds: HALF_LIFE });
+      motion.resync([at('a', 0, 0)]);
+      motion.apply(delta({ moved: [at('a', 100, 0), at('a', 30, 40)] }));
+      expect(centre(motion.advance(1e6).nodes, 'a')).toEqual({ x: 30, y: 40 });
+
+      expect(() =>
+        motion.apply(delta({ moved: [at('a', 1, 1), at('a', Number.MAX_VALUE, 0)] })),
+      ).toThrow(/^moved\[1\] node "a" x spring coefficient/);
+    });
+
     it('does not retain the point a caller handed it', () => {
       const motion = createNodeMotion();
       const mutable = { id: 'a', center: { x: 10, y: 10 } };
