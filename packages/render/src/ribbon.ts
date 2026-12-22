@@ -1242,8 +1242,9 @@ export function smoothCentreline(points: readonly Vec2[], toleranceWorld: number
 }
 
 /**
- * `Math.hypot(x, y)`, for the walk below, which takes two per point, and for
- * {@link measureSegments}, which takes one per segment.
+ * `Math.hypot(x, y)`, for the walk below, which takes two per point, for
+ * {@link measureSegments}, which takes one per segment, and for an edge
+ * retarget in `edge-motion.ts`, which takes at least three.
  *
  * Written out because V8 does not inline `Math.hypot`: each call is a builtin
  * that allocates per call. This is V8's own algorithm at two arguments (scale

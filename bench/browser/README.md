@@ -5735,6 +5735,50 @@ Not covered: WebKit's GPU time and memory (see `--gpu` and `--memory`
 [above](#frame-profile-on-webgpu-m410a)), sizes below 10,000, zoom 1, rich
 nodes, and Safari itself.
 
+### With an edge retarget's intermediates reused (2026-12-22)
+
+The WebKit row [above](#the-same-matrix-in-webkit-on-the-apple-m4-2026-12-22)
+that misses the tick spends it in a retarget's `apply`. Timed in a page
+stepping one frame per `requestAnimationFrame`, about 17 of 24 ms was the edge
+half in WebKit. Each rerouted edge allocated its two parameter lists, their
+merge and the sampled positions, velocities and targets, then copied the last
+three when a point was dropped, and measured every segment twice through the
+`Math.hypot` builtin.
+
+The change: those lists are written into arrays kept between edges, so an edge
+allocates only the three it keeps, and the lengths come from the `hypot` that
+`ribbon.ts` already writes out.
+
+Frames are byte-identical in Node: the same sha256 as main over 1,236,772
+points from 60 scenes of random removals, additions, reroutes and resyncs,
+19,418 `alignRoutes` results, and the messages of 801 refused calls, with
+repeated points, zero-length routes and overflowing ones among them.
+
+The same Apple M4 Mac mini, macOS 27.2.1, `--motion=springs --sizes=10000
+--edges=smooth --moving=1 --dpr=1`, `fit`, headed, `renderer.backend` `webgpu`,
+adapter `apple` (`metal-3` in Chrome), not a fallback. WebKit 27.2 with
+`--frames=300` (12 or 13 retargets a run, warm-up included), Chrome
+159.0.8154.113 with `--frames=1200` (42 retargets). Builds swapped through
+`packages/render/dist/edge-motion.js` in the order main, this, this, main,
+main, this, one run at a time, load average 1.6 to 2.7. The three runs of each
+build:
+
+| Browser | Build | `apply` median, ms | Past one tick | Longest interval, ms |
+| --- | --- | --- | --- | --- |
+| WebKit | main `4154fd9` | 17, 17, 17 | 3.3%, 3.3%, 3.3% | 35, 36, 35 |
+| WebKit | this one | 10, 10, 10 | 1%, 1%, 0% | 26, 26, 24 |
+| Chrome | main `4154fd9` | 12.0, 11.7, 11.6 | 0%, 0%, 0% | 18.8, 19.3, 18.7 |
+| Chrome | this one | 7.5, 7.7, 7.7 | 0%, 0%, 0% | 18.7, 18.6, 18.6 |
+
+- **WebKit misses fewer ticks, not none.** Six of 900 frames ran long against
+  30, and none reached two ticks.
+- **Chrome held every tick with either build**, 3,600 frames each at DPR 1, so
+  there the change shows only as a shorter `apply`.
+
+Not measured: DPR 2, straight edges, a tenth moving, rich nodes, the WebGL2
+fallback, and the NVIDIA and AMD machines, whose smooth all-moving rows miss
+more ticks than this one's.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
