@@ -237,18 +237,18 @@ interface Entry {
   moving: boolean;
 }
 
-/** What a delta intends to do to one id, worked out before anything is done. */
+/** What a delta does to one id, worked out before anything is done. */
 type Intent =
-  | { readonly kind: 'depart' }
-  | { readonly kind: 'arrive'; readonly target: Vec2 }
-  | { readonly kind: 'revive'; readonly target: Vec2; readonly list: string; readonly index: number }
-  | { readonly kind: 'retarget'; readonly target: Vec2; readonly list: string; readonly index: number };
-
-/** A node retarget worked out without changing the entry it came from. */
-interface RetargetTransition {
-  readonly target: Vec2;
-  readonly moving: boolean;
-}
+  | { readonly kind: 'depart'; readonly entry: Entry }
+  | { readonly kind: 'arrive'; target: Vec2 }
+  | {
+      readonly kind: 'revive' | 'retarget';
+      readonly entry: Entry;
+      target: Vec2;
+      list: string;
+      index: number;
+      moving: boolean;
+    };
 
 /** Whether an id is in the scene, and if so whether it is on its way out. */
 type Presence = 'absent' | 'live' | 'departing';
@@ -365,8 +365,8 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
   }
 
   /**
-   * Works out a node retarget and rejects spring coefficients that cannot be
-   * represented before any entry changes.
+   * Whether a node retargeted to `target` has anywhere to go, rejecting spring
+   * coefficients that cannot be represented before any entry changes.
    */
   function prepareRetarget(
     entry: Entry,
@@ -374,7 +374,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
     list: string,
     index: number,
     id: string,
-  ): RetargetTransition {
+  ): boolean {
     const { position, velocity } = entry.spring;
     // A finite `velocity + w * displacement` means all three checks below
     // pass, since no non-finite velocity, displacement or product sums to a
@@ -383,7 +383,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
       Number.isFinite(velocity.x + w * (position.x - target.x)) &&
       Number.isFinite(velocity.y + w * (position.y - target.y))
     ) {
-      return { target, moving: !atRest(entry.spring, target) };
+      return !atRest(entry.spring, target);
     }
     const field = `${list}[${String(index)}]`;
     for (const axis of ['x', 'y'] as const) {
@@ -397,14 +397,14 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
         `${location} spring coefficient with velocity`,
       );
     }
-    return { target, moving: !atRest(entry.spring, target) };
+    return !atRest(entry.spring, target);
   }
 
-  /** Applies one transition after every transition in the call was validated. */
-  function installRetarget(entry: Entry, transition: RetargetTransition): void {
-    entry.target = transition.target;
-    entry.moving = transition.moving;
-    if (!entry.moving) {
+  /** Applies one retarget after every retarget in the call was validated. */
+  function installRetarget(entry: Entry, target: Vec2, moving: boolean): void {
+    entry.target = target;
+    entry.moving = moving;
+    if (!moving) {
       // LANDS EXACTLY ON THE NEW TARGET, and not staying where it was, which is
       // what this did until M4.7c. `advance` skips an entry that is not moving,
       // so a retarget to WITHIN the tolerance of the target used to set the
@@ -416,7 +416,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
       // the drawing's box moved with it. The edge half has always landed here
       // (`installRetarget` calls `settleOnto`) and the bounds half does too, so
       // the three agree.
-      entry.spring = { position: copyOf(transition.target), velocity: AT_REST };
+      entry.spring = { position: copyOf(target), velocity: AT_REST };
     }
   }
 
@@ -427,16 +427,14 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
     const prepared = targets.map((target, index) => {
       const center = copyOf(target.center);
       const existing = entries.get(target.id);
-      const transition =
-        existing === undefined
-          ? undefined
-          : prepareRetarget(existing, center, 'targets', index, target.id);
-      return { id: target.id, center, existing, transition };
+      const moving =
+        existing !== undefined && prepareRetarget(existing, center, 'targets', index, target.id);
+      return { id: target.id, center, existing, moving };
     });
     return () => {
       const kept = new Map<string, Entry>();
       for (const target of prepared) {
-        const { center, existing, transition } = target;
+        const { center, existing, moving } = target;
         if (existing === undefined) {
           kept.set(target.id, {
             spring: { position: center, velocity: AT_REST },
@@ -447,7 +445,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
           continue;
         }
         existing.departing = false;
-        if (transition !== undefined) installRetarget(existing, transition);
+        installRetarget(existing, center, moving);
         kept.set(target.id, existing);
       }
       entries.clear();
@@ -472,10 +470,11 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
 
     for (const [index, id] of delta.removed.entries()) {
       const where = presence(id);
-      if (where !== 'live') {
+      const entry = entries.get(id);
+      if (where !== 'live' || entry === undefined) {
         throw new MotionDesyncError(id, `removed[${String(index)}]`, where);
       }
-      planned.set(id, { kind: 'depart' });
+      planned.set(id, { kind: 'depart', entry });
     }
     for (const [index, target] of delta.added.entries()) {
       requireTarget(target, 'added', index);
@@ -483,42 +482,51 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
       if (where === 'live') {
         throw new MotionDesyncError(target.id, `added[${String(index)}]`, where);
       }
-      if (where === 'departing') {
-        planned.set(target.id, {
-          kind: 'revive',
-          target: copyOf(target.center),
-          list: 'added',
-          index,
-        });
-      } else {
-        planned.set(target.id, { kind: 'arrive', target: copyOf(target.center) });
-      }
+      const entry = entries.get(target.id);
+      const center = copyOf(target.center);
+      planned.set(
+        target.id,
+        entry === undefined
+          ? { kind: 'arrive', target: center }
+          : { kind: 'revive', entry, target: center, list: 'added', index, moving: false },
+      );
     }
     for (const [index, target] of delta.moved.entries()) {
       requireTarget(target, 'moved', index);
-      const where = presence(target.id);
-      if (where !== 'live') {
-        throw new MotionDesyncError(target.id, `moved[${String(index)}]`, where);
+      const intent = planned.get(target.id);
+      if (intent === undefined) {
+        const entry = entries.get(target.id);
+        if (entry === undefined || entry.departing) {
+          const where = entry === undefined ? 'absent' : 'departing';
+          throw new MotionDesyncError(target.id, `moved[${String(index)}]`, where);
+        }
+        planned.set(target.id, {
+          kind: 'retarget',
+          entry,
+          target: copyOf(target.center),
+          list: 'moved',
+          index,
+          moving: false,
+        });
+        continue;
+      }
+      if (intent.kind === 'depart') {
+        throw new MotionDesyncError(target.id, `moved[${String(index)}]`, 'departing');
       }
       // A retarget of something this same delta added or revived is still that
       // add or that revival, at the later target. Overwriting the kind would
       // drop an arrival on the floor, since nothing exists yet for a retarget
       // to find, and would leave a revived node still marked departing.
-      const prior = planned.get(target.id)?.kind;
-      const kind = prior === 'arrive' || prior === 'revive' ? prior : 'retarget';
-      if (kind === 'arrive') {
-        planned.set(target.id, { kind, target: copyOf(target.center) });
-      } else {
-        planned.set(target.id, { kind, target: copyOf(target.center), list: 'moved', index });
+      intent.target = copyOf(target.center);
+      if (intent.kind !== 'arrive') {
+        intent.list = 'moved';
+        intent.index = index;
       }
     }
 
-    const transitions = new Map<string, RetargetTransition>();
     for (const [id, intent] of planned) {
       if (intent.kind !== 'revive' && intent.kind !== 'retarget') continue;
-      const entry = entries.get(id);
-      if (entry === undefined) continue;
-      transitions.set(id, prepareRetarget(entry, intent.target, intent.list, intent.index, id));
+      intent.moving = prepareRetarget(intent.entry, intent.target, intent.list, intent.index, id);
     }
 
     return () => {
@@ -532,19 +540,15 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
           });
           continue;
         }
-        // Every other intent was checked against an entry that exists.
-        const entry = entries.get(id);
-        if (entry === undefined) continue;
         if (intent.kind === 'depart') {
-          entry.departing = true;
+          intent.entry.departing = true;
           continue;
         }
         // A revive is a departure cancelled: the node keeps where it is and
         // where it was going, so coming back is not a jump forward by whatever
         // was left of the departure.
-        entry.departing = false;
-        const transition = transitions.get(id);
-        if (transition !== undefined) installRetarget(entry, transition);
+        intent.entry.departing = false;
+        installRetarget(intent.entry, intent.target, intent.moving);
       }
     };
   }

@@ -5779,6 +5779,46 @@ Not measured: DPR 2, straight edges, a tenth moving, rich nodes, the WebGL2
 fallback, and the NVIDIA and AMD machines, whose smooth all-moving rows miss
 more ticks than this one's.
 
+### With a node retarget's entries carried to the commit (2026-12-22)
+
+The node half of a retarget's `apply` wrote each moved node into its plan's map
+and a second map of transitions, and looked its id up in the scene's entries
+three times. The plan now carries the entry and whether it moves, as the edge
+half's has since [2026-10-22](#with-an-edge-retargets-sampled-points-shared-2026-10-22),
+so there is one map and one lookup in the entries.
+
+Frames are byte-identical in Node: the same sha256 as main over 815,988 node
+positions from 400 scenes of random removals, additions, moves and resyncs,
+and the messages of 22,218 refused calls, with ids named twice, revivals and
+overflowing targets among them.
+
+The machine, browsers, flags and row of the section above, against main
+`87a0d66`, builds swapped through `packages/render/dist/motion.js` in the order
+main, this, this, main, main, this, one run at a time, load average 1.7 to 2.4:
+
+| Browser | Build | `apply` median, ms | Past one tick | Longest interval, ms |
+| --- | --- | --- | --- | --- |
+| WebKit | main `87a0d66` | 9, 9, 9 | 0.3%, 0.3%, 0% | 27, 27, 25 |
+| WebKit | this one | 9, 9, 9 | 0%, 0%, 0% | 25, 24, 24 |
+| Chrome | main `87a0d66` | 7.7, 7.6, 7.7 | 0%, 0%, 0% | 20.1, 18.6, 18.7 |
+| Chrome | this one | 6.9, 7.0, 6.9 | 0%, 0.1%, 0% | 18.6, 33.2, 18.6 |
+
+- **Chrome's `apply` is about 0.7 ms shorter in every run.** One of its 3,600
+  frames took two ticks (33.2 ms) with this build and none did with main, too
+  few to separate.
+- **WebKit's does not separate here**, where its clock steps in whole
+  milliseconds. In a page that steps both halves once per
+  `requestAnimationFrame` and draws nothing, the node half's mean over ten
+  retargets was 5.3 to 5.9 ms against 7.5 to 7.9, four runs per build.
+- **Neither build's missed ticks say anything new**: two of WebKit's 900 frames
+  against none.
+
+Tried and dropped: keeping each intent on its entry, so that no map is filled at
+all. It took the same page's node half to 4.3 to 4.8 ms against 4.7 to 5.4 for
+a build like this one, not enough for a second way to track a plan.
+
+Not measured: what the section above lists.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

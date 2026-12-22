@@ -610,6 +610,10 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     11.6 to 12.0 down to 7.5 to 7.7 ms, with no missed tick in 3,600 frames of
     either build. The NVIDIA and AMD rows were not rerun. See
     [the retarget change](bench/browser/README.md#with-an-edge-retargets-intermediates-reused-2026-12-22).
+  - A node retarget carries its entries to the commit, 2026-12-22 UTC, with the
+    same frames: Chrome 159's `apply` on that row 7.6 to 7.7 down to 6.9 to
+    7.0 ms, WebKit's 9 ms with either build. No row's outcome changes. See
+    [the node change](bench/browser/README.md#with-a-node-retargets-entries-carried-to-the-commit-2026-12-22).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
