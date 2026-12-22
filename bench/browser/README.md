@@ -5804,8 +5804,8 @@ main, this, this, main, main, this, one run at a time, load average 1.7 to 2.4:
 | Chrome | this one | 6.9, 7.0, 6.9 | 0%, 0.1%, 0% | 18.6, 33.2, 18.6 |
 
 - **Chrome's `apply` is about 0.7 ms shorter in every run.** One of its 3,600
-  frames ran a tick long with this build and none with main, too few to
-  separate.
+  frames took two ticks (33.2 ms) with this build and none did with main, too
+  few to separate.
 - **WebKit's does not separate here**, where its clock steps in whole
   milliseconds. In a page that steps both halves once per
   `requestAnimationFrame` and draws nothing, the node half's mean over ten
