@@ -232,6 +232,29 @@ describe('alignRoutes', () => {
 });
 
 describe('createEdgeMotion', () => {
+  it('retargets a short edge the same whatever longer edge the delta named before it', () => {
+    const zigzag = Array.from({ length: 12 }, (_, index) => ({ x: index * 7, y: (index % 3) * 9 }));
+    const framesOf = (ids: readonly string[]) => {
+      const motion = createEdgeMotion();
+      const roster = (offset: number): EdgeMotionTarget[] =>
+        ids.map((id) => ({
+          id,
+          points: (id === 'long' ? zigzag : BENT).map(({ x, y }) => ({ x: x + offset * y, y })),
+        }));
+      motion.resync(roster(0));
+      const frames: (readonly Vec2[])[] = [];
+      for (const offset of [2, 5, 1]) {
+        motion.apply({ added: [], removed: [], rerouted: roster(offset) });
+        for (let step = 0; step < 4; step += 1) {
+          frames.push(edgeNamed(motion.advance(1 / 60).edges, 'short').points);
+        }
+      }
+      return frames;
+    };
+
+    expect(framesOf(['long', 'short'])).toEqual(framesOf(['short']));
+  });
+
   it('seeds a scene at rest, drawing exactly what it was given', () => {
     const motion = createEdgeMotion();
     motion.resync([target('e1', BENT)]);
