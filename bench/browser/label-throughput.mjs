@@ -7,15 +7,19 @@
  * against a committed baseline, which is the same reason M4.10's GPU numbers
  * stay local.
  *
- * The executable path is the dispatch box's Chromium. On a machine with its own
- * browser, point it at that instead; the numbers are not comparable across
- * machines anyway, and this one has no GPU at all, so it rasterises in
- * software.
+ * DAGR_BROWSER_DEPS points to a directory with playwright-core installed in
+ * node_modules (default: this directory), and DAGR_CHROMIUM can override
+ * Playwright's own Chromium. It rasterises in software either way, so the
+ * numbers are not comparable across machines.
  */
-import { chromium } from 'playwright-core';
-const exe = '/home/dispatch/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const deps = createRequire(join(process.env.DAGR_BROWSER_DEPS ?? fileURLToPath(new URL('.', import.meta.url)), 'package.json'));
+const { chromium } = deps('playwright-core');
 const browser = await chromium.launch({
-  executablePath: exe,
+  ...(process.env.DAGR_CHROMIUM ? { executablePath: process.env.DAGR_CHROMIUM } : {}),
   args: ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
 });
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });

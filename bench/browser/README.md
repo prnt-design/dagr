@@ -496,14 +496,14 @@ software keyboard stay unverified there.
 ```
 pnpm --filter @prnt/dagr-render build          # the page imports from dist
 python3 -m http.server 8733               # from the REPO ROOT
-node bench/browser/label-throughput.mjs '[{"count":6000,"cap":20000,"zoom":0.387}]'
+DAGR_BROWSER_DEPS=/tmp/dagr-browser node bench/browser/label-throughput.mjs '[{"count":6000,"cap":20000,"zoom":0.387}]'
 ```
 
-The runner needs `playwright-core` and a Chromium; on the dispatch box that is
-`~/.cache/ms-playwright/chromium-1234/chrome-linux64/chrome`, and the path is at
-the top of the `.mjs`. The overlay harness and the other older runners want that Chromium path; the
-explorer runner (`explorer-check.mjs`) instead takes `DAGR_BROWSER_DEPS` and
-Playwright's own browser cache. Each plan step takes 90 frames, discards the first 30, and
+Like the other runners here, it loads `playwright-core` from
+`DAGR_BROWSER_DEPS` (installed as in the
+[shared mobile input check](#shared-mobile-input-check)) and launches Playwright's own Chromium unless
+`DAGR_CHROMIUM` names another. `card-heights.mjs` still wants a fixed
+Chromium path, at its launch call. Each plan step takes 90 frames, discards the first 30, and
 reports medians; one warm-up run happens before the plan, which is the rule
 `bench/README.md` already states for a capture.
 
