@@ -1,4 +1,4 @@
-import { mkdtemp, copyFile, writeFile, symlink, rm, readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, copyFile, writeFile, symlink, rm, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -18,6 +18,17 @@ describe('private archive boundary', () => {
     expect(feed.dates.at(-1)).toBe('2026-10-30');
     expect(feed.errors['2026-10-30']?.length).toBeGreaterThan(0);
     expect(feed.errors['2026-10-31']).toBeUndefined();
+  });
+  it('reads an archive reached through a symlinked directory', async () => {
+    const d = await archive();
+    const target = join(d, 'target');
+    const link = join(d, 'link');
+    await mkdir(target);
+    await copyFile(new URL('../../reports/fixtures/day-1.json', import.meta.url), join(target, '2026-10-28.json'));
+    await symlink(target, link);
+    const feed = await loadArchive(link);
+    expect(feed.errors).toEqual({});
+    expect(feed.reports.map(r => r.date)).toEqual(['2026-10-28']);
   });
   it('rejects a missing named baseline even when every comparison status is unknown', async () => {
     const d = await archive();

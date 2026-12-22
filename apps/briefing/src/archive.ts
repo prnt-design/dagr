@@ -3,14 +3,15 @@ import { relative, resolve } from 'node:path';
 import { validateReport } from '../../reports/src/index.js';
 
 export async function loadArchive(directory: string) {
-  const names = (await readdir(directory)).filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
+  const root = await realpath(directory);
+  const names = (await readdir(root)).filter(n => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort();
   const raw = new Map<string, unknown>();
   const errors: Record<string, string[]> = {};
   for (const name of names) {
     const date = name.slice(0, -5);
     try {
-      const path = await realpath(resolve(directory, name));
-      if (relative(directory, path) !== name) throw new Error('Report symlink outside archive');
+      const path = await realpath(resolve(root, name));
+      if (relative(root, path) !== name) throw new Error('Report symlink outside archive');
       raw.set(date, JSON.parse(await readFile(path, 'utf8')));
     } catch { errors[date] = ['Unreadable report']; }
   }
