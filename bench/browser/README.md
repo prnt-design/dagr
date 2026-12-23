@@ -5819,6 +5819,41 @@ a build like this one, not enough for a second way to track a plan.
 
 Not measured: what the section above lists.
 
+### Both retarget changes at DPR 2 (2026-12-22)
+
+The two sections above measured DPR 1. The same machine, browsers and row
+(`--motion=springs --sizes=10000 --edges=smooth --moving=1`, `fit`, headed,
+`renderer.backend` `webgpu`, not a fallback) at `--dpr=2`, on main `6d5190a`,
+which has both. WebKit with `--frames=300`, Chrome with `--frames=1200`, three
+runs each, one at a time, load average 2.0 to 2.3 (WebKit's are the main runs
+of the second table below). "Before" is this row in the
+[WebKit](#the-same-matrix-in-webkit-on-the-apple-m4-2026-12-22) and
+[Chrome](#the-same-matrix-on-an-apple-m4-2026-10-31) matrices:
+
+| Browser | `apply` before, ms | `apply` now, ms | Past one tick before | Past one tick now | Longest interval now, ms |
+| --- | --- | --- | --- | --- | --- |
+| WebKit 27.2 | 17 to 18 | 9, 9, 9 | 3.3%, 3.3%, 3.3% | 0%, 0%, 0.3% | 23, 24, 27 |
+| Chrome 159 | 13.5 to 13.7 | 7.6, 7.5, 7.1 | 0.3%, 0.5%, 0.3% | 0%, 0%, 0% | 18.7, 19.0, 18.7 |
+
+- **Chrome held every tick at DPR 2**, 3,600 frames and 126 retargets. The
+  earlier Chrome runs were on Chrome 156, macOS 26.6.2 and main `85ee77a`, at a
+  higher load, so not all of that difference is these two changes.
+- **WebKit still ran one frame of 900 long**, by less than a tick.
+
+Tried and dropped: checking and copying a rerouted edge's points in one pass
+instead of three. Frames and error messages were identical, and a page that
+only steps the motion once per `requestAnimationFrame` gave the edge half 12.1
+to 13.3 ms against 13.2 to 13.9 in WebKit. The profile did not show it. Three
+alternating runs per build, medians of `apply` in milliseconds:
+
+| Browser | DPR | Frames | main `6d5190a` | One pass |
+| --- | --- | --- | --- | --- |
+| WebKit | 1 | 300 | 9, 9, 9 | 9, 8, 9 |
+| WebKit | 2 | 300 | 9, 9, 9 | 9, 9, 9 |
+| Chrome | 2 | 600 | 6.6, 8.0, 6.7 | 8.3, 8.4, 6.4 |
+
+Not measured: the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
