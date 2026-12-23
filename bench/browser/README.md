@@ -5912,8 +5912,8 @@ the WebGL2 fallback, and the NVIDIA and AMD machines.
 ### What moves the rich-node row between runs (2026-12-23)
 
 The section above left untraced why runs of one build differ. In Chrome, other
-work on the machine is enough to do it. The runner now reports `busyCores` for each row: the
-cores in use on average while the row ran, the browser's own included, from the
+work on the machine is enough to do it. The runner now reports `busyCores` for each row,
+except under `--memory`: the cores in use on average while the row ran, the browser's own included, from the
 operating system's CPU times. It describes the machine the runner is on, so
 through `DAGR_CDP` from WSL2 it does not see the Windows side.
 
