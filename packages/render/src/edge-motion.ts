@@ -1004,10 +1004,12 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     for (const [id, entry] of entries) {
       if (entry.moving) {
         const { points: from, targets, velocities } = entry;
-        const points: Vec2[] = [];
+        // Copied for their length, then overwritten: pushing onto `[]` reserves
+        // 17 slots in V8, and a route rarely has more than a few points.
+        const points = from.slice();
         // Assigned only after the loop, so a step that throws leaves the edge
         // as it was rather than with some velocities a frame ahead of `points`.
-        const nextVelocities: number[] = [];
+        const nextVelocities = velocities.slice();
         // Arrival is decided in the pass that steps rather than in a pass after
         // it. An edge is arrived only when ALL of its points are, so a second
         // walk would read every spring twice to answer a question the first
@@ -1046,8 +1048,9 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
             y = nextAxisPosition(step, position.y, vy, target.y);
             nextVy = nextAxisVelocity(step, position.y, vy, target.y);
           }
-          nextVelocities.push(nextVx, nextVy);
-          points.push({ x, y });
+          nextVelocities[2 * index] = nextVx;
+          nextVelocities[2 * index + 1] = nextVy;
+          points[index] = { x, y };
           if (arrived && !springAtRest(x, y, nextVx, nextVy, target)) arrived = false;
         }
         entry.velocities = nextVelocities;
