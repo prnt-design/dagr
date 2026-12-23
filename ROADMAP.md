@@ -633,6 +633,12 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     row. Next on this machine: shorten the retarget frame, about 20 ms of work
     in Chrome with nothing beside it. See
     [the load runs](bench/browser/README.md#what-moves-the-rich-node-row-between-runs-2026-12-23).
+  - An edge's step is allocated at its own size, 2026-12-23 UTC, with the same
+    ribbons: on that row at zoom 1 and DPR 1, three runs per build, `advance`
+    is about 0.5 ms shorter in WebKit and 0.2 ms in Chrome, and WebKit missed 1,
+    4 and 8 of 700 ticks against 9, 10 and 11. The retarget frame is still about
+    20 ms of work in Chrome and 23 to 24 ms in WebKit, so it stays next. See
+    [the step's allocation](bench/browser/README.md#an-edges-step-allocated-at-its-own-size-2026-12-23).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
