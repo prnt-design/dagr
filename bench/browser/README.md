@@ -5837,7 +5837,7 @@ of the second table below). "Before" is this row in the
 
 - **Chrome held every tick at DPR 2**, 3,600 frames and 126 retargets. The
   earlier Chrome runs were on Chrome 156, macOS 26.6.2 and main `85ee77a`, at a
-  higher load, so not all of that difference is these two changes.
+  higher load, so these two changes may not account for all of the difference.
 - **WebKit still ran one frame of 900 long**, by less than a tick.
 
 Tried and dropped: checking and copying a rerouted edge's points in one pass
