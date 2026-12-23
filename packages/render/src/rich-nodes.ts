@@ -166,8 +166,8 @@ function placementFor<T>(bounds: WorldBounds, tier: RichNodeTier<T>): OverlayPla
   return {
     kind: 'box',
     bounds,
-    ...(tier.minScreenWidth === undefined ? {} : { minScreenWidth: tier.minScreenWidth }),
-    ...(tier.maxScreenWidth === undefined ? {} : { maxScreenWidth: tier.maxScreenWidth }),
+    minScreenWidth: tier.minScreenWidth ?? 0,
+    maxScreenWidth: tier.maxScreenWidth ?? Number.POSITIVE_INFINITY,
   };
 }
 
@@ -294,9 +294,10 @@ export function createRichNodes<T>(options: {
     const dataChanged = existing.node.data !== node.data;
     existing.node = node;
 
-    for (const [index, tierState] of existing.tiers.entries()) {
+    for (let index = 0; index < tiers.length; index += 1) {
       const tier = tiers[index];
-      if (tier === undefined) continue;
+      const tierState = existing.tiers[index];
+      if (tier === undefined || tierState === undefined) continue;
       if (boundsChanged) tierState.entry.place(placementFor(node.bounds, tier));
       // Only what is on screen is re-rendered. An element that is not attached
       // will be filled by `create` from the node's current data whenever it

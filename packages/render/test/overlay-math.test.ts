@@ -324,6 +324,19 @@ describe('requirePlacement', () => {
     expect(() => requirePlacement(box(0, 0, Number.NaN, 1), 'p')).toThrow(/p\.bounds\.maxX/);
   });
 
+  it.each(['minX', 'minY', 'maxX', 'maxY'] as const)('names bounds.%s when only it is not finite', (side) => {
+    const bounds = { minX: 0, minY: 0, maxX: 1, maxY: 1, [side]: Number.NaN };
+    expect(() => requirePlacement({ kind: 'box', bounds }, 'p')).toThrow(
+      `p.bounds.${side} has to be a finite number, got NaN`,
+    );
+  });
+
+  it('names a tier floor that is not finite', () => {
+    expect(() => requirePlacement(box(0, 0, 1, 1, { min: Number.POSITIVE_INFINITY }), 'p')).toThrow(
+      'p.minScreenWidth has to be a finite number, got Infinity',
+    );
+  });
+
   it('rejects a box whose extents are the wrong way round', () => {
     // The likely cause is a y-down rectangle assigned into world extents, which
     // would size an element to a negative length and never appear.

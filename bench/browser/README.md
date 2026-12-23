@@ -5854,6 +5854,61 @@ alternating runs per build, medians of `apply` in milliseconds:
 
 Not measured: the NVIDIA and AMD machines.
 
+### Rich nodes with their placement labels built on failure (2026-12-23)
+
+The [rich-node rows](#rich-nodes-at-10000-on-the-apple-m4-2026-11-14) with
+smooth edges and every node moving, not run since the two retarget changes
+above and never in WebKit.
+
+The change: an animated frame places every moving node once per tier, 20,000
+placements here, and each built five field labels for errors that almost never
+happen, and spread two objects to leave out a gate. The labels are
+now built only when a number is refused, and a placement carries both gates,
+the missing one at its documented default. In Node, 656,100 placements, valid
+and not, were accepted or refused as on main, with the same messages.
+
+The same Apple M4 Mac mini, macOS 27.2.1, `--motion=springs --sizes=10000
+--edges=smooth --moving=1 --nodes=rich`, headed, `renderer.backend` `webgpu`,
+adapter `apple` (`metal-3` in Chrome), not a fallback. Chrome 159.0.8154.113
+with `--frames=1200`, WebKit 27.2 with `--frames=600`, one run at a time, load
+average 1.8 to 5.5, not controlled. At `--zoom=1 --dpr=1`, builds swapped
+through `packages/render/dist` in the order main, this, this, main, main, this,
+main being `adee5f7`:
+
+| Browser | Build | `richNodes` median, ms | Past one tick | Longest interval, ms |
+| --- | --- | --- | --- | --- |
+| Chrome | main | 1.1, 1.1, 1.1 | 3.7%, 0.2%, 0.3% | 50.0, 33.4, 33.4 |
+| Chrome | this one | 0.8, 0.8, 0.8 | 0.2%, 0.1%, 0.5% | 33.3, 32.7, 34.6 |
+| WebKit | main | 2, 3, 2 | 2.2%, 6.3%, 1.8% | 32, 44, 30 |
+| WebKit | this one | 2, 1, 1 | 3%, 1%, 0.8% | 30, 29, 29 |
+
+The other cells, three runs each of this build only:
+
+| Browser | Zoom | DPR | `apply` median, ms | Past one tick | Longest interval, ms |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | fit | 1 | 8.6, 6.2, 6.1 | 3.6%, 0.2%, 0.1% | 50.4, 33.3, 33.4 |
+| Chrome | 1 | 2 | 6.9, 8.4, 9.7 | 2%, 3.2%, 1.3% | 65.1, 35.6, 34.7 |
+| WebKit | fit | 1 | 9, 11, 9 | 0.8%, 4.5%, 0.5% | 27, 36, 26 |
+| WebKit | 1 | 2 | 10, 10, 11 | 2.8%, 3.5%, 4.8% | 32, 36, 36 |
+
+- **The tier step is about 0.3 ms a frame shorter in Chrome**, in every run.
+  WebKit's clock steps in whole milliseconds, so its difference is not a
+  measure of size.
+- **The missed ticks do not separate the builds.** Their ranges overlap in both
+  browsers.
+- **This row still misses the tick, in both browsers and every cell.** The still
+  modes missed 0% to 0.2%.
+- **Most Chrome runs at zoom 1 and DPR 1 miss less than in November, and DPR 2
+  does not.** Five of six DPR 1 runs over both builds missed 0.1% to 0.5%,
+  against 1.6% to 3.3% then, on Chrome 157. DPR 2 missed 1.3% to 3.2%, against
+  1.3% to 3.6%.
+- **Runs of one build in one cell differ by more than the builds do.** Chrome's
+  3.7% run at zoom 1 and 3.6% run at `fit` had longest `setEdges` calls of 30.8
+  and 20.1 ms, against 12.6 to 15.3 in the other runs at DPR 1. Not traced.
+
+Not measured: `fit` at DPR 2, main in the second table's cells, straight edges,
+the WebGL2 fallback, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
