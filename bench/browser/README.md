@@ -5955,7 +5955,7 @@ and zooms, DPR 2, and which part of a contended frame grows.
 ### An edge's step allocated at its own size (2026-12-23)
 
 Each frame, `advance` built two arrays per moving edge by pushing onto `[]`.
-V8 reserves 17 slots on the first push, and a route here has a few points. It
+V8 reserves at least 17 slots on the first push, and a route here has a few points. It
 now copies the edge's current arrays for their length and overwrites them. In
 Node, 400 frames with 14 retargets gave the same ribbon geometry as main in
 each of the ten frames compared.
