@@ -129,16 +129,25 @@ export function requirePlacement(placement: OverlayPlacement, field: string): Ov
   }
 
   const { bounds } = placement;
-  requireFinite(bounds.minX, `${field}.bounds.minX`);
-  requireFinite(bounds.minY, `${field}.bounds.minY`);
-  requireFinite(bounds.maxX, `${field}.bounds.maxX`);
-  requireFinite(bounds.maxY, `${field}.bounds.maxY`);
+  // The labels are built only on failure: an animated frame places every moving
+  // node once per tier.
+  if (
+    !Number.isFinite(bounds.minX) ||
+    !Number.isFinite(bounds.minY) ||
+    !Number.isFinite(bounds.maxX) ||
+    !Number.isFinite(bounds.maxY)
+  ) {
+    requireFinite(bounds.minX, `${field}.bounds.minX`);
+    requireFinite(bounds.minY, `${field}.bounds.minY`);
+    requireFinite(bounds.maxX, `${field}.bounds.maxX`);
+    requireFinite(bounds.maxY, `${field}.bounds.maxY`);
+  }
   if (bounds.maxX < bounds.minX || bounds.maxY < bounds.minY) {
     throw new RangeError(
       `${field}.bounds has to have maxX at or above minX and maxY at or above minY, got x ${String(bounds.minX)} to ${String(bounds.maxX)} and y ${String(bounds.minY)} to ${String(bounds.maxY)}`,
     );
   }
-  if (placement.minScreenWidth !== undefined) {
+  if (placement.minScreenWidth !== undefined && !Number.isFinite(placement.minScreenWidth)) {
     requireFinite(placement.minScreenWidth, `${field}.minScreenWidth`);
   }
   // `Infinity` is the natural top of an open-ended tier and the default, so it
