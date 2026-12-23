@@ -625,7 +625,7 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     WebKit, over zoom 1 at DPR 1 and 2 and `fit` at DPR 1. Building a
     placement's error labels only on failure took Chrome's tier step from 1.1
     to 0.8 ms, with missed ticks not separating. Next on this machine: trace
-    why runs of one build in one cell differ by up to 3.5 points. See
+    why runs of one build in one cell differ by up to 4.5 points. See
     [the rich-node rows](bench/browser/README.md#rich-nodes-with-their-placement-labels-built-on-failure-2026-12-23).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
