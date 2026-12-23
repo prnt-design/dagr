@@ -295,6 +295,18 @@ describe('createEdgeMotion', () => {
     expect(maxDeviation(points, BENT)).toBeGreaterThan(0);
   });
 
+  it('leaves the points of a frame it has already returned alone', () => {
+    const motion = createEdgeMotion();
+    motion.resync([target('e1', STRAIGHT)]);
+    motion.apply({ added: [], removed: [], rerouted: [target('e1', BENT)] });
+
+    const { points } = edgeNamed(motion.advance(1 / 60).edges, 'e1');
+    const drawn = points.map((point) => ({ ...point }));
+    motion.advance(1 / 60);
+
+    expect(points).toEqual(drawn);
+  });
+
   it('arrives on the points of the target itself, at its own count', () => {
     // Two claims in one, and the second is the one a naive implementation
     // fails: the flight is over the UNION of both routes' vertices, so an edge

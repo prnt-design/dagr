@@ -5952,6 +5952,43 @@ going through the three loads in both browsers:
 Compare runs of this row only at similar `busyCores`. Not measured: other rows
 and zooms, DPR 2, and which part of a contended frame grows.
 
+### An edge's step allocated at its own size (2026-12-23)
+
+Each frame, `advance` built two arrays per moving edge by pushing onto `[]`.
+V8 reserves 17 slots on the first push, and a route here has a few points. It
+now copies the edge's current arrays for their length and overwrites them. In
+Node, 400 frames with 14 retargets gave the same ribbon geometry as main in
+each of the ten frames compared.
+
+The same Apple M4, row, zoom and DPR as above, headed, `renderer.backend`
+`webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2, main `7d1207b`.
+Taken in a scratch copy of the page that kept every frame's timings and cut the
+still mode to 10 frames, 700 animated frames and 23 retargets a run, one run at
+a time in the order this, main, main, this, this, main. `busyCores` was 1.4 to
+2.0. Means rather than medians, since WebKit's clock steps in whole
+milliseconds:
+
+| Browser | Build | `advance`, no retarget, ms | All work, no retarget, ms | All work, retarget, ms | Past one tick |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main | 1.90, 2.11, 1.90 | 11.2, 11.5, 11.4 | 20.6, 22.1, 20.8 | 0, 1, 1 of 700 |
+| Chrome | this one | 1.67, 1.77, 1.71 | 11.0, 11.3, 11.1 | 20.1, 20.4, 21.8 | 0, 0, 2 of 700 |
+| WebKit | main | 2.84, 2.89, 2.79 | 13.8, 14.0, 13.8 | 24.1, 24.3, 24.3 | 9, 10, 11 of 700 |
+| WebKit | this one | 2.34, 2.30, 2.43 | 13.3, 13.3, 13.4 | 23.4, 23.4, 23.8 | 1, 4, 8 of 700 |
+
+- **`advance` is about 0.5 ms shorter in WebKit and 0.2 ms in Chrome**, in every
+  run.
+- **WebKit missed fewer ticks in each of the three runs.** Its own runs still
+  differ by up to 7 of 700. Chrome's do not separate the builds.
+- **A retarget frame is still over budget in both browsers**, so this row stays
+  open.
+
+Tried and dropped: sizing the arrays a retarget builds the same way. In Node
+it took `apply` from 11.0 to 13.1 ms down to 9.0 to 9.7. In the browsers it did
+not hold: two Chrome runs read 0.1 to 0.3 ms slower at the median, and one
+WebKit run 0.3 to 0.5 ms faster on average.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
