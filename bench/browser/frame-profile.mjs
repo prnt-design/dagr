@@ -394,6 +394,13 @@ if (memory) {
 }
 
 if (gpu) await page.evaluate((b) => (b === 'webgl2' ? window.timeGlFrames() : window.timeGpuPasses()), backend);
+// The browser's own cores included. A load average cannot stand in for this: it
+// lags by minutes, so a quiet run after a busy one reads as loaded.
+const cpuTimes = () => {
+  const times = cpus().map((cpu) => cpu.times);
+  const total = times.reduce((sum, t) => sum + t.user + t.nice + t.sys + t.idle + t.irq, 0);
+  return { total, busy: total - times.reduce((sum, t) => sum + t.idle, 0) };
+};
 const runs = [];
 for (const size of sizes) {
   for (const style of edgeStyles) {
@@ -401,12 +408,14 @@ for (const size of sizes) {
       for (const parts of partsList) {
         for (const motion of motions) {
           for (const moving of movingList) {
-            runs.push(
-              await page.evaluate(
-                ([n, w, f, z, e, m, h, p, s, v, k, g, b]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b),
-                [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend],
-              ),
+            const before = cpuTimes();
+            const run = await page.evaluate(
+              ([n, w, f, z, e, m, h, p, s, v, k, g, b]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b),
+              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend],
             );
+            const after = cpuTimes();
+            const busyCores = (cpus().length * (after.busy - before.busy)) / (after.total - before.total);
+            runs.push({ ...run, busyCores });
           }
         }
       }
@@ -451,6 +460,7 @@ const rows = runs.map((run) => ({
   lit: run.lit,
   zoom: Math.round(run.zoom * 10_000) / 10_000,
   buildMs: Math.round(run.buildMs),
+  busyCores: Math.round(run.busyCores * 10) / 10,
   heapMb: Object.fromEntries(
     Object.entries(run.heap).map(([k, v]) => [k, v === null ? null : Math.round(v / 2 ** 20)]),
   ),
