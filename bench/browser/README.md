@@ -5909,6 +5909,49 @@ The other cells, three runs each of this build only:
 Not measured: `fit` at DPR 2, main in the second table's cells, straight edges,
 the WebGL2 fallback, and the NVIDIA and AMD machines.
 
+### What moves the rich-node row between runs (2026-12-23)
+
+The section above left untraced why runs of one build differ. In Chrome, other
+work on the machine is enough to do it. The runner now reports `busyCores` for each row: the
+cores in use on average while the row ran, the browser's own included, from the
+operating system's CPU times. It describes the machine the runner is on, so
+through `DAGR_CDP` from WSL2 it does not see the Windows side.
+
+The same Apple M4 (4 performance and 6 efficiency cores), browsers and row, at
+`--zoom=1 --dpr=1 --frames=600`, headed, `renderer.backend` `webgpu`, not a
+fallback adapter, on main `7f48ccc`. Beside it ran 0, 2 or 4 Node processes,
+each spinning in a loop, counted before and after every run. Three rounds, each
+going through the three loads in both browsers:
+
+| Browser | Busy processes | `busyCores` | Past one tick | `apply` median, ms |
+| --- | --- | --- | --- | --- |
+| Chrome | 0 | 1.4, 1.3, 2.1 | 0.3%, 0.3%, 0.3% | 7.1, 6.6, 6.9 |
+| Chrome | 2 | 3.3, 3.2, 3.3 | 1.3%, 0.8%, 0.8% | 6.9, 6.8, 6.8 |
+| Chrome | 4 | 5.4, 5.4, 5.4 | 4.2%, 3.5%, 4.2% | 7.6, 7.8, 9.3 |
+| WebKit | 0 | 1.2, 1.2, 1.3 | 2%, 2.2%, 2% | 9, 9, 9 |
+| WebKit | 2 | 3.4, 3, 2.9 | 3.2%, 3.2%, 3.2% | 10, 10, 10 |
+| WebKit | 4 | 5.1, 4.9, 5 | 3.2%, 3.2%, 3.2% | 10, 10, 10 |
+
+- **Chrome's spread is reproduced by load.** Beside four busy processes it
+  misses as much as the two outlying runs above, 3.7% and 3.6% (the second at
+  `fit`), and its longest `setEdges` calls grow as theirs did: 19.7 to 27.5 ms,
+  against 11.2 to 12.2 with nothing beside it. Whether those two runs were
+  contended is not known, since nothing recorded it.
+- **On a quiet machine Chrome nearly holds this row.** Eight more runs of 1,200
+  frames with nothing beside them missed 0% to 0.2%, in a scratch copy of the
+  page that also kept every frame's timings and shortened the still mode.
+- **Load does not explain WebKit's worst runs.** It stops at 3.2%, 19 of 600
+  frames and about one per retarget by count, below the 4.5% to 6.3% seen
+  above, and misses 2% with nothing beside it.
+- **A retarget frame is over budget even on a quiet machine.** In those eight
+  Chrome runs its work took 19.3 to 20.0 ms at the median, against 10.4 to 11.1
+  over all frames. Chrome usually still presents on time.
+- **Load average does not show any of this.** The quiet runs ended at 2.4 to
+  3.7 and the runs beside two processes at 2.9 to 3.4, since it lags.
+
+Compare runs of this row only at similar `busyCores`. Not measured: other rows
+and zooms, DPR 2, and which part of a contended frame grows.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
