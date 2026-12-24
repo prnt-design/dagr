@@ -298,6 +298,37 @@ function copyRoute(points: readonly Vec2[]): readonly Vec2[] {
 }
 
 /**
+ * {@link requireRoute} and {@link copyRoute} in one walk, for a retarget, where
+ * a walk each was a measurable share of 10,000 nodes' worth of edges (see
+ * `bench/browser/README.md`).
+ *
+ * A segment is no longer than its two axes' extents added, so a total of those
+ * well inside the finite range passes every check. Anything else, a `NaN`
+ * included, goes to {@link requireRoute} to be decided and named.
+ *
+ * NOT BY `hypot`: the renderer's edge geometry shares it, and versions of this
+ * walk that called it made that slower on every frame in some Chrome runs.
+ */
+function takeRoute(points: readonly Vec2[], label: () => string): readonly Vec2[] {
+  const copy = points.slice();
+  let previous = points[0];
+  if (previous !== undefined) copy[0] = copyOf(previous);
+  let extent = 0;
+  for (let index = 1; index < points.length; index += 1) {
+    const point = points[index];
+    if (point === undefined || previous === undefined) {
+      extent = Number.NaN;
+      break;
+    }
+    extent += Math.abs(point.x - previous.x) + Math.abs(point.y - previous.y);
+    copy[index] = copyOf(point);
+    previous = point;
+  }
+  if (points.length < 2 || !(extent < 1e300)) requireRoute(points, label);
+  return copy;
+}
+
+/**
  * Writes where each vertex sits along the route, as a fraction of its total
  * length.
  *
@@ -889,20 +920,20 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     const plan = {};
     const reroutes: Reroute[] = [];
     for (const [index, target] of delta.rerouted.entries()) {
-      requireRoute(target.points, () => `rerouted[${String(index)}].points`);
+      const route = takeRoute(target.points, () => `rerouted[${String(index)}].points`);
       const entry = liveEntry(target.id);
       if (entry !== undefined) {
         if (entry.plan === plan) {
           const prior = reroutes[entry.planIndex];
           if (prior !== undefined) {
-            prior.route = copyRoute(target.points);
+            prior.route = route;
             prior.index = index;
           }
           continue;
         }
         entry.plan = plan;
         entry.planIndex = reroutes.length;
-        reroutes.push({ id: target.id, route: copyRoute(target.points), index, entry });
+        reroutes.push({ id: target.id, route, index, entry });
         continue;
       }
       const where = presence(target.id);
@@ -914,7 +945,7 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
       // for the reroute to find, since the entry does not exist yet.
       const prior = planned.get(target.id);
       if (prior?.kind === 'arrive' || prior?.kind === 'replace') {
-        planned.set(target.id, { kind: prior.kind, route: copyRoute(target.points) });
+        planned.set(target.id, { kind: prior.kind, route });
       }
     }
 

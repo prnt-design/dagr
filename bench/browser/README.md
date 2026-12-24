@@ -6083,6 +6083,60 @@ milliseconds, in pairs:
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A new route checked and copied in one walk (2026-12-24)
+
+`apply` timed by phase again, after the one walk above. The same Apple M4, row,
+zoom, DPR and scratch page, headed, `renderer.backend` `webgpu`, not a fallback
+adapter, Chrome 159 and WebKit 27.2, main `d5c1969`, 700 animated frames and 23
+retargets a run, one run at a time. Main, five runs in WebKit and three in
+Chrome, the range of their means in milliseconds:
+
+| Browser | `apply` | Nodes | Edges, checked and copied | Edges, matched to the new route | Edges, installed |
+| --- | --- | --- | --- | --- | --- |
+| WebKit | 7.4 to 7.7 | 1.1 to 1.4 | 2.0 to 2.2 | 3.7 to 3.9 | 0.4 to 0.6 |
+| Chrome | 6.5 to 7.3 | 1.2 to 1.3 | 1.4 to 1.7 | 3.0 to 3.2 | 0.8 to 1.2 |
+
+Matching is still the largest. The next, checking and copying, walked each new
+route three times: once for its coordinates, once for its length, once to copy
+it. It now walks it once, and walks it again only to name what is wrong with it.
+In Node, 36,000 frames of random reroutes and 232,500 reroutes at coordinates
+near overflow gave the same points and the same errors as main. That phase went
+to 1.57 and 1.65 ms in WebKit, and 1.17 in Chrome's one run. Untimed by phase,
+in pairs, the order reversed in the second, `busyCores` 1.5 to 1.9:
+
+| Browser | Build | `apply` | All work, retarget frame |
+| --- | --- | --- | --- |
+| WebKit | main | 7.61, 7.35, 7.22 | 22.5, 22.9, 23.1 |
+| WebKit | this one | 7.17, 7.00, 7.04 | 21.7, 22.0, 22.0 |
+| Chrome | main | 6.43, 6.48, 6.51 | 20.2, 20.3, 20.4 |
+| Chrome | this one | 7.07, 6.67, 6.40 | 20.8, 20.4, 20.5 |
+
+- **`apply` is 0.2 to 0.4 ms shorter in WebKit**, in every pair.
+- **Chrome is level.** Three more runs of this build read 6.50, 6.27 and 6.57.
+- Missed ticks do not separate the builds.
+- A retarget frame is still over budget in both, so this row stays open.
+
+**The walk does not call `hypot`, because the versions that did slowed every
+frame in some Chrome runs.** `setEdges` shares that function, and no version
+changed `setEdges`.
+Its mean on frames with no retarget, one number per Chrome run:
+
+| Walk | `setEdges`, ms |
+| --- | --- |
+| main | 5.70, 5.75, 5.79, 5.67, 5.68, 5.82, 5.76, 5.81, 5.86 |
+| `hypot`, the first point measured against itself | 6.26, 6.40, 6.40, 6.34 |
+| `hypot`, from the second point | 5.62, 5.61, 6.18, 5.79, 5.86 |
+| this one, no `hypot` | 5.78, 5.80, 5.97, 5.90, 5.89, 5.86, 5.90 |
+
+Why is not traced. The `hypot` builds, all but the 5.62, also held the change
+below, which does not call it.
+
+Tried and dropped: skipping the arithmetic that decides whether a point can be
+dropped, for points that never can. Matching read 3.30 ms against 3.65 in one
+WebKit pair and 3.74 against 3.65 in another.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

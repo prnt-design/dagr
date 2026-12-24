@@ -674,6 +674,31 @@ describe('createEdgeMotion', () => {
     }).toThrow(/targets\[0\]\.points\[1\]\.y/);
   });
 
+  it.each([
+    [0, 'x', Number.NaN],
+    [1, 'x', -Infinity],
+    [2, 'y', Number.NaN],
+  ] as const)('refuses a reroute whose point %i has %s = %d, naming it', (at, axis, value) => {
+    const motion = createEdgeMotion();
+    motion.resync([target('e1', STRAIGHT)]);
+    const points = BENT.map((point, index) => (index === at ? { ...point, [axis]: value } : point));
+    expect(() => {
+      motion.apply({ added: [], removed: [], rerouted: [target('e1', points)] });
+    }).toThrow(`rerouted[0].points[${String(at)}].${axis} has to be a finite number`);
+    expect(motion.advance(1 / 60).settled).toBe(true);
+  });
+
+  it('settles on a reroute as it was given, whatever the caller does to it after', () => {
+    const motion = createEdgeMotion();
+    motion.resync([target('e1', STRAIGHT)]);
+    const points = BENT.map((point) => ({ ...point }));
+    motion.apply({ added: [], removed: [], rerouted: [target('e1', points)] });
+    for (const point of points) point.x += 100;
+    points.pop();
+    runToRest(motion);
+    expect(edgeNamed(motion.advance(0).edges, 'e1').points).toEqual(BENT);
+  });
+
   it('refuses a half-life or a tolerance that is not above zero', () => {
     expect(() => createEdgeMotion({ halfLifeSeconds: 0 })).toThrow(RangeError);
     expect(() => createEdgeMotion({ restEpsilon: -1 })).toThrow(RangeError);

@@ -647,10 +647,16 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     [the retarget frame](bench/browser/README.md#where-a-retarget-frames-extra-time-goes-2026-12-24).
   - An edge is matched to its new route in one walk, 2026-12-24 UTC, on that row
     at zoom 1 and DPR 1: WebKit's `apply` went from about 8.2 to 7.4 ms and
-    Chrome's stayed level. A retarget frame is still about 20 ms of work in
-    Chrome and 21.5 ms in WebKit. Next on this machine: time `apply` by phase
-    again, since matching was its largest. See
+    Chrome's stayed level. See
     [the one walk](bench/browser/README.md#an-edge-matched-to-its-new-route-in-one-walk-2026-12-24).
+  - A new route is checked and copied in one walk, 2026-12-24 UTC, on that row
+    at zoom 1 and DPR 1: WebKit's `apply` is 0.2 to 0.4 ms shorter and Chrome's
+    is level. A retarget frame is still about 20.5 ms of work in Chrome and 22
+    ms in WebKit. Next on this machine: a node retarget's plan, about 1 ms in
+    both, which still puts every node through a `Map` that an edge's no longer
+    uses; then matching, still the largest at 3 ms in Chrome and 3.7 to 3.9 in WebKit.
+    See
+    [the route walk](bench/browser/README.md#a-new-route-checked-and-copied-in-one-walk-2026-12-24).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
