@@ -139,6 +139,11 @@ describe('alignRoutes', () => {
     expect(aligned.from).toEqual(collapsed);
     expect(aligned.to).toHaveLength(collapsed.length);
     expect(maxDeviation(aligned.to, straight)).toBe(0);
+
+    const reversed = alignRoutes(straight, collapsed);
+
+    expect(reversed.to).toEqual(collapsed);
+    expect(reversed.from).toHaveLength(collapsed.length);
   });
 
   it('puts the points it adds on the line the route already drew', () => {
@@ -801,6 +806,22 @@ describe('createEdgeMotion', () => {
       expect(frame.settled).toBe(false);
       expect(edgeNamed(frame.edges, 'e1').points).toHaveLength(BENT.length);
     }
+  });
+
+  it('keeps a vertex of the new route that lies on a straight line', () => {
+    const straight = [
+      { x: 0, y: 0 },
+      { x: 5, y: 0 },
+      { x: 10, y: 0 },
+    ];
+    const motion = createEdgeMotion();
+    motion.resync([target('e1', straight)]);
+    motion.apply({
+      added: [],
+      removed: [],
+      rerouted: [target('e1', straight.map(({ x, y }) => ({ x, y: y + 20 })))],
+    });
+    expect(edgeNamed(motion.advance(1 / 60).edges, 'e1').points).toHaveLength(3);
   });
 
   it('keeps the count bounded, and the drawing in place, while the bend keeps moving', () => {

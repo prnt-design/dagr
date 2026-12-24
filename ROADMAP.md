@@ -643,10 +643,14 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     zoom 1 and DPR 1: Chrome's longer `advance` there is one V8 scavenge landing
     inside it, not the springs, and the frame is over budget without it. Slicing
     a retarget's arrays to size took WebKit's `apply` from about 9.1 to 8.4 ms
-    and left Chrome's about level. Next on this machine: matching an edge's
-    points to its new route, `apply`'s largest phase at about 3 ms in Chrome and
-    5 in WebKit. See
+    and left Chrome's about level. See
     [the retarget frame](bench/browser/README.md#where-a-retarget-frames-extra-time-goes-2026-12-24).
+  - An edge is matched to its new route in one walk, 2026-12-24 UTC, on that row
+    at zoom 1 and DPR 1: WebKit's `apply` went from about 8.2 to 7.4 ms and
+    Chrome's stayed level. A retarget frame is still about 20 ms of work in
+    Chrome and 21.5 ms in WebKit. Next on this machine: time `apply` by phase
+    again, since matching was its largest. See
+    [the one walk](bench/browser/README.md#an-edge-matched-to-its-new-route-in-one-walk-2026-12-24).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

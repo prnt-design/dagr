@@ -6051,6 +6051,38 @@ against 1.59 on main.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### An edge matched to its new route in one walk (2026-12-24)
+
+A retarget merges the arc-length parameters of an edge's current points and its
+new route, then reads both at each one. The merge knows which route's vertex
+each parameter is, but sampling searched for that again once per route, and
+choosing which points to keep searched a third time. One walk now does the merge
+and both reads. In Node, 200,000 aligned pairs of routes, 36,000 frames of
+random reroutes and 232,500 reroutes at coordinates near overflow gave the same
+points and the same errors as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `5e91cb6`, 700 animated frames and 23 retargets a run, no tracing,
+one run at a time with the order reversed in the last pair. `busyCores` was 1.4
+to 1.8; a fourth WebKit pair is left out because its main run read 2.5. Means in
+milliseconds, in pairs:
+
+| Browser | Build | `apply` | All work, retarget frame |
+| --- | --- | --- | --- |
+| WebKit | main | 8.22, 8.22, 8.17 | 22.5, 22.4, 22.7 |
+| WebKit | this one | 7.39, 7.39, 7.39 | 21.5, 21.4, 21.6 |
+| Chrome | main | 6.50, 7.29 | 19.8, 21.3 |
+| Chrome | this one | 6.39, 6.33 | 19.8, 20.1 |
+
+- **`apply` is 0.8 ms shorter in WebKit**, in every pair.
+- **Chrome is level.** Its first pair is within 0.1 ms, and the second's gap is
+  main's own spread.
+- Missed ticks do not separate the builds.
+- A retarget frame is still over budget in both, so this row stays open.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
