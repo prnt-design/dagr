@@ -739,18 +739,19 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     );
     sampleAlong(route, toParameters, merged, count, scratch.targets);
     const keptCount = keepIndices(count, route.length);
-    const positions: Vec2[] = [];
-    const targets: Vec2[] = [];
-    const velocities: number[] = [];
+    // Compacted in place, which is safe because `kept` ascends and so never
+    // reads an index already written, then sliced: pushing onto `[]` reserves
+    // room for far more points than a route has.
     for (let index = 0; index < keptCount; index += 1) {
       const sample = kept[index] ?? 0;
       const position = scratch.positions[sample] ?? AT_REST;
       const target = scratch.targets[sample] ?? AT_REST;
       const vx = scratch.velocities[2 * sample] ?? 0;
       const vy = scratch.velocities[2 * sample + 1] ?? 0;
-      positions.push(position);
-      targets.push(target);
-      velocities.push(vx, vy);
+      scratch.positions[index] = position;
+      scratch.targets[index] = target;
+      scratch.velocities[2 * index] = vx;
+      scratch.velocities[2 * index + 1] = vy;
       // A finite `velocity + w * displacement` means all three checks below
       // pass, since no non-finite velocity, displacement or product sums to a
       // finite value, so only a point that fails builds the messages.
@@ -776,7 +777,12 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
         );
       }
     }
-    return { velocities, targets, rest: route, points: positions };
+    return {
+      velocities: scratch.velocities.slice(0, 2 * keptCount),
+      targets: scratch.targets.slice(0, keptCount),
+      rest: route,
+      points: scratch.positions.slice(0, keptCount),
+    };
   }
 
   /**
