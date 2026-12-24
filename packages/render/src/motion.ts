@@ -235,20 +235,33 @@ interface Entry {
    * one node moves costs one spring step and not ten thousand.
    */
   moving: boolean;
+  /** The `planApply` call that last claimed this entry for a move. */
+  plan: object | undefined;
+  /** Where in that call's moves this entry's move is. */
+  planIndex: number;
 }
 
-/** What a delta does to one id, worked out before anything is done. */
+/** What a delta does to one id, unless it only moves it: see {@link Move}. */
 type Intent =
   | { readonly kind: 'depart'; readonly entry: Entry }
   | { readonly kind: 'arrive'; target: Vec2 }
   | {
-      readonly kind: 'revive' | 'retarget';
+      readonly kind: 'revive';
       readonly entry: Entry;
       target: Vec2;
       list: string;
       index: number;
       moving: boolean;
     };
+
+/** A move of a node that is live and that the same delta did not add. */
+interface Move {
+  readonly id: string;
+  readonly entry: Entry;
+  target: Vec2;
+  index: number;
+  moving: boolean;
+}
 
 /** Whether an id is in the scene, and if so whether it is on its way out. */
 type Presence = 'absent' | 'live' | 'departing';
@@ -441,6 +454,8 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
             target: center,
             departing: false,
             moving: false,
+            plan: undefined,
+            planIndex: 0,
           });
           continue;
         }
@@ -491,6 +506,12 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
           : { kind: 'revive', entry, target: center, list: 'added', index, moving: false },
       );
     }
+    // Moves of live entries, the bulk of a large retarget, stay out of
+    // `planned`, as the edge half's reroutes do: a Map insert per node was
+    // measurable in a 10,000-node retarget. A move is never in `planned`, so
+    // commit order between the two lists cannot matter.
+    const plan = {};
+    const moves: Move[] = [];
     for (const [index, target] of delta.moved.entries()) {
       requireTarget(target, 'moved', index);
       const intent = planned.get(target.id);
@@ -500,23 +521,25 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
           const where = entry === undefined ? 'absent' : 'departing';
           throw new MotionDesyncError(target.id, `moved[${String(index)}]`, where);
         }
-        planned.set(target.id, {
-          kind: 'retarget',
-          entry,
-          target: copyOf(target.center),
-          list: 'moved',
-          index,
-          moving: false,
-        });
+        const center = copyOf(target.center);
+        if (entry.plan === plan) {
+          const prior = moves[entry.planIndex];
+          if (prior !== undefined) {
+            prior.target = center;
+            prior.index = index;
+          }
+          continue;
+        }
+        entry.plan = plan;
+        entry.planIndex = moves.length;
+        moves.push({ id: target.id, entry, target: center, index, moving: false });
         continue;
       }
       if (intent.kind === 'depart') {
         throw new MotionDesyncError(target.id, `moved[${String(index)}]`, 'departing');
       }
-      // A retarget of something this same delta added or revived is still that
-      // add or that revival, at the later target. Overwriting the kind would
-      // drop an arrival on the floor, since nothing exists yet for a retarget
-      // to find, and would leave a revived node still marked departing.
+      // A move of something this same delta added or revived is still that add
+      // or that revival, at the later target.
       intent.target = copyOf(target.center);
       if (intent.kind !== 'arrive') {
         intent.list = 'moved';
@@ -525,8 +548,11 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
     }
 
     for (const [id, intent] of planned) {
-      if (intent.kind !== 'revive' && intent.kind !== 'retarget') continue;
+      if (intent.kind !== 'revive') continue;
       intent.moving = prepareRetarget(intent.entry, intent.target, intent.list, intent.index, id);
+    }
+    for (const move of moves) {
+      move.moving = prepareRetarget(move.entry, move.target, 'moved', move.index, move.id);
     }
 
     return () => {
@@ -537,6 +563,8 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
             target: intent.target,
             departing: false,
             moving: false,
+            plan: undefined,
+            planIndex: 0,
           });
           continue;
         }
@@ -550,6 +578,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
         intent.entry.departing = false;
         installRetarget(intent.entry, intent.target, intent.moving);
       }
+      for (const move of moves) installRetarget(move.entry, move.target, move.moving);
     };
   }
 

@@ -6137,6 +6137,43 @@ WebKit pair and 3.74 against 3.65 in another.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A moved node planned without a `Map` (2026-12-24)
+
+A retarget's node plan put every move into a `Map` keyed by id, to catch an id
+the same delta names twice. The node now records which plan claimed it, as an
+edge has since 2026-10-24. In Node, 300,000 frames of random deltas, duplicates,
+refusals and overflowing coordinates among them, gave the same frames and the
+same errors as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `7043008`, 700 animated frames and 23 retargets a run, one run at a time
+with the order reversed in the second pair, `busyCores` 1.5 to 2.0. Means in
+milliseconds, in pairs:
+
+| Browser | Build | `apply` | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- |
+| Chrome | main | 6.15, 6.67, 6.44 | 19.6, 20.4, 20.6 | 0, 0, 1 |
+| Chrome | this one | 5.79, 6.53, 5.86 | 19.3, 20.4, 19.6 | 0, 1, 0 |
+| WebKit | main | 6.83, 6.78, 6.87 | 21.2, 21.5, 21.8 | 1, 1, 1 |
+| WebKit | this one | 6.78, 6.65, 6.91 | 20.7, 21.2, 21.5 | 0, 0, 2 |
+
+One run per build and browser with `apply` timed by phase:
+
+| Browser | Build | Nodes, planned | Nodes, installed | Edges, matched to the new route |
+| --- | --- | --- | --- | --- |
+| Chrome | main | 1.00 | 0.15 | 3.00 |
+| Chrome | this one | 0.82 | 0.08 | 2.94 |
+| WebKit | main | 1.04 | 0.30 | 3.35 |
+| WebKit | this one | 0.91 | 0.00 | 3.74 |
+
+- **`apply` is 0.1 to 0.6 ms shorter in Chrome**, in every pair.
+- **WebKit is level.** Its clock steps by 1 ms, so its phases are rough.
+- Missed ticks do not separate the builds.
+- A retarget frame is still over budget in both, so this row stays open.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

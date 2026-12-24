@@ -604,6 +604,29 @@ describe('createNodeMotion', () => {
       ).toThrow(/^moved\[1\] node "a" x spring coefficient/);
     });
 
+    it('does not judge a move that a later one in the same delta replaces', () => {
+      const motion = createNodeMotion({ halfLifeSeconds: HALF_LIFE });
+      motion.resync([at('a', 0, 0), at('b', 0, 0)]);
+      motion.apply(
+        delta({ moved: [at('b', 5, 5), at('a', Number.MAX_VALUE, 0), at('a', 30, 40)] }),
+      );
+      const { nodes } = motion.advance(1e6);
+      expect(centre(nodes, 'a')).toEqual({ x: 30, y: 40 });
+      expect(centre(nodes, 'b')).toEqual({ x: 5, y: 5 });
+    });
+
+    it('takes a move of a node that a refused delta also moved', () => {
+      const motion = createNodeMotion();
+      motion.resync([at('a', 0, 0), at('b', 0, 0)]);
+      expect(() => motion.apply(delta({ moved: [at('b', 9, 9), at('ghost', 1, 1)] }))).toThrow(
+        MotionDesyncError,
+      );
+      motion.apply(delta({ moved: [at('a', 1, 2), at('b', 3, 4)] }));
+      const { nodes } = motion.advance(1e6);
+      expect(centre(nodes, 'a')).toEqual({ x: 1, y: 2 });
+      expect(centre(nodes, 'b')).toEqual({ x: 3, y: 4 });
+    });
+
     it('does not retain the point a caller handed it', () => {
       const motion = createNodeMotion();
       const mutable = { id: 'a', center: { x: 10, y: 10 } };
