@@ -5985,7 +5985,69 @@ milliseconds:
 Tried and dropped: sizing the arrays a retarget builds the same way. In Node
 it took `apply` from 11.0 to 13.1 ms down to 9.0 to 9.7. In the browsers it did
 not hold: two Chrome runs read 0.1 to 0.3 ms slower at the median, and one
-WebKit run 0.3 to 0.5 ms faster on average.
+WebKit run 0.3 to 0.5 ms faster on average. The
+[next section](#where-a-retarget-frames-extra-time-goes-2026-12-24) does it by
+slicing the scratch arrays instead, and keeps it.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
+### Where a retarget frame's extra time goes (2026-12-24)
+
+On a retarget frame Chrome's `advance` takes about twice what it takes on
+others, for the same springs. The section above left that untraced. **It is one
+V8 scavenge.** What `apply` allocates brings the collection forward, so it lands
+inside `advance` instead of after it.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `f03e168`, 700 animated frames and 23 retargets a run. Collections are
+Chrome's `MinorGC` and `MajorGC` trace events on the page's main thread, so
+every Chrome run here but the one timed by phase had tracing on. Three runs of main, `busyCores` 1.7 to 1.8, means in milliseconds:
+
+| Frame | `advance` | Collection inside it | `advance` without it | Collection, whole frame | All work |
+| --- | --- | --- | --- | --- | --- |
+| Retarget | 3.08, 3.94, 3.93 | 1.71, 2.25, 2.22 | 1.37, 1.69, 1.71 | 3.07, 2.25, 2.22 | 20.6, 20.7, 20.7 |
+| The one after | 3.00, 4.00, 3.93 | 1.43, 2.20, 2.12 | 1.57, 1.80, 1.81 | 2.03, 2.51, 2.42 | 11.9, 13.0, 13.0 |
+| Any other | 1.74, 1.65, 1.69 | 0.26, 0.02, 0.03 | 1.48, 1.63, 1.66 | 1.14, 1.46, 1.41 | 11.0, 11.0, 11.1 |
+
+- **Making scavenges rarer nearly removes it on the retarget frame.** One run
+  with `--js-flags="--min-semi-space-size=64 --max-semi-space-size=64"` read
+  1.65 ms there and 1.48 on others. The frame after still read 2.83, with 0.75
+  of it collection; the rest of that is not traced.
+- **The collection is not what puts the frame over budget.** In that run a
+  retarget frame still took 18.7 ms of work.
+- WebKit has no such jump: 2.2 to 2.4 ms on retarget frames, 2.3 on others.
+
+One run per browser with `apply` timed by phase, means in milliseconds:
+
+| Browser | `apply` | Nodes | Edges, checked and copied | Edges, matched to the new route | Edges, installed |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | 6.8 | 1.3 | 1.4 | 3.0 | 1.0 |
+| WebKit | 9.0 | 1.1 | 2.0 | 5.2 | 0.7 |
+
+Matching an edge's points to its new route is the largest phase in both. It
+pushed the three arrays it returns onto `[]`. It now compacts them in the shared
+scratch arrays and slices them to size. In Node, 3,000 frames of random reroutes
+gave the same points as main. Runs alternated between the builds, means in
+milliseconds:
+
+| Browser | Build | `apply` | All work, retarget frame | Past one tick |
+| --- | --- | --- | --- | --- |
+| WebKit | main | 9.17, 8.96 | 23.8, 23.7 | 7, 5 of 700 |
+| WebKit | this one | 8.35, 8.39 | 22.7, 23.0 | 0, 5 of 700 |
+| Chrome | main | 7.12, 6.63, 6.65 | 20.6, 20.7, 20.7 | 0, 1, 1 of 700 |
+| Chrome | this one | 6.39, 6.50 | 20.0, 20.2 | 0, 1 of 700 |
+
+- **`apply` is 0.6 to 0.8 ms shorter in WebKit.**
+- **Chrome is about level.** Its mean is lower, but its median is 6.2 ms in both
+  runs of this build against 6.9, 6.0 and 6.1 on main, and its collections take
+  as long.
+- Missed ticks do not separate the builds in either browser.
+- A retarget frame is still over budget in both, so this row stays open.
+
+Tried and dropped: stepping velocities into a second array kept per edge rather
+than a new one. One Chrome run read 2.23 ms for `advance` on ordinary frames
+against 1.59 on main.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 

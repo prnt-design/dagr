@@ -555,7 +555,7 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   time down by pass, including instance updates, draws and picking when enabled.
   **The all-moving 10k smooth-edge 60 Hz goal remains unmet.**
 
-  Current outcome (evidence through 2026-12-23 UTC):
+  Current outcome (evidence through 2026-12-24 UTC):
 
   - On Apple M4, Chrome 155 headed, WebGPU, DPR 1, `fit`, 10k nodes with
     smooth edges and a tenth moving held the 16.7 ms tick in three paired runs on
@@ -639,6 +639,14 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     4 and 8 of 700 ticks against 9, 10 and 11. The retarget frame is still about
     20 ms of work in Chrome and 23 to 24 ms in WebKit, so it stays next. See
     [the step's allocation](bench/browser/README.md#an-edges-step-allocated-at-its-own-size-2026-12-23).
+  - Where a retarget frame's extra time goes, 2026-12-24 UTC, on that row at
+    zoom 1 and DPR 1: Chrome's longer `advance` there is one V8 scavenge landing
+    inside it, not the springs, and the frame is over budget without it. Slicing
+    a retarget's arrays to size took WebKit's `apply` from about 9.1 to 8.4 ms
+    and left Chrome's about level. Next on this machine: matching an edge's
+    points to its new route, `apply`'s largest phase at about 3 ms in Chrome and
+    5 in WebKit. See
+    [the retarget frame](bench/browser/README.md#where-a-retarget-frames-extra-time-goes-2026-12-24).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
