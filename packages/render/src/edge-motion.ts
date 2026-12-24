@@ -237,6 +237,8 @@ const scratch = {
   positions: [] as Vec2[],
   velocities: [] as number[],
   targets: [] as Vec2[],
+  /** Whether each target is a vertex of the new route. */
+  onVertex: [] as boolean[],
   kept: [] as number[],
 };
 
@@ -337,136 +339,112 @@ function routeParameters(points: readonly Vec2[], parameters: number[]): void {
   parameters[last] = 1;
 }
 
-/**
- * Writes the two ascending lists merged with the larger multiplicity of each
- * value, and returns how many there are.
- *
- * Multiplicity matters when distinct vertices acquire the same parameter after
- * floating-point accumulation. Taking the maximum keeps every vertex from
- * either route without summing the copies both routes already share. Two
- * straight routes therefore still produce `{0, 1}`.
- */
-function mergeParameters(
-  left: readonly number[],
-  leftCount: number,
-  right: readonly number[],
-  rightCount: number,
-  merged: number[],
-): number {
-  let count = 0;
-  let leftIndex = 0;
-  let rightIndex = 0;
-  while (leftIndex < leftCount && rightIndex < rightCount) {
-    const a = left[leftIndex];
-    const b = right[rightIndex];
-    // Unreachable: both indices are inside their own list.
-    if (a === undefined || b === undefined) break;
-    if (a < b) {
-      merged[count++] = a;
-      leftIndex += 1;
-    } else if (b < a) {
-      merged[count++] = b;
-      rightIndex += 1;
-    } else {
-      let leftEnd = leftIndex + 1;
-      while (leftEnd < leftCount && left[leftEnd] === a) leftEnd += 1;
-      let rightEnd = rightIndex + 1;
-      while (rightEnd < rightCount && right[rightEnd] === b) rightEnd += 1;
-      const copies = Math.max(leftEnd - leftIndex, rightEnd - rightIndex);
-      for (let copy = 0; copy < copies; copy += 1) merged[count++] = a;
-      leftIndex = leftEnd;
-      rightIndex = rightEnd;
-    }
-  }
-  for (; leftIndex < leftCount; leftIndex += 1) merged[count++] = left[leftIndex] ?? Number.NaN;
-  for (; rightIndex < rightCount; rightIndex += 1) merged[count++] = right[rightIndex] ?? Number.NaN;
-  return count;
+/** The point of a polyline at `t`, on the segment that ends at vertex `end`. */
+function pointBefore(
+  points: readonly Vec2[],
+  parameters: readonly number[],
+  end: number,
+  t: number,
+): Vec2 {
+  const before = points[end - 1] ?? AT_REST;
+  const after = points[end] ?? AT_REST;
+  const t0 = parameters[end - 1] ?? Number.NaN;
+  const fraction = (t - t0) / ((parameters[end] ?? Number.NaN) - t0);
+  return {
+    x: before.x + (after.x - before.x) * fraction,
+    y: before.y + (after.y - before.y) * fraction,
+  };
 }
 
 /**
- * Writes the polyline `values`, given its own `parameters`, into `sampled` as
- * read at each of the first `atCount` parameters in `at`.
+ * Writes both routes read at the union of their vertices' parameters into
+ * {@link scratch}, and returns how many places that is.
  *
- * A PARAMETER THAT IS ONE OF THE POLYLINE'S OWN RETURNS THAT VERTEX EXACTLY,
- * by equality rather than by interpolating with a fraction that ought to come
- * out at zero or one. That is the property the whole correspondence rests on:
- * `to` resampled has to contain every vertex of `to` to the bit, or the route
- * the springs settle onto is a rounded copy of the one the layout computed.
+ * ONE WALK OVER BOTH, because the merge already knows which route's vertex
+ * each place is, and finding that again per route was a measurable share of a
+ * 10,000-node retarget in WebKit (see `bench/browser/README.md`).
  *
- * With `velocities`, flat x then y per point of `values`, it reads them at the
- * same places into `sampledVelocities` by the same arithmetic, with the
- * POSITION route's parameters, because index `i` of one list is index `i` of
- * the other and a velocity is a value along the line rather than a line of its
- * own. Flat, because a `Vec2` per velocity was a measurable share of a
- * 10,000-edge retarget.
+ * A VERTEX COMES BACK EXACTLY, never interpolated with a fraction that ought to
+ * come out at zero or one. That is the property the whole correspondence rests
+ * on: `to` resampled has to contain every vertex of `to` to the bit, or the
+ * route the springs settle onto is a rounded copy of the one the layout
+ * computed.
  *
- * SHARES RATHER THAN COPIES: a vertex comes back as the same object, and so
- * does a point repeated at one parameter. Everything here treats a `Vec2` as
- * immutable, and a copy per point was a measurable share of a 10,000-edge
- * retarget, so {@link alignRoutes}, which hands its result to a caller,
- * copies it there.
+ * A parameter keeps the larger of its two multiplicities, which matters when
+ * distinct vertices acquire the same one after floating-point accumulation: it
+ * keeps every vertex of either route without summing the copies both share. Two
+ * straight routes therefore still produce `{0, 1}`.
+ *
+ * `velocities`, flat x then y per point of `from`, is read at the same places
+ * by the same arithmetic: a velocity is a value along the line rather than a
+ * line of its own. Flat, because a `Vec2` per velocity was a measurable share
+ * of a 10,000-edge retarget.
+ *
+ * SHARES RATHER THAN COPIES: a vertex comes back as the same object.
+ * Everything here treats a `Vec2` as immutable, and a copy per point was a
+ * measurable share of a 10,000-edge retarget, so {@link alignRoutes}, which
+ * hands its result to a caller, copies it there.
  */
-function sampleAlong(
-  values: readonly Vec2[],
-  parameters: readonly number[],
-  at: readonly number[],
-  atCount: number,
-  sampled: Vec2[],
+function matchRoutes(
+  from: readonly Vec2[],
+  to: readonly Vec2[],
   velocities?: readonly number[],
-  sampledVelocities: number[] = [],
-): void {
-  const parameterCount = values.length;
-  let parameterCursor = 0;
-  let atCursor = 0;
-  while (atCursor < atCount) {
-    const t = at[atCursor];
-    if (t === undefined) break;
-    let atEnd = atCursor + 1;
-    while (atEnd < atCount && at[atEnd] === t) atEnd += 1;
-
-    while (parameterCursor < parameterCount && (parameters[parameterCursor] ?? Infinity) < t) {
-      parameterCursor += 1;
-    }
-    let parameterEnd = parameterCursor;
-    while (parameterEnd < parameterCount && parameters[parameterEnd] === t) parameterEnd += 1;
-    const ownCount = parameterEnd - parameterCursor;
-
-    if (ownCount > 0) {
-      for (let copy = atCursor; copy < atEnd; copy += 1) {
-        const index = parameterCursor + Math.min(copy - atCursor, ownCount - 1);
-        sampled[copy] = values[index] ?? AT_REST;
-        if (velocities !== undefined) {
-          sampledVelocities[2 * copy] = velocities[2 * index] ?? Number.NaN;
-          sampledVelocities[2 * copy + 1] = velocities[2 * index + 1] ?? Number.NaN;
-        }
-      }
-      parameterCursor = parameterEnd;
-    } else {
-      const startIndex = Math.max(0, parameterCursor - 1);
-      const endIndex = Math.min(parameterCursor, parameterCount - 1);
-      const startParameter = parameters[startIndex] ?? Number.NaN;
-      const span = (parameters[endIndex] ?? Number.NaN) - startParameter;
-      const start = values[startIndex] ?? AT_REST;
-      const end = values[endIndex] ?? AT_REST;
-      const fraction = span === 0 ? 0 : (t - startParameter) / span;
-      const point = {
-        x: start.x + (end.x - start.x) * fraction,
-        y: start.y + (end.y - start.y) * fraction,
-      };
-      for (let copy = atCursor; copy < atEnd; copy += 1) sampled[copy] = point;
+): number {
+  const { fromParameters, toParameters, merged, positions, targets, onVertex } = scratch;
+  const sampledVelocities = scratch.velocities;
+  routeParameters(from, fromParameters);
+  routeParameters(to, toParameters);
+  const fromCount = from.length;
+  const toCount = to.length;
+  let count = 0;
+  let i = 0;
+  let j = 0;
+  // Both lists start at exactly 0 and end at exactly 1, so they run out
+  // together, and neither index is 0 where a segment before it is read.
+  while (i < fromCount && j < toCount) {
+    const a = fromParameters[i] ?? Number.NaN;
+    const b = toParameters[j] ?? Number.NaN;
+    if (b < a) {
+      merged[count] = b;
+      positions[count] = pointBefore(from, fromParameters, i, b);
+      targets[count] = to[j] ?? AT_REST;
+      onVertex[count] = true;
       if (velocities !== undefined) {
-        const startX = velocities[2 * startIndex] ?? Number.NaN;
-        const startY = velocities[2 * startIndex + 1] ?? Number.NaN;
-        const vx = startX + ((velocities[2 * endIndex] ?? Number.NaN) - startX) * fraction;
-        const vy = startY + ((velocities[2 * endIndex + 1] ?? Number.NaN) - startY) * fraction;
-        for (let copy = atCursor; copy < atEnd; copy += 1) {
-          sampledVelocities[2 * copy] = vx;
-          sampledVelocities[2 * copy + 1] = vy;
-        }
+        const t0 = fromParameters[i - 1] ?? Number.NaN;
+        const fraction = (b - t0) / (a - t0);
+        const vx = velocities[2 * i - 2] ?? Number.NaN;
+        const vy = velocities[2 * i - 1] ?? Number.NaN;
+        sampledVelocities[2 * count] = vx + ((velocities[2 * i] ?? Number.NaN) - vx) * fraction;
+        sampledVelocities[2 * count + 1] =
+          vy + ((velocities[2 * i + 1] ?? Number.NaN) - vy) * fraction;
       }
+      count += 1;
+      j += 1;
+      continue;
     }
-    atCursor = atEnd;
+    merged[count] = a;
+    positions[count] = from[i] ?? AT_REST;
+    if (velocities !== undefined) {
+      sampledVelocities[2 * count] = velocities[2 * i] ?? Number.NaN;
+      sampledVelocities[2 * count + 1] = velocities[2 * i + 1] ?? Number.NaN;
+    }
+    if (a < b) {
+      targets[count] = pointBefore(to, toParameters, j, a);
+      onVertex[count] = false;
+      count += 1;
+      i += 1;
+      continue;
+    }
+    targets[count] = to[j] ?? AT_REST;
+    onVertex[count] = true;
+    count += 1;
+    // The side with fewer vertices at this parameter waits on its last one.
+    const moreFrom = i + 1 < fromCount && fromParameters[i + 1] === a;
+    const moreTo = j + 1 < toCount && toParameters[j + 1] === a;
+    if (moreFrom || !moreTo) i += 1;
+    if (moreTo || !moreFrom) j += 1;
   }
+  return count;
 }
 
 /**
@@ -519,15 +497,10 @@ function onChord(
 export function alignRoutes(from: readonly Vec2[], to: readonly Vec2[]): AlignedRoutes {
   requireRoute(from, () => 'from');
   requireRoute(to, () => 'to');
-  const { fromParameters, toParameters, merged, positions, targets } = scratch;
-  routeParameters(from, fromParameters);
-  routeParameters(to, toParameters);
-  const count = mergeParameters(fromParameters, from.length, toParameters, to.length, merged);
-  sampleAlong(from, fromParameters, merged, count, positions);
-  sampleAlong(to, toParameters, merged, count, targets);
+  const count = matchRoutes(from, to);
   return {
-    from: positions.slice(0, count).map(copyOf),
-    to: targets.slice(0, count).map(copyOf),
+    from: scratch.positions.slice(0, count).map(copyOf),
+    to: scratch.targets.slice(0, count).map(copyOf),
   };
 }
 
@@ -718,27 +691,8 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     label: () => string,
     id: string,
   ): RetargetTransition {
-    const { fromParameters, toParameters, merged, kept } = scratch;
-    routeParameters(entry.points, fromParameters);
-    routeParameters(route, toParameters);
-    const count = mergeParameters(
-      fromParameters,
-      entry.points.length,
-      toParameters,
-      route.length,
-      merged,
-    );
-    sampleAlong(
-      entry.points,
-      fromParameters,
-      merged,
-      count,
-      scratch.positions,
-      entry.velocities,
-      scratch.velocities,
-    );
-    sampleAlong(route, toParameters, merged, count, scratch.targets);
-    const keptCount = keepIndices(count, route.length);
+    const { kept } = scratch;
+    const keptCount = keepIndices(matchRoutes(entry.points, route, entry.velocities));
     // Compacted in place, which is safe because `kept` ascends and so never
     // reads an index already written, then sliced: pushing onto `[]` reserves
     // room for far more points than a route has.
@@ -802,24 +756,21 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
    * A point is dropped only when the one before it was kept, so both neighbours
    * it was measured against are still there.
    */
-  function keepIndices(count: number, vertexCount: number): number {
-    const { merged: parameters, toParameters: vertices, positions, velocities, kept } = scratch;
+  function keepIndices(count: number): number {
+    const { merged: parameters, positions, velocities, onVertex, kept } = scratch;
     const last = count - 1;
     let keptCount = 1;
     kept[0] = 0;
     let previousKept = true;
-    let vertex = 0;
     const velocity = (at: number): number => velocities[at] ?? Number.NaN;
     for (let index = 1; index < last; index += 1) {
-      const t = parameters[index] ?? Number.NaN;
-      while (vertex < vertexCount && (vertices[vertex] ?? Infinity) < t) vertex += 1;
       const fraction = chordFraction(parameters, index);
       const before = positions[index - 1] ?? AT_REST;
       const position = positions[index] ?? AT_REST;
       const after = positions[index + 1] ?? AT_REST;
       const droppable: boolean =
         previousKept &&
-        vertices[vertex] !== t &&
+        onVertex[index] === false &&
         onChord(before.x, position.x, after.x, fraction, restEpsilon) &&
         onChord(before.y, position.y, after.y, fraction, restEpsilon) &&
         onChord(
