@@ -6001,8 +6001,8 @@ inside `advance` instead of after it.
 The same Apple M4, row, zoom, DPR and scratch page as above, headed,
 `renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
 main `f03e168`, 700 animated frames and 23 retargets a run. Collections are
-Chrome's `MinorGC` and `MajorGC` trace events on the page's main thread. Three
-runs of main, `busyCores` 1.7 to 1.8, means in milliseconds:
+Chrome's `MinorGC` and `MajorGC` trace events on the page's main thread, so
+every Chrome run here but the one timed by phase had tracing on. Three runs of main, `busyCores` 1.7 to 1.8, means in milliseconds:
 
 | Frame | `advance` | Collection inside it | `advance` without it | Collection, whole frame | All work |
 | --- | --- | --- | --- | --- | --- |
@@ -6010,9 +6010,10 @@ runs of main, `busyCores` 1.7 to 1.8, means in milliseconds:
 | The one after | 3.00, 4.00, 3.93 | 1.43, 2.20, 2.12 | 1.57, 1.80, 1.81 | 2.03, 2.51, 2.42 | 11.9, 13.0, 13.0 |
 | Any other | 1.74, 1.65, 1.69 | 0.26, 0.02, 0.03 | 1.48, 1.63, 1.66 | 1.14, 1.46, 1.41 | 11.0, 11.0, 11.1 |
 
-- **Making scavenges rarer removes it.** One run with
-  `--js-flags="--min-semi-space-size=64 --max-semi-space-size=64"` read 1.65 ms
-  on retarget frames and 1.48 on others.
+- **Making scavenges rarer nearly removes it on the retarget frame.** One run
+  with `--js-flags="--min-semi-space-size=64 --max-semi-space-size=64"` read
+  1.65 ms there and 1.48 on others. The frame after still read 2.83, with 0.75
+  of it collection; the rest of that is not traced.
 - **The collection is not what puts the frame over budget.** In that run a
   retarget frame still took 18.7 ms of work.
 - WebKit has no such jump: 2.2 to 2.4 ms on retarget frames, 2.3 on others.
