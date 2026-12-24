@@ -6125,11 +6125,11 @@ Its mean on frames with no retarget, one number per Chrome run:
 | --- | --- |
 | main | 5.70, 5.75, 5.79, 5.67, 5.68, 5.82, 5.76, 5.81, 5.86 |
 | `hypot`, the first point measured against itself | 6.26, 6.40, 6.40, 6.34 |
-| `hypot`, from the second point | 5.61, 6.18, 5.79, 5.86 |
+| `hypot`, from the second point | 5.62, 5.61, 6.18, 5.79, 5.86 |
 | this one, no `hypot` | 5.78, 5.80, 5.97, 5.90, 5.89, 5.86, 5.90 |
 
-Why is not traced. The two `hypot` builds also held the change below, which does
-not call it.
+Why is not traced. The `hypot` builds, all but the 5.62, also held the change
+below, which does not call it.
 
 Tried and dropped: skipping the arithmetic that decides whether a point can be
 dropped, for points that never can. Matching read 3.30 ms against 3.65 in one
