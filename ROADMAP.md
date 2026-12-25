@@ -673,9 +673,14 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     that row at zoom 1 and DPR 1: `setEdges` is 0.1 to 0.6 ms shorter between
     retargets in Chrome, at about 5.0 ms, and 0.1 to 0.2 in WebKit, at about 5.3.
     All work a frame does not separate in Chrome. A retarget frame is still about
-    18 ms of work in Chrome and 21 in WebKit. Next on this machine: edge motion's
-    `advance`, the largest allocator left at about 7 MB a frame in Chrome. See
+    18 ms of work in Chrome and 21 in WebKit. See
     [the span](bench/browser/README.md#a-smooth-span-flattened-without-boxing-it-2026-12-25).
+  - An edge's velocities are stepped without a new array, 2026-12-25 UTC, on that
+    row at zoom 1 and DPR 1: all work a frame is about 1 ms shorter in WebKit,
+    and 0.2 to 0.4 ms in Chrome between retargets. A retarget frame is still
+    about 18 ms of work in Chrome and 20 in WebKit. Next on this machine: node
+    motion's `advance`, which makes a new state and velocity per moving node. See
+    [the velocities](bench/browser/README.md#an-edges-velocities-stepped-without-a-new-array-2026-12-25).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
