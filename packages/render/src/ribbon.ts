@@ -1022,8 +1022,13 @@ export function flatToChord(
 }
 
 /**
- * Appends the flattening of one cubic Bezier to `out`, excluding its first
- * point and including its last.
+ * Appends the flattening of the cubic Bezier in {@link FLATTEN_STACK}'s first
+ * entry, written there at depth 0, to `out`, excluding its first point and
+ * including its last.
+ *
+ * The cubic is not passed as arguments because V8 does not inline this call, and
+ * boxes every double passed to a call it does not inline: 3.8 MB of garbage a
+ * frame at 13,169 smooth routes.
  *
  * De Casteljau subdivision at the midpoint, stopping when both
  * interior control points are within `toleranceWorld` of the chord. That test is
@@ -1041,20 +1046,8 @@ export function flatToChord(
  * The right half is pushed before the left so that the left is taken first,
  * which is the order the points run in.
  */
-function flattenInto(
-  out: Polyline,
-  x0: number,
-  y0: number,
-  x1: number,
-  y1: number,
-  x2: number,
-  y2: number,
-  x3: number,
-  y3: number,
-  toleranceWorld: number,
-): void {
+function flattenInto(out: Polyline, toleranceWorld: number): void {
   const stack = FLATTEN_STACK;
-  writeCubic(stack, 0, x0, y0, x1, y1, x2, y2, x3, y3, 0);
   let top = 1;
   while (top > 0) {
     top -= 1;
@@ -1138,7 +1131,8 @@ export function flattenCubic(
   toleranceWorld: number,
 ): void {
   const flattened = new Polyline();
-  flattenInto(flattened, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, toleranceWorld);
+  writeCubic(FLATTEN_STACK, 0, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, 0);
+  flattenInto(flattened, toleranceWorld);
   appendPoints(out, flattened);
 }
 
@@ -1213,8 +1207,9 @@ function smoothInto(points: Polyline, toleranceWorld: number | undefined, out: P
       widths[i]!,
       i + 2 < length ? widths[i + 1]! : 0,
     );
-    flattenInto(
-      out,
+    writeCubic(
+      FLATTEN_STACK,
+      0,
       fromX,
       fromY,
       CONTROLS[0]!,
@@ -1223,8 +1218,9 @@ function smoothInto(points: Polyline, toleranceWorld: number | undefined, out: P
       CONTROLS[3]!,
       toX,
       toY,
-      tolerance,
+      0,
     );
+    flattenInto(out, tolerance);
   }
 }
 

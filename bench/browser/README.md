@@ -6260,6 +6260,48 @@ whole page.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A smooth span flattened without boxing it (2026-12-25)
+
+A sampled heap profile of this row in Chrome, objects already collected
+included, put allocation at about 25 MB a frame, 9.5 MB of it in the
+tessellation. The largest part of that, 3.8 MB, was numbers: V8 does not inline
+the call that flattens one span of a smooth edge, and it boxes every double
+passed to a call it does not inline. A span now goes in through the typed array
+the flattening already works in, and that 3.8 MB is 0.2 MB. In Node, 240,000
+random smooth builds, 31,519 of them rejected, gave the same buffers and errors
+as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `a7a892d`, 700 animated frames and 23 or 24 retargets a run, one run at a
+time with the order reversed in the second pair. `busyCores` was 1.5 to 2.1.
+Means in milliseconds, in pairs:
+
+| Browser | Build | `setEdges`, ordinary frame | All work, ordinary frame | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main | 5.28, 5.27, 5.55 | 10.76, 10.42, 10.69 | 18.6, 18.8, 18.4 | 0, 1, 0 |
+| Chrome | this one | 5.19, 4.95, 4.94 | 10.03, 10.64, 10.65 | 17.9, 18.1, 19.0 | 0, 0, 0 |
+| WebKit | main | 5.43, 5.43, 5.54 | 13.25, 13.24, 13.35 | 20.9, 20.9, 21.1 | 0, 1, 0 |
+| WebKit | this one | 5.21, 5.29, 5.33 | 13.10, 13.19, 13.14 | 20.7, 20.6, 21.0 | 0, 0, 0 |
+
+- **`setEdges` is 0.1 to 0.6 ms shorter in Chrome and 0.1 to 0.2 in WebKit** on
+  ordinary frames, in every pair.
+- All work on an ordinary frame does not separate in Chrome, and is 0.1 to 0.2
+  ms shorter in WebKit in every pair. Missed ticks do not separate.
+- In one traced Chrome run of each build, collection on an ordinary frame was
+  1.3 ms on main and 0.8 on this one.
+- A retarget frame is still over budget in both, so this row stays open.
+
+Tried and dropped: starting the record of each edge's given points at the
+previous build's length, so it does not grow from empty. It took `setEdges` from
+5.19 to 5.11 ms in one Chrome run and from 5.19 to 5.12 in another, too little
+to keep.
+
+What still allocates most, a frame: edge motion's `advance` 6.6 to 6.9 MB, that
+record 3.1 MB, and node motion's `advance` 1.6 to 3.0 MB.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
