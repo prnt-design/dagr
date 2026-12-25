@@ -552,7 +552,7 @@ function colorsFor(
     colors.set(previous.values.subarray(runFrom * 3, (runFrom + runEnd - runStart) * 3), runStart * 3);
   };
   // A colour is converted only when it differs from the last one converted, because
-  // a group is usually one colour and the conversion is three `Math.pow` and a
+  // neighbours often share one and the conversion is three `Math.pow` and a
   // label. A repeat is already validated, and `NaN` never equals itself, so it
   // still throws.
   let hex = Number.NaN;
