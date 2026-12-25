@@ -555,7 +555,7 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   time down by pass, including instance updates, draws and picking when enabled.
   **The all-moving 10k smooth-edge 60 Hz goal remains unmet.**
 
-  Current outcome (evidence through 2026-12-24 UTC):
+  Current outcome (evidence through 2026-12-25 UTC):
 
   - On Apple M4, Chrome 155 headed, WebGPU, DPR 1, `fit`, 10k nodes with
     smooth edges and a tenth moving held the 16.7 ms tick in three paired runs on
@@ -662,9 +662,15 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   - An edge is matched to its new route in typed arrays, 2026-12-25 UTC, on that
     row at zoom 1 and DPR 1: `apply` is 0.6 ms shorter in Chrome and 0.2 to 0.5
     in WebKit. A retarget frame is still about 19.5 ms of work in Chrome and 21
-    in WebKit. Next on this machine: `setEdges`, about 5.7 ms on every frame in
-    both, now level with `apply` in Chrome. See
+    in WebKit. See
     [the numbers](bench/browser/README.md#an-edge-matched-in-numbers-2026-12-25).
+  - A one-colour edge group has its colours filled whole, 2026-12-25 UTC, on that
+    row at zoom 1 and DPR 1: `setEdges` is 0.4 to 0.5 ms shorter between
+    retargets in Chrome, at about 5.2 ms, and about 0.1 in WebKit, at about 5.4. A retarget
+    frame is still about 18 ms of work in Chrome and 20.5 in WebKit. Next on this
+    machine: what each frame allocates, since collection is about 2 ms a frame in
+    Chrome. See
+    [the fill](bench/browser/README.md#a-one-colour-group-filled-whole-2026-12-25).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

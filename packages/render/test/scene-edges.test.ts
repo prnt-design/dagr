@@ -208,6 +208,9 @@ describe('SceneEdges', () => {
     }
     expect(scene.meshes[0]?.geometry).toBe(before);
     expect(() => scene.setEdges(ROUTED, [edge('e1', straight, Number.NaN)])).toThrow(/edge "e1"\.color/);
+    expect(() =>
+      scene.setEdges(ROUTED, [edge('e1', straight, -1), edge('e2', straight, -1)]),
+    ).toThrow(/edge "e1"\.color/);
     scene.dispose();
   });
 
@@ -227,6 +230,25 @@ describe('SceneEdges', () => {
       expect(colors[vertex * 3]).toBeCloseTo(expected.r, 6);
       expect(colors[vertex * 3 + 1]).toBeCloseTo(expected.g, 6);
       expect(colors[vertex * 3 + 2]).toBeCloseTo(expected.b, 6);
+    }
+    scene.dispose();
+  });
+
+  it('writes the whole buffer of a one-colour group as its vertex counts change', () => {
+    const zigzag = (points: number): Vec2[] =>
+      Array.from({ length: points }, (_, i) => ({ x: i * 20, y: i % 2 === 0 ? 0 : 30 }));
+    const scene = new SceneEdges(groups());
+    for (const [color, sizes] of [
+      [0x023047, [2, 3, 2]],
+      [0x023047, [7, 2, 5, 3]],
+      [0xffb703, [2, 4]],
+      [0xffb703, [0]],
+    ] as const) {
+      scene.setEdges(ROUTED, sizes.map((size, i) => edge(`e${String(i)}`, zigzag(size), color)));
+      const { r, g, b } = new Color(color);
+      const vertices = attributeOf(scene, 0, 'ribbonAcross').length;
+      const expected = Float32Array.from({ length: vertices * 3 }, (_, i) => [r, g, b][i % 3]!);
+      expect(attributeOf(scene, 0, 'ribbonColor')).toEqual(expected);
     }
     scene.dispose();
   });

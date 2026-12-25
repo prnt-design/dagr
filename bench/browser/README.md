@@ -6222,6 +6222,44 @@ WebKit's `apply` read 7.00 and 7.22 ms against 6.78 and 6.57 on main.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A one-colour group filled whole (2026-12-25)
+
+A CPU profile of this row in Chrome put 0.9 ms of `setEdges` in writing edge
+colours. A build copies the colours of a stretch of edges whose vertex counts
+held, and while every edge moves the counts change all over the group, so a frame
+made about 1,480 copies of about nine edges each. A group whose edges all share one colour, as they
+do here, now has its buffer filled whole. In Node, 96,000 random `setEdges`
+calls, 45,357 of them in one colour and 7,545 of them rejected, gave the same
+buffers and the same errors as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `10791ad`, 700 animated frames and 23 retargets a run, one run at a time
+with the order reversed in the second pair. `busyCores` was 1.4 to 1.9. Means in
+milliseconds, in pairs:
+
+| Browser | Build | `setEdges`, ordinary frame | All work, ordinary frame | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main | 5.58, 5.70, 5.73 | 10.85, 10.94, 11.10 | 18.8, 18.9, 18.9 | 0, 0, 0 |
+| Chrome | this one | 5.16, 5.20, 5.26 | 10.49, 10.37, 10.62 | 18.1, 18.6, 18.2 | 0, 1, 0 |
+| WebKit | main | 5.41, 5.47, 5.52 | 13.25, 13.33, 13.39 | 20.3, 21.0, 20.8 | 0, 0, 0 |
+| WebKit | this one | 5.28, 5.38, 5.42 | 13.09, 13.11, 13.22 | 20.3, 20.3, 21.0 | 0, 0, 0 |
+
+- **`setEdges` is 0.4 to 0.5 ms shorter in Chrome and about 0.1 in WebKit** on
+  ordinary frames, in every pair. On the 23 retarget frames it is 0.6 to 0.7 ms
+  shorter in Chrome and does not separate in WebKit.
+- Missed ticks do not separate the builds.
+- A retarget frame is still over budget in both, so this row stays open.
+- A group of several colours takes the same path as before. In Node, 13,169
+  smooth edges in four colours did not separate from main, with every edge
+  moving or a tenth of them.
+
+The rest of `setEdges` is spread over the tessellation. The largest single entry
+left in Chrome's profile is garbage collection, about 2 ms a frame across the
+whole page.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
