@@ -667,10 +667,15 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   - A one-colour edge group has its colours filled whole, 2026-12-25 UTC, on that
     row at zoom 1 and DPR 1: `setEdges` is 0.4 to 0.5 ms shorter between
     retargets in Chrome, at about 5.2 ms, and about 0.1 in WebKit, at about 5.4. A retarget
-    frame is still about 18 ms of work in Chrome and 20.5 in WebKit. Next on this
-    machine: what each frame allocates, since collection is about 2 ms a frame in
-    Chrome. See
+    frame is still about 18 ms of work in Chrome and 20.5 in WebKit. See
     [the fill](bench/browser/README.md#a-one-colour-group-filled-whole-2026-12-25).
+  - A smooth span is flattened without boxing its numbers, 2026-12-25 UTC, on
+    that row at zoom 1 and DPR 1: `setEdges` is 0.1 to 0.6 ms shorter between
+    retargets in Chrome, at about 5.0 ms, and 0.1 to 0.2 in WebKit, at about 5.3.
+    All work a frame does not separate in Chrome. A retarget frame is still about
+    18 ms of work in Chrome and 21 in WebKit. Next on this machine: edge motion's
+    `advance`, the largest allocator left at about 7 MB a frame in Chrome. See
+    [the span](bench/browser/README.md#a-smooth-span-flattened-without-boxing-it-2026-12-25).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
