@@ -6180,9 +6180,9 @@ Matching wrote every place on the two routes as a point object into arrays that
 outlive the call, then dropped some of them. On this row 94% of retargeted edges
 match 4 drawn points to a 3-point route at 5 places and keep 4. Matching now
 works in typed arrays and makes objects only for the places it keeps. In Node,
-240,000 aligned pairs of routes, 46,800 frames of random reroutes, some
-up to about 200 points, and 236,766 reroutes at coordinates near overflow gave
-the same points and the same errors as main.
+240,000 aligned pairs of routes and 46,800 frames of random reroutes, with
+routes of up to about 200 points among them, and 236,766 reroutes at coordinates
+near overflow gave the same points and the same errors as main.
 
 The same Apple M4, row, zoom, DPR and scratch page as above, headed,
 `renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
