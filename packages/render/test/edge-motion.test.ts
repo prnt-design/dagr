@@ -260,6 +260,19 @@ describe('createEdgeMotion', () => {
     expect(framesOf(['long', 'short'])).toEqual(framesOf(['short']));
   });
 
+  it('retargets onto a route of hundreds of points without losing any', () => {
+    const long = Array.from({ length: 700 }, (_, index) => ({ x: index * 3, y: (index % 5) * 7 }));
+    const motion = createEdgeMotion();
+    motion.resync([target('a', STRAIGHT)]);
+    motion.apply({ added: [], removed: [], rerouted: [target('a', long)] });
+
+    const start = edgeNamed(motion.advance(0).edges, 'a').points;
+    expect(start).toHaveLength(long.length);
+    expect(maxDeviation(start, STRAIGHT)).toBeLessThan(1e-9);
+    expect(edgeNamed(motion.advance(1 / 60).edges, 'a').points).toHaveLength(long.length);
+    expect(edgeNamed(runToRest(motion).edges, 'a').points).toEqual(long);
+  });
+
   it('seeds a scene at rest, drawing exactly what it was given', () => {
     const motion = createEdgeMotion();
     motion.resync([target('e1', BENT)]);
