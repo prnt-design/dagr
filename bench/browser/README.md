@@ -6302,6 +6302,48 @@ record 3.1 MB, and node motion's `advance` 1.6 to 3.0 MB.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### An edge's velocities stepped without a new array (2026-12-25)
+
+Every frame, `advance` made each moving edge a new array of velocities, though
+nothing outside the module sees one. It now steps them in the scratch array that
+matching uses, and copies them back into the edge's own array once all of its
+points have stepped. In Node, over edges of about 5 points, `advance` allocates
+585 bytes an edge against 713, and 1,249,176 frames of random scenes, with
+routes of up to about 500 points and coordinates near overflow among them, gave
+the same points and the same errors as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `898a1d4`, 700 animated frames and 23 or 24 retargets a run, one run at a
+time with the order reversed in the second pair. `busyCores` was 1.4 to 1.9,
+but 2.4 in Chrome's first run of this build. Means in milliseconds, in pairs:
+
+| Browser | Build | Edges' `advance`, ordinary frame | All work, ordinary frame | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main | 1.27, 1.45, 1.36 | 10.51, 10.96, 10.63 | 18.2, 19.0, 18.8 | 0, 0, 0 |
+| Chrome | this one | 0.92, 0.86, 0.96 | 10.33, 10.53, 10.37 | 18.8, 18.1, 18.3 | 0, 0, 0 |
+| WebKit | main | 1.86, 1.97, 1.84 | 12.84, 13.48, 13.18 | 20.6, 21.0, 21.0 | 0, 1, 0 |
+| WebKit | this one | 1.17, 1.11, 1.18 | 12.06, 12.25, 12.22 | 19.7, 19.9, 19.9 | 0, 0, 0 |
+
+- **The edges' `advance` is 0.7 to 0.9 ms shorter in WebKit and 0.4 to 0.6 in
+  Chrome** on ordinary frames, in every pair.
+- **All work on a frame is about 1 ms shorter in WebKit**, retarget or not, in
+  every pair. On ordinary frames in Chrome it is 0.2 to 0.4 ms shorter in every
+  pair; on retarget frames it does not separate.
+- Chrome's `setEdges` on ordinary frames read about 0.2 ms longer in every pair:
+  5.22, 5.32 and 5.19 against 4.99, 5.12 and 5.03. This change does not touch
+  it, and why is not traced.
+- Missed ticks do not separate the builds.
+- A retarget frame is still over budget in both, so this row stays open.
+
+In one sampled heap profile of each build in Chrome, edge motion's `advance`
+went from 6.6 to 5.7 MB a frame. Most of what is left is the points it hands
+out, which have to be new every frame. Node motion's `advance` allocates about
+2.4 MB, some of it a state and a velocity per node that nothing outside the
+module sees.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

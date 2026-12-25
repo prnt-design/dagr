@@ -248,7 +248,8 @@ function createScratch(capacity: number) {
  * One route's correspondence, overwritten by the next, and replaced by a larger
  * one in {@link matchRoutes} when a pair of routes does not fit. Only a count of
  * entries is meaningful, never an array's `length`. Allocating per edge was a
- * large share of a 10,000-node retarget.
+ * large share of a 10,000-node retarget. `advance` borrows `velocities` between
+ * matches.
  *
  * TYPED ARRAYS, because the same numbers in plain arrays made a retarget slower
  * in WebKit than an object per point did (see `bench/browser/README.md`).
@@ -1039,6 +1040,12 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     const plain = !step.identity && !step.settles;
     const { retention, targetRetention, timeDecay, velocityRetention, springRetention } = step;
 
+    // One edge's next velocities, copied back only once all of its points have
+    // stepped, so a step that throws leaves the edge as it was rather than with
+    // some velocities a frame ahead of `points`. Long enough for any moving
+    // edge: its points came out of a match in this scratch, which only grows.
+    const stepped = scratch.velocities;
+
     const edges: MotionEdge[] = [];
     let settled = true;
     // Deleting the current key while iterating a Map is defined: the iterator
@@ -1049,9 +1056,6 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
         // Copied for their length, then overwritten: pushing onto `[]` reserves
         // 17 slots in V8, and a route rarely has more than a few points.
         const points = from.slice();
-        // Assigned only after the loop, so a step that throws leaves the edge
-        // as it was rather than with some velocities a frame ahead of `points`.
-        const nextVelocities = velocities.slice();
         // Arrival is decided in the pass that steps rather than in a pass after
         // it. An edge is arrived only when ALL of its points are, so a second
         // walk would read every spring twice to answer a question the first
@@ -1090,14 +1094,19 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
             y = nextAxisPosition(step, position.y, vy, target.y);
             nextVy = nextAxisVelocity(step, position.y, vy, target.y);
           }
-          nextVelocities[2 * index] = nextVx;
-          nextVelocities[2 * index + 1] = nextVy;
+          stepped[2 * index] = nextVx;
+          stepped[2 * index + 1] = nextVy;
           points[index] = { x, y };
           if (arrived && !springAtRest(x, y, nextVx, nextVy, target)) arrived = false;
         }
-        entry.velocities = nextVelocities;
-        if (arrived) settleOnto(entry);
-        else entry.points = points;
+        if (arrived) {
+          settleOnto(entry);
+        } else {
+          for (let index = 0; index < velocities.length; index += 1) {
+            velocities[index] = stepped[index] ?? Number.NaN;
+          }
+          entry.points = points;
+        }
       }
       if (entry.departing && !entry.moving) {
         entries.delete(id);
