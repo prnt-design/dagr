@@ -533,6 +533,13 @@ function colorsFor(
   // below, so a spare's old values never survive into the result.
   const colors = spareFloats(spare, geometry.vertexCount * 3, headroom);
   const { ranges } = geometry;
+  const first = edges[0];
+  // While every edge moves, vertex counts change all over the group and the copy
+  // below breaks into over a thousand, so a one-colour group is filled whole.
+  if (first !== undefined && edges.every((edge) => edge.color === first.color)) {
+    fillColor(colors, linearFromHex(first.color, `edge "${first.id}".color`));
+    return { values: colors, hexes: new Float64Array(ranges.length).fill(first.color), ranges };
+  }
   const hexes = new Float64Array(ranges.length).fill(Number.NaN);
   // A slice depends only on its edge's colour and vertex count, so where both
   // match the previous build at the same index it is copied from there, and a
@@ -545,7 +552,7 @@ function colorsFor(
     colors.set(previous.values.subarray(runFrom * 3, (runFrom + runEnd - runStart) * 3), runStart * 3);
   };
   // A colour is converted only when it differs from the last one converted, because
-  // a group is usually one colour and the conversion is three `Math.pow` and a
+  // neighbours often share one and the conversion is three `Math.pow` and a
   // label. A repeat is already validated, and `NaN` never equals itself, so it
   // still throws.
   let hex = Number.NaN;
@@ -586,6 +593,14 @@ function colorsFor(
   }
   flush();
   return { values: colors, hexes, ranges };
+}
+
+/** Repeats one colour over all of `colors`, each copy doubling what is written. */
+function fillColor(colors: Float32Array, color: readonly number[]): void {
+  colors.set(color.slice(0, colors.length));
+  for (let filled = color.length; filled < colors.length; filled *= 2) {
+    colors.copyWithin(filled, 0, filled);
+  }
 }
 
 /** The arrays of a build no geometry holds any more. */
