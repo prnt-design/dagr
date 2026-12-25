@@ -225,22 +225,35 @@ export interface AlignedRoutes {
 
 const AT_REST: Vec2 = { x: 0, y: 0 };
 
+/** Room for one route's correspondence, of at most `capacity` places. */
+function createScratch(capacity: number) {
+  return {
+    capacity,
+    fromParameters: new Float64Array(capacity),
+    toParameters: new Float64Array(capacity),
+    merged: new Float64Array(capacity),
+    /** Flat, x then y, as are `velocities` and `targets`. */
+    positions: new Float64Array(2 * capacity),
+    velocities: new Float64Array(2 * capacity),
+    targets: new Float64Array(2 * capacity),
+    /** Which vertex of the first route each position is, or -1 for none. */
+    fromVertex: new Int32Array(capacity),
+    /** Which vertex of the second route each target is, or -1 for none. */
+    toVertex: new Int32Array(capacity),
+    kept: new Int32Array(capacity),
+  };
+}
+
 /**
- * One route's correspondence, overwritten by the next. Only a count of entries
- * is meaningful, never an array's `length`: the arrays only grow. Allocating
- * them per edge was a large share of a 10,000-node retarget.
+ * One route's correspondence, overwritten by the next, and replaced by a larger
+ * one in {@link matchRoutes} when a pair of routes does not fit. Only a count of
+ * entries is meaningful, never an array's `length`. Allocating per edge was a
+ * large share of a 10,000-node retarget.
+ *
+ * TYPED ARRAYS, because the same numbers in plain arrays made a retarget slower
+ * in WebKit than an object per point did (see `bench/browser/README.md`).
  */
-const scratch = {
-  fromParameters: [] as number[],
-  toParameters: [] as number[],
-  merged: [] as number[],
-  positions: [] as Vec2[],
-  velocities: [] as number[],
-  targets: [] as Vec2[],
-  /** Whether each target is a vertex of the new route. */
-  onVertex: [] as boolean[],
-  kept: [] as number[],
-};
+let scratch = createScratch(64);
 
 /** A copy of a point, so nothing handed out or retained is shared with a caller's. */
 function copyOf(point: Vec2): Vec2 {
@@ -346,7 +359,7 @@ function takeRoute(points: readonly Vec2[], label: () => string): readonly Vec2[
  * so any spacing draws the same nothing, and the alternative is a route of
  * `NaN` that never settles.
  */
-function routeParameters(points: readonly Vec2[], parameters: number[]): void {
+function routeParameters(points: readonly Vec2[], parameters: Float64Array): void {
   let total = 0;
   parameters[0] = 0;
   for (let index = 1; index < points.length; index += 1) {
@@ -370,21 +383,46 @@ function routeParameters(points: readonly Vec2[], parameters: number[]): void {
   parameters[last] = 1;
 }
 
-/** The point of a polyline at `t`, on the segment that ends at vertex `end`. */
-function pointBefore(
+/**
+ * Writes the point of a polyline at `t`, on the segment that ends at vertex
+ * `end`, as the flat point `at` of `into`.
+ */
+function writePointBefore(
   points: readonly Vec2[],
-  parameters: readonly number[],
+  parameters: Float64Array,
   end: number,
   t: number,
-): Vec2 {
+  into: Float64Array,
+  at: number,
+): void {
   const before = points[end - 1] ?? AT_REST;
   const after = points[end] ?? AT_REST;
   const t0 = parameters[end - 1] ?? Number.NaN;
   const fraction = (t - t0) / ((parameters[end] ?? Number.NaN) - t0);
-  return {
-    x: before.x + (after.x - before.x) * fraction,
-    y: before.y + (after.y - before.y) * fraction,
-  };
+  into[2 * at] = before.x + (after.x - before.x) * fraction;
+  into[2 * at + 1] = before.y + (after.y - before.y) * fraction;
+}
+
+/** Writes a vertex as the flat point `at` of `into`. */
+function writeVertex(point: Vec2 | undefined, into: Float64Array, at: number): void {
+  const { x, y } = point ?? AT_REST;
+  into[2 * at] = x;
+  into[2 * at + 1] = y;
+}
+
+/**
+ * Point `at` of a {@link scratch} correspondence as an object: the route's own
+ * where it is one of its vertices, a new one where it is not.
+ */
+function pointAt(
+  route: readonly Vec2[],
+  vertex: Int32Array,
+  flat: Float64Array,
+  at: number,
+): Vec2 {
+  const index = vertex[at] ?? -1;
+  const shared = index < 0 ? undefined : route[index];
+  return shared ?? { x: flat[2 * at] ?? Number.NaN, y: flat[2 * at + 1] ?? Number.NaN };
 }
 
 /**
@@ -411,17 +449,19 @@ function pointBefore(
  * line of its own. Flat, because a `Vec2` per velocity was a measurable share
  * of a 10,000-edge retarget.
  *
- * SHARES RATHER THAN COPIES: a vertex comes back as the same object.
- * Everything here treats a `Vec2` as immutable, and a copy per point was a
- * measurable share of a 10,000-edge retarget, so {@link alignRoutes}, which
- * hands its result to a caller, copies it there.
+ * NUMBERS RATHER THAN POINTS, because most retargets drop some of the places,
+ * and an object for each of those, held by an array that outlives it, was a
+ * measurable share of a 10,000-node retarget (see `bench/browser/README.md`).
+ * {@link pointAt} makes the objects of the places worth keeping.
  */
 function matchRoutes(
   from: readonly Vec2[],
   to: readonly Vec2[],
   velocities?: readonly number[],
 ): number {
-  const { fromParameters, toParameters, merged, positions, targets, onVertex } = scratch;
+  const needed = from.length + to.length;
+  if (needed > scratch.capacity) scratch = createScratch(2 * needed);
+  const { fromParameters, toParameters, merged, positions, targets, fromVertex, toVertex } = scratch;
   const sampledVelocities = scratch.velocities;
   routeParameters(from, fromParameters);
   routeParameters(to, toParameters);
@@ -437,9 +477,10 @@ function matchRoutes(
     const b = toParameters[j] ?? Number.NaN;
     if (b < a) {
       merged[count] = b;
-      positions[count] = pointBefore(from, fromParameters, i, b);
-      targets[count] = to[j] ?? AT_REST;
-      onVertex[count] = true;
+      writePointBefore(from, fromParameters, i, b, positions, count);
+      writeVertex(to[j], targets, count);
+      fromVertex[count] = -1;
+      toVertex[count] = j;
       if (velocities !== undefined) {
         const t0 = fromParameters[i - 1] ?? Number.NaN;
         const fraction = (b - t0) / (a - t0);
@@ -454,20 +495,21 @@ function matchRoutes(
       continue;
     }
     merged[count] = a;
-    positions[count] = from[i] ?? AT_REST;
+    writeVertex(from[i], positions, count);
+    fromVertex[count] = i;
     if (velocities !== undefined) {
       sampledVelocities[2 * count] = velocities[2 * i] ?? Number.NaN;
       sampledVelocities[2 * count + 1] = velocities[2 * i + 1] ?? Number.NaN;
     }
     if (a < b) {
-      targets[count] = pointBefore(to, toParameters, j, a);
-      onVertex[count] = false;
+      writePointBefore(to, toParameters, j, a, targets, count);
+      toVertex[count] = -1;
       count += 1;
       i += 1;
       continue;
     }
-    targets[count] = to[j] ?? AT_REST;
-    onVertex[count] = true;
+    writeVertex(to[j], targets, count);
+    toVertex[count] = j;
     count += 1;
     // The side with fewer vertices at this parameter waits on its last one.
     const moreFrom = i + 1 < fromCount && fromParameters[i + 1] === a;
@@ -482,7 +524,7 @@ function matchRoutes(
  * Where `index` sits between its two neighbours' parameters, or `NaN` where a
  * neighbour shares its parameter, since that span has no fraction to read.
  */
-function chordFraction(parameters: readonly number[], index: number): number {
+function chordFraction(parameters: Float64Array, index: number): number {
   const t0 = parameters[index - 1] ?? Number.NaN;
   const t = parameters[index] ?? Number.NaN;
   const t1 = parameters[index + 1] ?? Number.NaN;
@@ -529,10 +571,13 @@ export function alignRoutes(from: readonly Vec2[], to: readonly Vec2[]): Aligned
   requireRoute(from, () => 'from');
   requireRoute(to, () => 'to');
   const count = matchRoutes(from, to);
-  return {
-    from: scratch.positions.slice(0, count).map(copyOf),
-    to: scratch.targets.slice(0, count).map(copyOf),
-  };
+  const { positions, targets, fromVertex, toVertex } = scratch;
+  const aligned = { from: [] as Vec2[], to: [] as Vec2[] };
+  for (let index = 0; index < count; index += 1) {
+    aligned.from.push(copyOf(pointAt(from, fromVertex, positions, index)));
+    aligned.to.push(copyOf(pointAt(to, toVertex, targets, index)));
+  }
+  return aligned;
 }
 
 /** What this module knows about one edge between two deltas. */
@@ -722,21 +767,25 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     label: () => string,
     id: string,
   ): RetargetTransition {
-    const { kept } = scratch;
     const keptCount = keepIndices(matchRoutes(entry.points, route, entry.velocities));
-    // Compacted in place, which is safe because `kept` ascends and so never
-    // reads an index already written, then sliced: pushing onto `[]` reserves
-    // room for far more points than a route has.
+    // Read after the match, which may have replaced it.
+    const { kept, positions, targets, velocities, fromVertex, toVertex } = scratch;
+    // Copied for their length, then overwritten: most retargets keep as many
+    // points as the edge already had, and pushing onto `[]` reserves room for
+    // far more than a route has.
+    const nextPoints = entry.points.slice(0, keptCount);
+    const nextTargets = entry.targets.slice(0, keptCount);
+    const nextVelocities = entry.velocities.slice(0, 2 * keptCount);
     for (let index = 0; index < keptCount; index += 1) {
       const sample = kept[index] ?? 0;
-      const position = scratch.positions[sample] ?? AT_REST;
-      const target = scratch.targets[sample] ?? AT_REST;
-      const vx = scratch.velocities[2 * sample] ?? 0;
-      const vy = scratch.velocities[2 * sample + 1] ?? 0;
-      scratch.positions[index] = position;
-      scratch.targets[index] = target;
-      scratch.velocities[2 * index] = vx;
-      scratch.velocities[2 * index + 1] = vy;
+      const position = pointAt(entry.points, fromVertex, positions, sample);
+      const target = pointAt(route, toVertex, targets, sample);
+      const vx = velocities[2 * sample] ?? 0;
+      const vy = velocities[2 * sample + 1] ?? 0;
+      nextPoints[index] = position;
+      nextTargets[index] = target;
+      nextVelocities[2 * index] = vx;
+      nextVelocities[2 * index + 1] = vy;
       // A finite `velocity + w * displacement` means all three checks below
       // pass, since no non-finite velocity, displacement or product sums to a
       // finite value, so only a point that fails builds the messages.
@@ -762,12 +811,7 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
         );
       }
     }
-    return {
-      velocities: scratch.velocities.slice(0, 2 * keptCount),
-      targets: scratch.targets.slice(0, keptCount),
-      rest: route,
-      points: scratch.positions.slice(0, keptCount),
-    };
+    return { velocities: nextVelocities, targets: nextTargets, rest: route, points: nextPoints };
   }
 
   /**
@@ -788,22 +832,32 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
    * it was measured against are still there.
    */
   function keepIndices(count: number): number {
-    const { merged: parameters, positions, velocities, onVertex, kept } = scratch;
+    const { merged: parameters, positions, velocities, toVertex, kept } = scratch;
     const last = count - 1;
     let keptCount = 1;
     kept[0] = 0;
     let previousKept = true;
+    const position = (at: number): number => positions[at] ?? Number.NaN;
     const velocity = (at: number): number => velocities[at] ?? Number.NaN;
     for (let index = 1; index < last; index += 1) {
       const fraction = chordFraction(parameters, index);
-      const before = positions[index - 1] ?? AT_REST;
-      const position = positions[index] ?? AT_REST;
-      const after = positions[index + 1] ?? AT_REST;
       const droppable: boolean =
         previousKept &&
-        onVertex[index] === false &&
-        onChord(before.x, position.x, after.x, fraction, restEpsilon) &&
-        onChord(before.y, position.y, after.y, fraction, restEpsilon) &&
+        toVertex[index] === -1 &&
+        onChord(
+          position(2 * index - 2),
+          position(2 * index),
+          position(2 * index + 2),
+          fraction,
+          restEpsilon,
+        ) &&
+        onChord(
+          position(2 * index - 1),
+          position(2 * index + 1),
+          position(2 * index + 3),
+          fraction,
+          restEpsilon,
+        ) &&
         onChord(
           velocity(2 * index - 2),
           velocity(2 * index),

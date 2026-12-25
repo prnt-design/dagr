@@ -6174,6 +6174,54 @@ One run per build and browser with `apply` timed by phase:
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### An edge matched in numbers (2026-12-25)
+
+Matching wrote every place on the two routes as a point object into arrays that
+outlive the call, then dropped some of them. On this row 94% of retargeted edges
+match 4 drawn points to a 3-point route at 5 places and keep 4. Matching now
+works in typed arrays and makes objects only for the places it keeps. In Node,
+240,000 aligned pairs of routes, 46,800 frames of random reroutes, some
+up to about 200 points, and 236,766 reroutes at coordinates near overflow gave
+the same points and the same errors as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `e3f10c3`, 700 animated frames and 23 retargets a run, one run at a time
+with the order reversed in the second pair. `busyCores` was 2.0 to 2.5 in the
+first pair and 1.5 to 1.9 in the others. Means in milliseconds, in pairs:
+
+| Browser | Build | `apply` | `advance`, retarget frame | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main | 5.86, 6.36, 5.85 | 3.93, 2.99, 3.85 | 19.6, 20.3, 19.6 | 1, 0, 1 |
+| Chrome | this one | 5.26, 5.77, 5.27 | 2.69, 2.93, 2.43 | 18.8, 20.4, 19.0 | 0, 2, 0 |
+| WebKit | main | 6.61, 6.87, 6.61 | 2.35, 2.35, 2.35 | 21.5, 21.5, 21.6 | 3, 0, 0 |
+| WebKit | this one | 6.30, 6.35, 6.39 | 2.39, 2.22, 2.26 | 20.9, 20.9, 21.4 | 1, 0, 0 |
+
+One run per build and browser with `apply` timed by phase:
+
+| Browser | Build | Edges, checked and copied | Edges, matched to the new route | Edges, installed |
+| --- | --- | --- | --- | --- |
+| Chrome | main | 1.17 | 2.99 | 0.95 |
+| Chrome | this one | 1.18 | 2.83 | 0.47 |
+| WebKit | main | 1.65 | 3.83 | 0.30 |
+| WebKit | this one | 1.61 | 3.52 | 0.35 |
+
+- **`apply` is 0.6 ms shorter in Chrome and 0.2 to 0.5 in WebKit**, in every
+  pair.
+- **Chrome's `advance` on a retarget frame is lower in every pair**, by 0.1 to
+  1.4 ms. Most of what it takes over an ordinary frame is
+  [a collection](#where-a-retarget-frames-extra-time-goes-2026-12-24), and this
+  build allocates less before it. That link was not traced here.
+- Frames with no retarget are level in both: `setEdges` within 0.1 ms and
+  `advance` within 0.2.
+- Missed ticks do not separate the builds.
+- A retarget frame is still over budget in both, so this row stays open.
+
+Tried and dropped: the same numbers in plain arrays. Chrome gained as much, but
+WebKit's `apply` read 7.00 and 7.22 ms against 6.78 and 6.57 on main.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
