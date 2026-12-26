@@ -364,7 +364,7 @@ class EdgeGroup implements GpuResource {
    * event, and then only for the attributes it holds at that moment. Replacing
    * an attribute therefore leaves the old buffer alive with nothing referencing
    * it, and this method is called on every re-layout and on every recolour P7
-   * asks for, so the leak is five buffers times the whole tessellation per
+   * asks for, so the leak is every buffer of the whole tessellation per
    * call.
    *
    * Building the whole geometry before swapping it in also makes the update
@@ -716,7 +716,7 @@ function requireIntensity(value: number, field: string): number {
  * The groups are fixed at construction and their order is the draw order, for
  * the reason `SceneNodes` builds both shape families up front: a mesh created
  * later would have to be added to a `Scene` this object does not hold, which is
- * a reference pointing the wrong way. An empty group costs one material and a
+ * a reference pointing the wrong way. An empty group costs two materials and a
  * geometry of zero-length attributes, and its draw range of zero rasterises
  * nothing.
  */
