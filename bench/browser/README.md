@@ -6344,6 +6344,53 @@ module sees.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A node's step that makes only its point (2026-12-26)
+
+Every frame, `advance` made each moving node a new state holding a new point and
+a new velocity, though only the point leaves the module. V8 also did not inline
+the functions that step one axis, so each number they returned was allocated
+too. A node now keeps its velocity as two numbers, and those functions hold only
+the plain sum, with the overflow handling moved out to a second function, which
+is small enough for V8 to inline. In Node, over 10,000 moving nodes, `advance`
+allocates 273 bytes a node against 512 and takes 0.20 ms against 0.42.
+2,983,488 frames of random scenes, as many steps of single springs and 1,242,480
+of drawing bounds, with coordinates near overflow and subnormal ones among them,
+gave the same results and the same errors as main.
+
+The two halves of the change need each other: two numbers per node without the
+smaller functions allocated 384 bytes a node and took 0.57 ms.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `4ea0491`, 700 animated frames and 23 or 24 retargets a run, one run at a
+time with the order reversed in the second pair. `busyCores` was 1.4 to 1.7.
+Means in milliseconds, in pairs:
+
+| Browser | Build | Nodes' `advance`, ordinary frame | All work, ordinary frame | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main | 0.61, 0.85, 0.71 | 10.35, 10.76, 10.62 | 18.5, 18.9, 18.3 | 0, 1, 0 |
+| Chrome | this one | 0.19, 0.21, 0.19 | 8.91, 8.86, 8.90 | 16.1, 16.1, 16.3 | 0, 0, 0 |
+| WebKit | main | 0.39, 0.35, 0.36 | 12.27, 12.21, 12.24 | 19.8, 19.7, 19.9 | 1, 0, 0 |
+| WebKit | this one | 0.33, 0.32, 0.35 | 12.04, 11.91, 12.11 | 19.6, 19.4, 19.9 | 0, 0, 0 |
+
+- **All work on a frame is 1.4 to 1.9 ms shorter in Chrome**, and 2.0 to 2.8 ms
+  shorter on a retarget frame, in every pair. The nodes' `advance` is 0.4 to 0.6
+  ms of that on ordinary frames. The rest is spread over phases this change does
+  not touch: the edges' `advance`, reading the points for `setNodes`, and
+  `setNodes` itself. Why is not traced.
+- **In WebKit an ordinary frame is 0.1 to 0.3 ms shorter** in every pair, and a
+  retarget frame does not separate.
+- Missed ticks do not separate the builds.
+- A retarget frame's work now averages just under a 60 Hz tick in Chrome, before
+  any GPU time, and is still over it in WebKit, so this row stays open.
+
+In one sampled heap profile of each build in Chrome, all allocation went from
+19.6 to 15.7 MB a frame. Stepping the nodes was 3.7 MB of it and is now 1.2 MB.
+What still allocates most is the edges' `advance` at 3.9 MB and the record of
+each edge's given points at 3.0 MB.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

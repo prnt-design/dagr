@@ -1,6 +1,5 @@
 import { MotionDesyncError } from './errors.js';
-import { omegaForHalfLife, springStep, stepSpring2DBy } from './spring.js';
-import type { Spring2DState } from './spring.js';
+import { nextAxisPosition, nextAxisVelocity, omegaForHalfLife, springStep } from './spring.js';
 import type { Vec2 } from './types.js';
 import { requireFinite, requirePositive } from './validate.js';
 
@@ -97,10 +96,10 @@ export interface NodeMotionDelta {
  * One node as it should be drawn this frame.
  *
  * READ IT, USE IT, DO NOT MUTATE IT. `center` is this module's own point, not a
- * copy taken for the caller: a moving node's is fresh out of `stepSpring2DBy`
- * every frame, and a settled node's is the same object every frame. Copying per
- * node per frame would double the allocation that is already this module's
- * whole floor, for a hazard the `readonly` on the field describes.
+ * copy taken for the caller: a moving node's is a new point every frame, and a
+ * settled node's is the same object every frame. Copying per node per frame
+ * would double the allocation that is already this module's whole floor, for a
+ * hazard the `readonly` on the field describes.
  */
 export interface MotionNode {
   readonly id: string;
@@ -224,7 +223,11 @@ export const DEFAULT_MOTION_REST = 0.05;
 
 /** What this module knows about one node between two deltas. */
 interface Entry {
-  spring: Spring2DState;
+  /** Replaced on every step and never written to, since a frame hands it out. */
+  position: Vec2;
+  /** The velocity, in world units per second. Two numbers, so a step makes no object for it. */
+  vx: number;
+  vy: number;
   target: Vec2;
   departing: boolean;
   /**
@@ -265,8 +268,6 @@ interface Move {
 
 /** Whether an id is in the scene, and if so whether it is on its way out. */
 type Presence = 'absent' | 'live' | 'departing';
-
-const AT_REST = { x: 0, y: 0 };
 
 /**
  * A copy of a caller's point, taken at the boundary.
@@ -368,13 +369,23 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
    * scalar springs and not one spring in the plane: the test that matches the
    * arithmetic is the one each axis can answer for itself.
    */
-  function atRest(state: Spring2DState, target: Vec2): boolean {
+  function atRest(x: number, y: number, vx: number, vy: number, target: Vec2): boolean {
     return (
-      Math.abs(state.position.x - target.x) <= restEpsilon &&
-      Math.abs(state.position.y - target.y) <= restEpsilon &&
-      Math.abs(state.velocity.x) <= restSpeed &&
-      Math.abs(state.velocity.y) <= restSpeed
+      Math.abs(x - target.x) <= restEpsilon &&
+      Math.abs(y - target.y) <= restEpsilon &&
+      Math.abs(vx) <= restSpeed &&
+      Math.abs(vy) <= restSpeed
     );
+  }
+
+  /** Puts an entry exactly on `target`, at rest. */
+  function settleOnto(entry: Entry, target: Vec2): void {
+    // A copy, so the point a frame hands out is never the point the next
+    // retarget compares against.
+    entry.position = copyOf(target);
+    entry.vx = 0;
+    entry.vy = 0;
+    entry.moving = false;
   }
 
   /**
@@ -388,29 +399,29 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
     index: number,
     id: string,
   ): boolean {
-    const { position, velocity } = entry.spring;
+    const { position, vx, vy } = entry;
     // A finite `velocity + w * displacement` means all three checks below
     // pass, since no non-finite velocity, displacement or product sums to a
     // finite value, so only a node that fails builds the messages.
     if (
-      Number.isFinite(velocity.x + w * (position.x - target.x)) &&
-      Number.isFinite(velocity.y + w * (position.y - target.y))
+      Number.isFinite(vx + w * (position.x - target.x)) &&
+      Number.isFinite(vy + w * (position.y - target.y))
     ) {
-      return !atRest(entry.spring, target);
+      return !atRest(position.x, position.y, vx, vy, target);
     }
     const field = `${list}[${String(index)}]`;
     for (const axis of ['x', 'y'] as const) {
       const location = `${field} node "${id}" ${axis}`;
-      const displacement = entry.spring.position[axis] - target[axis];
+      const displacement = position[axis] - target[axis];
       requireFinite(displacement, `${location} displacement`);
       const weightedDisplacement = w * displacement;
       requireFinite(weightedDisplacement, `${location} spring coefficient w * displacement`);
       requireFinite(
-        entry.spring.velocity[axis] + weightedDisplacement,
+        (axis === 'x' ? vx : vy) + weightedDisplacement,
         `${location} spring coefficient with velocity`,
       );
     }
-    return !atRest(entry.spring, target);
+    return !atRest(position.x, position.y, vx, vy, target);
   }
 
   /** Applies one retarget after every retarget in the call was validated. */
@@ -429,7 +440,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
       // the drawing's box moved with it. The edge half has always landed here
       // (`installRetarget` calls `settleOnto`) and the bounds half does too, so
       // the three agree.
-      entry.spring = { position: copyOf(target), velocity: AT_REST };
+      settleOnto(entry, target);
     }
   }
 
@@ -450,7 +461,9 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
         const { center, existing, moving } = target;
         if (existing === undefined) {
           kept.set(target.id, {
-            spring: { position: center, velocity: AT_REST },
+            position: center,
+            vx: 0,
+            vy: 0,
             target: center,
             departing: false,
             moving: false,
@@ -559,7 +572,9 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
       for (const [id, intent] of planned) {
         if (intent.kind === 'arrive') {
           entries.set(id, {
-            spring: { position: intent.target, velocity: AT_REST },
+            position: intent.target,
+            vx: 0,
+            vy: 0,
             target: intent.target,
             departing: false,
             moving: false,
@@ -602,8 +617,14 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
     // moves on to the next live entry. Nothing else is added or removed here.
     for (const [id, entry] of entries) {
       if (entry.moving) {
-        const stepped = stepSpring2DBy(entry.spring, entry.target, step);
-        if (atRest(stepped, entry.target)) {
+        const { position, vx, vy, target } = entry;
+        // x before y, position before velocity: the edge half's order, so the
+        // same bad input names the same field.
+        const x = nextAxisPosition(step, position.x, vx, target.x);
+        const nextVx = nextAxisVelocity(step, position.x, vx, target.x);
+        const y = nextAxisPosition(step, position.y, vy, target.y);
+        const nextVy = nextAxisVelocity(step, position.y, vy, target.y);
+        if (atRest(x, y, nextVx, nextVy, target)) {
           // Exactly on the target rather than within the tolerance of it. The
           // residual would be bounded and permanent, and the visible form of a
           // permanent residual is not one node in the wrong place: it is a rank
@@ -611,13 +632,11 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
           // which reads as ragged at a glance where a single node does not.
           // The price is one discontinuity per arrival, bounded by
           // `restEpsilon` and taken at the moment of least motion.
-          // A copy of the target rather than the target itself, so the point
-          // this hands back in a frame is never the point the next retarget
-          // compares against.
-          entry.spring = { position: copyOf(entry.target), velocity: AT_REST };
-          entry.moving = false;
+          settleOnto(entry, target);
         } else {
-          entry.spring = stepped;
+          entry.position = { x, y };
+          entry.vx = nextVx;
+          entry.vy = nextVy;
         }
       }
       if (entry.departing && !entry.moving) {
@@ -625,7 +644,7 @@ export function createPlannedNodeMotion(options: NodeMotionOptions = {}): Planne
         continue;
       }
       if (entry.moving) settled = false;
-      nodes.push({ id, center: entry.spring.position, departing: entry.departing });
+      nodes.push({ id, center: entry.position, departing: entry.departing });
     }
     return { nodes, settled };
   }
