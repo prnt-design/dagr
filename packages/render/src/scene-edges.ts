@@ -275,7 +275,8 @@ class EdgeGroup implements GpuResource {
   /**
    * The build before the last, whose geometry was disposed when the last one
    * replaced it. Weak retention lets GC reclaim this cache between builds.
-   * The current build stays strong and is never overwritten.
+   * The current build stays strong, and a rebuild overwrites nothing of it but
+   * dimmed intensities, once nothing left can throw.
    */
   #spare: WeakRef<SpareBuild> | undefined;
   #disposed = false;
