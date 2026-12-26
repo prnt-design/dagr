@@ -175,6 +175,30 @@ describe('createNodeMotion', () => {
     expect(centre(frame.nodes, 'a')).toEqual(target);
   });
 
+  it('keeps both velocities through a retarget and starts from rest after settling', () => {
+    const motion = createNodeMotion({ halfLifeSeconds: HALF_LIFE });
+    motion.resync([at('a', 0, 0)]);
+    let reference: Spring2DState = { position: { x: 0, y: 0 }, velocity: { x: 0, y: 0 } };
+    const follow = (x: number, y: number): void => {
+      motion.apply(delta({ moved: [at('a', x, y)] }));
+      for (let frame = 0; frame < 5; frame += 1) {
+        reference = stepSpring2D(reference, { x, y }, W, 1 / 60);
+        expect(centre(motion.advance(1 / 60).nodes, 'a')).toEqual(reference.position);
+      }
+    };
+
+    follow(100, -300);
+    follow(-50, 200);
+
+    let frames = 0;
+    while (!motion.advance(1 / 60).settled) {
+      frames += 1;
+      expect(frames).toBeLessThan(600);
+    }
+    reference = { position: { x: -50, y: 200 }, velocity: { x: 0, y: 0 } };
+    follow(70, 90);
+  });
+
   it('starts a new node at its target rather than at the origin', () => {
     const motion = createNodeMotion();
     motion.resync([at('a', 0, 0)]);
