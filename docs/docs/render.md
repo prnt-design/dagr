@@ -1537,7 +1537,7 @@ is not durable across a removal. Declare groups through
 `RendererOptions.edgeGroups`; declaration order controls their order within a
 layer. Groups default to `layer: 'below-nodes'`, as graph edges normally should.
 Use `layer: 'above-nodes'` for a chart line that must stay visible across filled
-bars. One group is one mesh and one material.
+bars. One group is one mesh.
 
 **`setEdgeStyle` is the per-frame call and touches no buffer.** It carries the
 width, an alpha, and how far the dash has flowed. `ribbonWidthAt` is the
@@ -1557,6 +1557,12 @@ draws exactly as the group says, and an edge at 0.25 is a quarter as wide and a
 quarter as opaque. Hovering a node and fading everything not incident to it is
 one call, and only the values that changed are uploaded, as one merged range
 before the next draw.
+
+A group whose edges all share a colour is drawn without per-edge colours or
+intensities, which keeps 16 bytes a vertex out of every upload while it moves.
+The first highlight after a `setEdges` therefore uploads that group again whole,
+and the first one of all also builds a second pipeline: about one frame's work on
+[10,000 nodes](https://github.com/prnt-design/dagr/blob/main/bench/browser/README.md#a-one-colour-group-drawn-without-per-edge-attributes-2026-12-26).
 
 The split against `setEdgeStyle` is the split between what a FRAME decides and
 what a POINTER decides. A style is how a whole group is drawn at this zoom;

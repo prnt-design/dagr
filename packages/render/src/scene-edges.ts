@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial } from 'three/webgpu';
+import { BufferAttribute, BufferGeometry, Mesh, MeshBasicNodeMaterial, Vector3 } from 'three/webgpu';
 import type { UniformNode } from 'three/webgpu';
 import { attribute, uniform, varying, vec3 } from 'three/tsl';
 import { linearFromHex } from './instance-attributes.js';
@@ -126,7 +126,7 @@ export interface SceneEdgeGroup {
  * same rule this paragraph turns on.
  *
  * A ribbon is a different mesh with a different material, so it has its own
- * eight. This graph reads these six and not `positionGeometry` (the position
+ * eight. This graph reads at most these six and not `positionGeometry` (the position
  * comes from {@link POSITION}, and `positionNode` replaces the built-in), so
  * {@link INTENSITY} takes the ribbon pipeline from five of eight to six and
  * spends nothing the instanced path was saving. That is the whole of the channel
@@ -156,11 +156,30 @@ interface RibbonUniforms {
   readonly dashDuty: UniformNode<'float', number>;
   readonly dashFlowPixels: UniformNode<'float', number>;
   readonly alpha: UniformNode<'float', number>;
+  /** Linear, and read only by a material built without per-edge attributes. */
+  readonly color: UniformNode<'vec3', Vector3>;
+}
+
+function createRibbonUniforms(style: RibbonStyle): RibbonUniforms {
+  return {
+    halfWidthPixels: uniform(style.halfWidthPixels),
+    pixelsPerWorldUnit: uniform(1),
+    dashPeriodPixels: uniform(style.dash?.periodPixels ?? 1),
+    dashDuty: uniform(style.dash?.duty ?? 0.5),
+    dashFlowPixels: uniform(0),
+    alpha: uniform(1),
+    color: uniform(new Vector3()),
+  };
 }
 
 /**
- * The material one group draws with: the vertex expansion and the coverage from
+ * A material one group draws with: the vertex expansion and the coverage from
  * `ribbon-nodes.ts`, over this file's attributes and uniforms.
+ *
+ * With `perEdge` it reads {@link COLOR} and {@link INTENSITY}. Without, every
+ * edge is at full intensity in one uniform colour, and neither is uploaded: they
+ * are 16 of the 36 bytes a solid vertex takes, sent again on every frame of a
+ * moving graph.
  *
  * **Whether there is a dash is decided HERE, once, when the material is built**,
  * and never per fragment. `ribbonCoverage` takes the dash as an optional input
@@ -169,23 +188,14 @@ interface RibbonUniforms {
  * group's dash cannot be switched on later by a uniform: a caller that wants
  * both draws two groups, which is what it wants anyway for the layering.
  */
-function createRibbonMaterial(style: RibbonStyle): {
-  readonly material: MeshBasicNodeMaterial;
-  readonly uniforms: RibbonUniforms;
-} {
-  const uniforms: RibbonUniforms = {
-    halfWidthPixels: uniform(style.halfWidthPixels),
-    pixelsPerWorldUnit: uniform(1),
-    dashPeriodPixels: uniform(style.dash?.periodPixels ?? 1),
-    dashDuty: uniform(style.dash?.duty ?? 0.5),
-    dashFlowPixels: uniform(0),
-    alpha: uniform(1),
-  };
-
+function createRibbonMaterial(
+  style: RibbonStyle,
+  uniforms: RibbonUniforms,
+  perEdge: boolean,
+): MeshBasicNodeMaterial {
   const position = attribute<'vec2'>(POSITION, 'vec2');
   const offset = attribute<'vec2'>(OFFSET, 'vec2');
   const across = varying(attribute<'float'>(ACROSS, 'float'));
-  const edgeColor = attribute<'vec3'>(COLOR, 'vec3');
 
   /**
    * The per-edge highlight, in `[0, 1]`, multiplying the group's width AND its
@@ -205,14 +215,15 @@ function createRibbonMaterial(style: RibbonStyle): {
    * multiply per vertex and keeps that property: a highlight is a slice write
    * into one float per vertex, not a re-tessellation.
    */
-  const intensity = attribute<'float'>(INTENSITY, 'float');
-  const highlightedHalfWidth = uniforms.halfWidthPixels.mul(intensity);
+  const intensity = perEdge ? attribute<'float'>(INTENSITY, 'float') : undefined;
+  const highlightedHalfWidth =
+    intensity === undefined ? uniforms.halfWidthPixels : uniforms.halfWidthPixels.mul(intensity);
   // The fragment stage needs the SAME half width the vertex stage expanded by,
   // or the coverage ramp and the triangles it runs inside disagree. Passing it
   // as a varying rather than recomputing it there is exact, because the value is
   // constant along a route: every vertex of one edge carries one intensity.
-  const fragmentHalfWidth = varying(highlightedHalfWidth);
-  const fragmentIntensity = varying(intensity);
+  const fragmentHalfWidth =
+    intensity === undefined ? uniforms.halfWidthPixels : varying(highlightedHalfWidth);
 
   // The arc reaches the fragment stage already in device pixels: one multiply
   // per vertex against the same number computed per fragment, and exact under
@@ -245,12 +256,13 @@ function createRibbonMaterial(style: RibbonStyle): {
 
   const material = new MeshBasicNodeMaterial();
   material.positionNode = vec3(world, 0);
-  material.colorNode = edgeColor;
+  material.colorNode = perEdge ? attribute<'vec3'>(COLOR, 'vec3') : uniforms.color;
   // The group's frame alpha, then the edge's own. Multiplied rather than
   // combined any other way because the two answer different questions and both
   // have to be able to say no: the uniform is how far a group has faded at this
   // zoom, and the attribute is how much this one edge matters right now.
-  material.opacityNode = coverage.mul(uniforms.alpha).mul(fragmentIntensity);
+  const groupAlpha = coverage.mul(uniforms.alpha);
+  material.opacityNode = intensity === undefined ? groupAlpha : groupAlpha.mul(varying(intensity));
   // The two flags every shape in this package draws with, and the reasons M4.2
   // gave: alpha for the antialiasing ramps, and no depth write because a
   // transparent fragment that writes depth occludes whatever is drawn behind it
@@ -258,14 +270,21 @@ function createRibbonMaterial(style: RibbonStyle): {
   // relative to nodes comes from their render order and scene insertion order.
   material.transparent = true;
   material.depthWrite = false;
-  return { material, uniforms };
+  return material;
 }
 
-/** One group's mesh, its material's uniforms, and the geometry it currently holds. */
+/** One group's mesh, its materials and their uniforms, and the geometry it currently holds. */
 class EdgeGroup implements GpuResource {
   readonly id: string;
   readonly mesh: Mesh<BufferGeometry, MeshBasicNodeMaterial>;
   readonly #uniforms: RibbonUniforms;
+  /**
+   * Two materials rather than one that is rebuilt, because three builds a
+   * pipeline from the geometry a material first draws and keeps it when the
+   * geometry is swapped, so one material cannot gain or lose an attribute.
+   */
+  readonly #oneColor: MeshBasicNodeMaterial;
+  readonly #perEdge: MeshBasicNodeMaterial;
   #curve: RibbonOptions['curve'];
   #sizeHint: RibbonSizeHint | undefined;
   /** The last build, so a route that has not moved is copied rather than walked. */
@@ -293,7 +312,7 @@ class EdgeGroup implements GpuResource {
   #intensity: Float32Array = new Float32Array(0);
   /** Whether {@link #intensity} has been written since the last build filled it. */
   #dimmed = false;
-  /** The attribute wrapping {@link #intensity}, for the update range. */
+  /** The attribute wrapping {@link #intensity}, or null while no edge needs its own. */
   #intensityAttribute: BufferAttribute | null = null;
   /** The span of VERTICES written since the last flush. See {@link #flushIntensity}. */
   #dirtyMin = Number.POSITIVE_INFINITY;
@@ -304,15 +323,15 @@ class EdgeGroup implements GpuResource {
       throw new RangeError(`group "${group.id}".layer has to be below-nodes or above-nodes`);
     }
     requireRibbonStyle(group.style, `group "${group.id}".style`);
-    const { material, uniforms } = createRibbonMaterial(group.style);
     this.id = group.id;
-    this.#uniforms = uniforms;
+    this.#uniforms = createRibbonUniforms(group.style);
+    this.#oneColor = createRibbonMaterial(group.style, this.#uniforms, false);
+    this.#perEdge = createRibbonMaterial(group.style, this.#uniforms, true);
     this.#curve = group.curve;
-    // A group declared before its edges arrive still gets every attribute, empty,
-    // because three builds the pipeline from the geometry it first draws and
-    // keeps it when the geometry is swapped: drawn once without them, the group
-    // never uploads them and draws nothing whatever edges it is given later.
-    this.mesh = new Mesh(new BufferGeometry(), material);
+    // A group declared before its edges arrive still gets its material's
+    // attributes, empty, for the reason on {@link #oneColor}: drawn once without
+    // them, it would draw nothing whatever edges it is given later.
+    this.mesh = new Mesh(new BufferGeometry(), this.#oneColor);
     // Nodes keep three's default renderOrder of 0. Both kinds of mesh are
     // transparent and do not write depth, so an overlay can draw last without
     // changing the z plane or the order of ordinary graph edges.
@@ -345,7 +364,7 @@ class EdgeGroup implements GpuResource {
    * event, and then only for the attributes it holds at that moment. Replacing
    * an attribute therefore leaves the old buffer alive with nothing referencing
    * it, and this method is called on every re-layout and on every recolour P7
-   * asks for, so the leak is five buffers times the whole tessellation per
+   * asks for, so the leak is every buffer of the whole tessellation per
    * call.
    *
    * Building the whole geometry before swapping it in also makes the update
@@ -378,22 +397,6 @@ class EdgeGroup implements GpuResource {
     // it was dimmed and handed on.
     if (this.#dimmed) new Float32Array(this.#intensity.buffer).fill(FULL_INTENSITY);
     const intensity = repeatedFloats(this.#intensity, tessellated.vertexCount, [FULL_INTENSITY]);
-    const intensityAttribute = new BufferAttribute(intensity, 1);
-
-    const geometry = new BufferGeometry();
-    geometry.setAttribute(POSITION, new BufferAttribute(tessellated.position, 2));
-    geometry.setAttribute(OFFSET, new BufferAttribute(tessellated.offset, 2));
-    geometry.setAttribute(ACROSS, new BufferAttribute(tessellated.across, 1));
-    geometry.setAttribute(ARC, new BufferAttribute(tessellated.arc, 1));
-    geometry.setAttribute(COLOR, new BufferAttribute(colors.values, 3));
-    geometry.setAttribute(INTENSITY, intensityAttribute);
-    geometry.setIndex(new BufferAttribute(tessellated.index, 1));
-    // Explicit, because three defaults a draw range's count to Infinity.
-    geometry.setDrawRange(0, tessellated.indexCount);
-
-    const previous = this.mesh.geometry;
-    this.mesh.geometry = geometry;
-    previous.dispose();
 
     // Reuse helped partial motion, while fully changed builds paid a whole-frame
     // cost. Do not retain a cache when no drawn vertices were copied.
@@ -416,7 +419,32 @@ class EdgeGroup implements GpuResource {
     this.#ranges = tessellated.ranges;
     this.#intensity = intensity;
     this.#dimmed = false;
-    this.#intensityAttribute = intensityAttribute;
+    this.#show(tessellated, colors, edges.length > 0 && colors.repeats === undefined);
+  }
+
+  /** Swaps in a new geometry over a build's arrays, and the material that reads it. */
+  #show(build: RibbonGeometry, colors: EdgeColors, perEdge: boolean): void {
+    const geometry = new BufferGeometry();
+    geometry.setAttribute(POSITION, new BufferAttribute(build.position, 2));
+    geometry.setAttribute(OFFSET, new BufferAttribute(build.offset, 2));
+    geometry.setAttribute(ACROSS, new BufferAttribute(build.across, 1));
+    geometry.setAttribute(ARC, new BufferAttribute(build.arc, 1));
+    this.#intensityAttribute = perEdge ? new BufferAttribute(this.#intensity, 1) : null;
+    if (this.#intensityAttribute !== null) {
+      geometry.setAttribute(COLOR, new BufferAttribute(colors.values, 3));
+      geometry.setAttribute(INTENSITY, this.#intensityAttribute);
+    } else if (colors.repeats !== undefined) {
+      this.#uniforms.color.value.set(...linearFromHex(colors.repeats, 'color'));
+    }
+    geometry.setIndex(new BufferAttribute(build.index, 1));
+    // Explicit, because three defaults a draw range's count to Infinity.
+    geometry.setDrawRange(0, build.indexCount);
+
+    const previous = this.mesh.geometry;
+    this.mesh.geometry = geometry;
+    this.mesh.material = perEdge ? this.#perEdge : this.#oneColor;
+    previous.dispose();
+
     // Nothing pending against a buffer that no longer exists: the ranges below
     // are vertex indices into the array this call just replaced, and carrying
     // them over would upload a span of the new one for no reason, or past its
@@ -447,6 +475,9 @@ class EdgeGroup implements GpuResource {
       // upload per pointer move.
       for (let vertex = range.vertexStart; vertex < end; vertex += 1) {
         if (this.#intensity[vertex] === value) continue;
+        // A new geometry rather than two more attributes on this one: three
+        // frees only those read by the material that first drew a geometry.
+        if (this.#intensityAttribute === null) this.#show(this.#previous!, this.#previousColors!, true);
         this.#intensity[vertex] = value;
         this.#dimmed = true;
         if (vertex < this.#dirtyMin) this.#dirtyMin = vertex;
@@ -521,7 +552,8 @@ class EdgeGroup implements GpuResource {
     this.#disposed = true;
     this.#spare = undefined;
     this.mesh.geometry.dispose();
-    this.mesh.material.dispose();
+    this.#oneColor.dispose();
+    this.#perEdge.dispose();
   }
 }
 
@@ -684,7 +716,7 @@ function requireIntensity(value: number, field: string): number {
  * The groups are fixed at construction and their order is the draw order, for
  * the reason `SceneNodes` builds both shape families up front: a mesh created
  * later would have to be added to a `Scene` this object does not hold, which is
- * a reference pointing the wrong way. An empty group costs one material and a
+ * a reference pointing the wrong way. An empty group costs two materials and a
  * geometry of zero-length attributes, and its draw range of zero rasterises
  * nothing.
  */
@@ -757,7 +789,9 @@ export class SceneEdges implements GpuResource {
    *
    * Only the values that CHANGED are uploaded, as one merged range immediately
    * before the next draw, so a pointer moving between two nodes costs the
-   * vertices of the edges those two nodes touch rather than the group.
+   * vertices of the edges those two nodes touch rather than the group. The
+   * exception is the first value below 1 after {@link setEdges} gives a group one
+   * colour: the group was drawn without intensities, and is uploaded again whole.
    *
    * A group whose edges have not been set yet has nothing to write, and this is
    * a no-op rather than an error: the ids a caller would name do not exist yet,

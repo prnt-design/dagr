@@ -194,7 +194,8 @@ export interface Renderer {
    *
    * `intensityOf` is called once per edge of the group, in the order the last
    * {@link setEdges} listed them. Only changed values are uploaded, as one
-   * merged range before the next draw. Returning 1 everywhere restores the
+   * merged range before the next draw, except that a one-colour group is
+   * uploaded whole the first time an edge is dimmed after `setEdges`. Returning 1 everywhere restores the
    * group, which is what it draws at until this is called at all.
    *
    * Throws a `RangeError` naming a group that was never declared, or an
@@ -339,7 +340,7 @@ export interface RendererOptions {
    * Fixed at construction for the reason the two shape families are: a mesh
    * created later would have to be added to a `Scene` the renderer owns and the
    * edge scene does not, which is a reference pointing the wrong way. An
-   * unfilled group costs one material and a geometry of zero-length attributes.
+   * unfilled group costs two materials and a geometry of zero-length attributes.
    */
   readonly edgeGroups?: readonly SceneEdgeGroup[];
 

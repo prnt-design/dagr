@@ -6493,6 +6493,61 @@ sharing one record between a reroute and its result, does not separate.
 Not measured: the WebGL2 fallback, a run where only some edges move, other rows
 and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A one-colour group drawn without per-edge attributes (2026-12-26)
+
+The "no constants" build above, made able to draw a highlight. A group has two
+materials over the same uniforms. While its edges share a colour and none is
+dimmed, it draws with one that reads the colour from a uniform and has no
+intensity, and 16 of a solid vertex's 36 bytes are not uploaded. A second colour,
+or the first intensity below 1, moves it to the other, which reads both per
+vertex as before. The next one-colour `setEdges` moves it back.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `850cd6a`, 700 animated frames a run, one run at a time with the order
+reversed in the second pair. `busyCores` was 1.2 to 1.7. Means in milliseconds,
+in pairs:
+
+| Browser | Build | `render`, ordinary frame | All work, ordinary frame | All work, retarget frame |
+| --- | --- | --- | --- | --- |
+| Chrome | main | 0.60, 0.57, 0.57 | 8.64, 8.59, 8.67 | 16.0, 15.9, 16.0 |
+| Chrome | this one | 0.47, 0.47, 0.46 | 8.68, 8.65, 8.61 | 16.1, 16.0, 15.8 |
+| WebKit | main | 2.04, 1.97, 2.03 | 11.63, 11.48, 11.62 | 18.7, 18.7, 18.9 |
+| WebKit | this one | 1.44, 1.41, 1.42 | 10.99, 10.81, 11.03 | 18.2, 18.3, 18.3 |
+
+No run missed a tick. **In WebKit an ordinary frame is 0.6 to 0.7 ms shorter**
+and a retarget frame 0.4 to 0.6. In Chrome `render` is 0.1 shorter and all work
+does not separate.
+
+**What a highlight costs.** The same graph at rest without rich nodes, two runs a
+build, milliseconds of `render` on the frame that draws it:
+
+| Browser | Backend | Build | First highlight | Next highlight | First after a rebuild |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | WebGPU | main | 2.1, 3.4 | 1.4, 1.4 | 1.0, 1.4 |
+| Chrome | WebGPU | this one | 7.9, 8.6 | 2.0, 1.8 | 3.5, 3.1 |
+| Chrome | WebGL2 | main | 1.5, 1.3 | 0.8, 0.3 | 0.7, 0.7 |
+| Chrome | WebGL2 | this one | 14.1, 13.2 | 1.0, 1.0 | 3.5, 3.8 |
+| WebKit | WebGPU | main | 2, 2 | 1, 1 | 2, 2 |
+| WebKit | WebGPU | this one | 15, 16 | 2, 2 | 10, 10 |
+| WebKit | WebGL2 | main | 2, 2 | 2, 2 | 1, 2 |
+| WebKit | WebGL2 | this one | 17, 15 | 2, 2 | 6, 6 |
+
+The first one builds the second pipeline and uploads the group again. In WebKit
+that frame came 26 to 33 ms after the one before, so it drops a tick; in Chrome
+none did. After a rebuild only the upload repeats, with a gap of 22 to 24 ms in
+WebKit. A later highlight costs what it did.
+
+On both backends in both browsers, the canvas read back byte for byte the same as
+main's in each of nine states, for smooth edges and for dashed ones: at rest,
+three highlights, restored, rebuilt, two colourings with a second colour and one
+in a new single colour. Over 24 rebuilds with a highlight after each, the number
+of live GPU buffers and, on WebGPU, their bytes did not grow. At rest without a
+highlight the smooth scene holds 8.6 MB of them on WebGPU, from 12.8.
+
+Not measured: a highlight held while the graph moves, other rows and zooms, DPR
+2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
