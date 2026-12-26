@@ -253,6 +253,61 @@ describe('SceneEdges', () => {
     scene.dispose();
   });
 
+  it('keeps the colour and intensity buffers while every route moves', () => {
+    const zigzag = (dy: number, points: number): Vec2[] =>
+      Array.from({ length: points }, (_, i) => ({ x: i * 20, y: i % 2 === 0 ? dy : 30 }));
+    const fan = (dy: number, longer: number): SceneEdge[] =>
+      Array.from({ length: 400 }, (_, i) => edge(`e${String(i)}`, zigzag(dy, i < longer ? 4 : 3)));
+    const scene = new SceneEdges(groups());
+    scene.setEdges(ROUTED, fan(0, 0));
+    scene.setEdges(ROUTED, fan(1, 5));
+    const buffers = (): ArrayBufferLike[] =>
+      ['ribbonColor', 'ribbonIntensity'].map((name) => attributeOf(scene, 0, name).buffer);
+    const [colors, intensity] = buffers();
+    for (const [dy, longer, dimmed] of [
+      [2, 9, true],
+      [3, 0, false],
+      [4, 12, false],
+    ] as const) {
+      if (dimmed) scene.setEdgeIntensity(ROUTED, () => 0.25);
+      scene.setEdges(ROUTED, fan(dy, longer));
+      expect(buffers()[0] === colors, 'colours').toBe(true);
+      expect(buffers()[1] === intensity, 'intensity').toBe(true);
+      const fresh = new SceneEdges(groups());
+      fresh.setEdges(ROUTED, fan(dy, longer));
+      for (const name of ['ribbonColor', 'ribbonIntensity']) {
+        expect(attributeOf(scene, 0, name), name).toEqual(attributeOf(fresh, 0, name));
+      }
+      fresh.dispose();
+    }
+    scene.dispose();
+  });
+
+  it('refills a one-colour group that changes colour at the same size', () => {
+    const scene = new SceneEdges(groups());
+    const fresh = new SceneEdges(groups());
+    scene.setEdges(ROUTED, [edge('a', straight, 0x023047)]);
+    scene.setEdges(ROUTED, [edge('a', straight, 0x219ebc)]);
+    fresh.setEdges(ROUTED, [edge('a', straight, 0x219ebc)]);
+    expect(attributeOf(scene, 0, 'ribbonColor')).toEqual(attributeOf(fresh, 0, 'ribbonColor'));
+    scene.dispose();
+    fresh.dispose();
+  });
+
+  it('never writes a mixed build into colours the live geometry still draws', () => {
+    const scene = new SceneEdges(groups());
+    for (const shift of [0, 1, 2]) scene.setEdges(ROUTED, movingEdges(1200, shift, 200));
+    const live = attributeOf(scene, 0, 'ribbonColor');
+    const mixed = movingEdges(1200, 3, 200).map((e, i) => (i % 2 === 0 ? e : { ...e, color: 0x219ebc }));
+    scene.setEdges(ROUTED, mixed);
+    expect(attributeOf(scene, 0, 'ribbonColor').buffer === live.buffer).toBe(false);
+    const fresh = new SceneEdges(groups());
+    fresh.setEdges(ROUTED, mixed);
+    expect(Array.from(attributeOf(scene, 0, 'ribbonColor'))).toEqual(Array.from(attributeOf(fresh, 0, 'ribbonColor')));
+    scene.dispose();
+    fresh.dispose();
+  });
+
   it('gives a route that cannot be drawn an empty slice rather than a wrong colour', () => {
     // A self loop is two identical points, which tessellates to nothing. The
     // colours of the routes AFTER it must still land on their own vertices: a
@@ -426,7 +481,7 @@ describe('SceneEdges', () => {
     fresh.dispose();
   });
 
-  it('drops the spare and colour headroom after every route changes', () => {
+  it('drops the spare and bounds the kept headroom after every route changes', () => {
     const fan = (dy: number, all: boolean): SceneEdge[] =>
       Array.from({ length: 400 }, (_, i) =>
         edge(`e${String(i)}`, [{ x: i, y: 0 }, { x: i + 20, y: 30 + (all || i % 5 === 0 ? dy : 0) }, { x: i, y: 60 }]),
@@ -441,7 +496,7 @@ describe('SceneEdges', () => {
     expect(attributeOf(scene, 1, 'ribbonPosition').buffer === before).toBe(false);
     for (const name of ['ribbonColor', 'ribbonIntensity']) {
       const array = attributeOf(scene, 1, name);
-      expect(array.buffer.byteLength, name).toBe(array.byteLength);
+      expect(array.buffer.byteLength, name).toBeLessThanOrEqual(array.byteLength * 1.25);
     }
     scene.dispose();
   });

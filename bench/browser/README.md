@@ -6391,6 +6391,49 @@ each edge's given points at 3.0 MB.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### A one-colour group's colours and intensities kept between builds (2026-12-26)
+
+With every node moving, each `setEdges` made two arrays whose contents never
+change: the group's one colour and an intensity of 1, repeated for every vertex,
+16 of a vertex's 40 bytes. A one-colour group now keeps its colours, and every
+group its intensities, while the next build fits: no longer than the buffer, and
+the buffer at most 1.25 times as long. A buffer replaced for size gets an eighth
+of spare room, which full motion did not keep before, and a group built once
+still holds no more than it draws. An intensity array that was dimmed is refilled
+in place. 324,000 random `setEdges` calls, with intensities written between them
+and bad colours among them, gave the same attributes, indices and errors as main.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `f826b80`, 700 animated frames and 23 or 24 retargets a run, one run at a
+time with the order reversed in the second pair. `busyCores` was 1.3 to 1.7.
+Means in milliseconds, in pairs:
+
+| Browser | Build | `setEdges`, ordinary frame | `render`, ordinary frame | All work, ordinary frame | All work, retarget frame | Ticks missed, of 700 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chrome | main | 4.86, 4.80, 4.83 | 0.58, 0.63, 0.58 | 8.81, 8.86, 8.85 | 16.0, 16.1, 15.7 | 0, 0, 0 |
+| Chrome | this one | 4.64, 4.64, 4.62 | 0.59, 0.57, 0.59 | 8.61, 8.66, 8.61 | 15.8, 15.8, 16.0 | 0, 0, 0 |
+| WebKit | main | 5.13, 5.15, 5.16 | 2.20, 2.21, 2.16 | 11.99, 12.05, 12.11 | 19.2, 19.1, 19.8 | 0, 0, 0 |
+| WebKit | this one | 4.92, 4.93, 4.92 | 2.07, 2.03, 2.03 | 11.57, 11.44, 11.65 | 19.0, 18.9, 19.2 | 1, 0, 0 |
+
+- **In WebKit an ordinary frame is 0.4 to 0.6 ms shorter** in every pair, and a
+  retarget frame 0.2 to 0.6. About 0.2 of that is `setEdges` and 0.1 to 0.2 is
+  `render`; the rest is spread thin and not traced.
+- **In Chrome an ordinary frame is 0.2 ms shorter** in every pair, and a
+  retarget frame does not separate.
+- Missed ticks do not separate the builds.
+
+Both arrays are still uploaded on every build. Handing the attribute itself to
+the next geometry would not save that: three 0.185.1 caches a drawn geometry's
+attributes and frees all of their GPU buffers when it is disposed, the shared
+ones too, even once they are deleted from it.
+
+Tried and dropped: deciding whether a rerouted edge is moving while its points
+are matched, rather than in a second walk, with one error label for all edges in
+place of one each. WebKit's `apply` read 5.8 and 6.2 ms against 6.1 and 6.4.
+
+Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
