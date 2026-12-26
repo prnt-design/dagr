@@ -6353,7 +6353,7 @@ too. A node now keeps its velocity as two numbers, and those functions hold only
 the plain sum, with the overflow handling moved out to a second function, which
 is small enough for V8 to inline. In Node, over 10,000 moving nodes, `advance`
 allocates 273 bytes a node against 512 and takes 0.20 ms against 0.42.
-2,983,488 frames of random scenes, as many steps of single springs and 1,242,480
+2,983,488 frames of random scenes, as many steps of single springs and 1,243,120
 of drawing bounds, with coordinates near overflow and subnormal ones among them,
 gave the same results and the same errors as main.
 
@@ -6376,8 +6376,8 @@ Means in milliseconds, in pairs:
 - **All work on a frame is 1.4 to 1.9 ms shorter in Chrome**, and 2.0 to 2.8 ms
   shorter on a retarget frame, in every pair. The nodes' `advance` is 0.4 to 0.6
   ms of that on ordinary frames. The rest is spread over phases this change does
-  not touch: the edges' `advance`, reading the points for `setNodes`, and
-  `setNodes` itself. Why is not traced.
+  not touch: the edges' `advance`, the page building the renderer's input from
+  the frame, and `setNodes`. Why is not traced.
 - **In WebKit an ordinary frame is 0.1 to 0.3 ms shorter** in every pair, and a
   retarget frame does not separate.
 - Missed ticks do not separate the builds.
