@@ -333,10 +333,14 @@ export function springStep(angularFrequency: number, dtSeconds: number): SpringS
  * caller checks its own arguments under its own field names, or before the
  * frame as edge motion's retarget does, and a per-frame loop over a scene's
  * worth of springs should not pay for the same check twice. Position and
- * velocity are separate functions so a step allocates nothing per axis. Not
- * exported from the package index. Edge motion's `advance` repeats the direct
- * path of this and {@link nextAxisVelocity} inline, so a change to either sum
- * has to be made there too.
+ * velocity are separate functions so a step allocates nothing per axis, and
+ * each keeps only its plain sum, small enough for V8 to inline into a caller's
+ * loop: a call that is not inlined allocates the number it returns. A product
+ * or partial sum that is not finite leaves the sum not finite, so a finite sum
+ * here is bit for bit what the scaled path returns. Not exported from the
+ * package index. Edge motion's `advance` repeats this sum and
+ * {@link nextAxisVelocity}'s inline, so a change to either has to be made there
+ * too.
  */
 export function nextAxisPosition(
   step: SpringStep,
@@ -346,6 +350,21 @@ export function nextAxisPosition(
 ): number {
   if (step.identity) return position;
   if (step.settles) return target;
+  const from =
+    position === target
+      ? position
+      : 0 + position * step.retention + target * step.targetRetention;
+  const next = 0 + from + velocity * step.timeDecay;
+  return Number.isFinite(next) ? next : scaledAxisPosition(step, position, velocity, target);
+}
+
+/** {@link nextAxisPosition} when its plain sum is not finite. */
+function scaledAxisPosition(
+  step: SpringStep,
+  position: number,
+  velocity: number,
+  target: number,
+): number {
   const interpolatedPosition = weightedInterpolation(
     position,
     target,
@@ -367,6 +386,17 @@ export function nextAxisVelocity(
 ): number {
   if (step.identity) return velocity;
   if (step.settles) return 0;
+  const next = 0 + velocity * step.velocityRetention + (target - position) * step.springRetention;
+  return Number.isFinite(next) ? next : scaledAxisVelocity(step, position, velocity, target);
+}
+
+/** {@link nextAxisVelocity} when its plain sum is not finite. */
+function scaledAxisVelocity(
+  step: SpringStep,
+  position: number,
+  velocity: number,
+  target: number,
+): number {
   const difference = target - position;
   const nextVelocity = Number.isFinite(difference)
     ? combineTwo(velocity, step.velocityRetention, difference, step.springRetention)
@@ -444,20 +474,7 @@ export function stepSpring2D(
   requireFinite(state.velocity.y, 'state.velocity.y');
   requireFinite(target.x, 'target.x');
   requireFinite(target.y, 'target.y');
-  return stepSpring2DBy(state, target, springStep(angularFrequency, dtSeconds));
-}
-
-/**
- * {@link stepSpring2D} with the clock's half already built, for a loop that
- * steps many springs by one `step`. Not exported from the package index. It
- * skips the per-spring checks {@link stepSpring2D} makes, so the caller owns
- * that every state and target it passes is finite; the result is still checked.
- */
-export function stepSpring2DBy(
-  state: Spring2DState,
-  target: Vec2,
-  step: SpringStep,
-): Spring2DState {
+  const step = springStep(angularFrequency, dtSeconds);
   const { position, velocity } = state;
   // x before y, position before velocity: the order the checks on the result
   // have always run in, so the same bad input names the same field.

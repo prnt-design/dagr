@@ -7,7 +7,6 @@ import {
   springStep,
   stepSpring,
   stepSpring2D,
-  stepSpring2DBy,
 } from '../src/spring.js';
 
 /**
@@ -444,7 +443,7 @@ describe('stepSpring2D', () => {
     expect(next).toEqual({ position: { x: 4, y: -6 }, velocity: { x: 11, y: -2 } });
   });
 
-  describe('stepSpring2DBy', () => {
+  describe('springStep', () => {
     it('gives what the per-axis step it replaced gave', () => {
       // Taken from stepSpring2D on an Apple M4 before the clock's coefficients
       // moved into springStep: ordinary, overflowing, subnormal, slow and
@@ -468,16 +467,12 @@ describe('stepSpring2D', () => {
         [state2d(3, 4, 1, 1), { x: 0, y: 0 }, 1e5, 1e305, [0, 0, 0, 0]],
       ];
       for (const [state, target, w, dt, expected] of cases) {
-        for (const next of [
-          stepSpring2D(state, target, w, dt),
-          stepSpring2DBy(state, target, springStep(w, dt)),
-        ]) {
-          const actual = [next.position.x, next.position.y, next.velocity.x, next.velocity.y];
-          for (const [index, value] of actual.entries()) {
-            const want = expected[index]!;
-            if (want === 0) expect(value).toBe(0);
-            else expect(Math.abs(value - want)).toBeLessThanOrEqual(Math.abs(want) * 1e-12);
-          }
+        const next = stepSpring2D(state, target, w, dt);
+        const actual = [next.position.x, next.position.y, next.velocity.x, next.velocity.y];
+        for (const [index, value] of actual.entries()) {
+          const want = expected[index]!;
+          if (want === 0) expect(value).toBe(0);
+          else expect(Math.abs(value - want)).toBeLessThanOrEqual(Math.abs(want) * 1e-12);
         }
       }
     });

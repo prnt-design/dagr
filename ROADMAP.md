@@ -678,9 +678,15 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   - An edge's velocities are stepped without a new array, 2026-12-25 UTC, on that
     row at zoom 1 and DPR 1: all work a frame is about 1 ms shorter in WebKit,
     and 0.2 to 0.4 ms in Chrome between retargets. A retarget frame is still
-    about 18 ms of work in Chrome and 20 in WebKit. Next on this machine: node
-    motion's `advance`, which makes a new state and velocity per moving node. See
+    about 18 ms of work in Chrome and 20 in WebKit. See
     [the velocities](bench/browser/README.md#an-edges-velocities-stepped-without-a-new-array-2026-12-25).
+  - A node's step makes only the point it hands out, 2026-12-26 UTC, on that row
+    at zoom 1 and DPR 1: all work a frame is 1.4 to 1.9 ms shorter in Chrome
+    between retargets and 2.0 to 2.8 ms on a retarget, and 0.1 to 0.3 ms shorter
+    in WebKit between retargets. A retarget frame is about 16 ms of work in
+    Chrome and still 19.5 in WebKit. Next on this machine: WebKit's retarget
+    frame, where `apply` is about 6 ms and `setEdges` about 5. See
+    [the step](bench/browser/README.md#a-nodes-step-that-makes-only-its-point-2026-12-26).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
