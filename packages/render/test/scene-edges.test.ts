@@ -1,5 +1,5 @@
-import { AttributeNode, BufferAttribute, Color } from 'three/webgpu';
-import type { Node } from 'three/webgpu';
+import { AttributeNode, BufferAttribute, Color, UniformNode } from 'three/webgpu';
+import type { Node, Vector3 } from 'three/webgpu';
 import { describe, expect, it, vi } from 'vitest';
 import { SceneEdges } from '../src/scene-edges.js';
 import type { SceneEdge, SceneEdgeGroup } from '../src/scene-edges.js';
@@ -60,6 +60,16 @@ const straight: readonly Vec2[] = [
   { x: 0, y: 0 },
   { x: 100, y: 0 },
 ];
+
+/** Dims a group's first edge, so a one-colour group holds its colours and intensities too. */
+function highlight(scene: SceneEdges, groupId: string): void {
+  let first = true;
+  scene.setEdgeIntensity(groupId, () => {
+    const value = first ? 0.5 : 1;
+    first = false;
+    return value;
+  });
+}
 
 /** The `BufferAttribute` object itself, for the update range and the version. */
 function bufferAttributeOf(scene: SceneEdges, index: number, name: string): BufferAttribute {
@@ -242,9 +252,9 @@ describe('SceneEdges', () => {
       [0x023047, [2, 3, 2]],
       [0x023047, [7, 2, 5, 3]],
       [0xffb703, [2, 4]],
-      [0xffb703, [0]],
     ] as const) {
       scene.setEdges(ROUTED, sizes.map((size, i) => edge(`e${String(i)}`, zigzag(size), color)));
+      highlight(scene, ROUTED);
       const { r, g, b } = new Color(color);
       const vertices = attributeOf(scene, 0, 'ribbonAcross').length;
       const expected = Float32Array.from({ length: vertices * 3 }, (_, i) => [r, g, b][i % 3]!);
@@ -261,6 +271,7 @@ describe('SceneEdges', () => {
     const scene = new SceneEdges(groups());
     scene.setEdges(ROUTED, fan(0, 0));
     scene.setEdges(ROUTED, fan(1, 5));
+    highlight(scene, ROUTED);
     const buffers = (): ArrayBufferLike[] =>
       ['ribbonColor', 'ribbonIntensity'].map((name) => attributeOf(scene, 0, name).buffer);
     const [colors, intensity] = buffers();
@@ -271,10 +282,12 @@ describe('SceneEdges', () => {
     ] as const) {
       if (dimmed) scene.setEdgeIntensity(ROUTED, () => 0.25);
       scene.setEdges(ROUTED, fan(dy, longer));
+      highlight(scene, ROUTED);
       expect(buffers()[0] === colors, 'colours').toBe(true);
       expect(buffers()[1] === intensity, 'intensity').toBe(true);
       const fresh = new SceneEdges(groups());
       fresh.setEdges(ROUTED, fan(dy, longer));
+      highlight(fresh, ROUTED);
       for (const name of ['ribbonColor', 'ribbonIntensity']) {
         expect(attributeOf(scene, 0, name), name).toEqual(attributeOf(fresh, 0, name));
       }
@@ -289,6 +302,7 @@ describe('SceneEdges', () => {
     scene.setEdges(ROUTED, [edge('a', straight, 0x023047)]);
     scene.setEdges(ROUTED, [edge('a', straight, 0x219ebc)]);
     fresh.setEdges(ROUTED, [edge('a', straight, 0x219ebc)]);
+    for (const each of [scene, fresh]) highlight(each, ROUTED);
     expect(attributeOf(scene, 0, 'ribbonColor')).toEqual(attributeOf(fresh, 0, 'ribbonColor'));
     scene.dispose();
     fresh.dispose();
@@ -297,6 +311,7 @@ describe('SceneEdges', () => {
   it('never writes a mixed build into colours the live geometry still draws', () => {
     const scene = new SceneEdges(groups());
     for (const shift of [0, 1, 2]) scene.setEdges(ROUTED, movingEdges(1200, shift, 200));
+    highlight(scene, ROUTED);
     const live = attributeOf(scene, 0, 'ribbonColor');
     const mixed = movingEdges(1200, 3, 200).map((e, i) => (i % 2 === 0 ? e : { ...e, color: 0x219ebc }));
     scene.setEdges(ROUTED, mixed);
@@ -438,6 +453,7 @@ describe('SceneEdges', () => {
       reused.setEdges(OVERLAY, after);
       const fresh = new SceneEdges(groups());
       fresh.setEdges(OVERLAY, after);
+      for (const scene of [reused, fresh]) highlight(scene, OVERLAY);
       expect(attributeOf(reused, 1, 'ribbonColor')).toEqual(attributeOf(fresh, 1, 'ribbonColor'));
       reused.dispose();
       fresh.dispose();
@@ -464,8 +480,8 @@ describe('SceneEdges', () => {
     const reused = new SceneEdges(groups());
     reused.setEdges(OVERLAY, fan(0, () => 0x023047));
     reused.setEdges(OVERLAY, fan(1, () => 0x023047));
-    const spare = buffersOf(reused);
     reused.setEdgeIntensity(OVERLAY, () => 0.25);
+    const spare = buffersOf(reused);
     reused.setEdges(OVERLAY, fan(2, third));
     reused.setEdgeIntensity(OVERLAY, () => 0.5);
     reused.setEdges(OVERLAY, fan(3, fourth));
@@ -494,6 +510,7 @@ describe('SceneEdges', () => {
     scene.setEdges(OVERLAY, fan(5, true));
     scene.setEdges(OVERLAY, fan(6, true));
     expect(attributeOf(scene, 1, 'ribbonPosition').buffer === before).toBe(false);
+    highlight(scene, OVERLAY);
     for (const name of ['ribbonColor', 'ribbonIntensity']) {
       const array = attributeOf(scene, 1, name);
       expect(array.buffer.byteLength, name).toBeLessThanOrEqual(array.byteLength * 1.25);
@@ -515,6 +532,7 @@ describe('SceneEdges', () => {
         previous = buffer;
       }
       fresh.setEdges(OVERLAY, movingEdges(1200, 3, 200));
+      for (const each of [scene, fresh]) highlight(each, OVERLAY);
       for (const [name, attribute] of Object.entries(scene.meshes[1]!.geometry.attributes)) {
         expect(Array.from(attribute.array), name).toEqual(Array.from(fresh.meshes[1]!.geometry.getAttribute(name).array));
       }
@@ -537,6 +555,7 @@ describe('SceneEdges', () => {
       scene.setEdges(OVERLAY, edges);
       const fresh = new SceneEdges(groups());
       fresh.setEdges(OVERLAY, edges);
+      for (const each of [scene, fresh]) highlight(each, OVERLAY);
       for (const [name, attribute] of Object.entries(scene.meshes[1]!.geometry.attributes)) {
         expect(Array.from(attribute.array), name).toEqual(Array.from(fresh.meshes[1]!.geometry.getAttribute(name).array));
       }
@@ -769,6 +788,7 @@ describe('SceneEdges', () => {
     // spirit of `test/ribbon-nodes.test.ts`: the attribute has to be reachable
     // from the vertex position AND from the opacity.
     const scene = new SceneEdges(groups());
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc)]);
     const material = scene.meshes[0]?.material;
     if (material === undefined) throw new Error('unreachable: no material');
     expect(attributesIn(material.positionNode)).toContain('ribbonIntensity');
@@ -784,11 +804,69 @@ describe('SceneEdges', () => {
     // existed: the shader multiplies width and alpha by this, so anything but
     // one here would change every scene in the package.
     const scene = new SceneEdges(groups());
-    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight)]);
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc)]);
     const intensity = attributeOf(scene, 0, 'ribbonIntensity');
     expect(intensity).toHaveLength(8);
     expect([...intensity]).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     scene.dispose();
+  });
+
+  it('draws a one-colour group without per-edge colours or intensities, from a linear uniform', () => {
+    const scene = new SceneEdges(groups());
+    for (const color of [0xffb703, 0x219ebc]) {
+      scene.setEdges(ROUTED, [edge('e1', straight, color), edge('e2', straight, color)]);
+      const { geometry, material } = scene.meshes[0]!;
+      const read = [material.positionNode, material.colorNode, material.opacityNode].flatMap(attributesIn);
+      for (const name of ['ribbonColor', 'ribbonIntensity']) {
+        expect(geometry.hasAttribute(name), name).toBe(false);
+        expect(read).not.toContain(name);
+      }
+      if (!(material.colorNode instanceof UniformNode)) throw new Error('no uniform colour');
+      const { r, g, b } = new Color(color);
+      const { x, y, z } = material.colorNode.value as Vector3;
+      expect([x, y, z]).toEqual([r, g, b]);
+    }
+    scene.dispose();
+  });
+
+  it('moves a one-colour group to per-edge attributes on its first highlight, and back on a rebuild', () => {
+    const scene = new SceneEdges(groups());
+    const edges = [edge('e1', straight), edge('e2', straight)];
+    scene.setEdges(ROUTED, edges);
+    const mesh = scene.meshes[0]!;
+    const { geometry: plain, material } = mesh;
+    let disposals = 0;
+    plain.addEventListener('dispose', () => { disposals += 1; });
+
+    scene.setEdgeIntensity(ROUTED, () => 1);
+    expect(mesh.geometry).toBe(plain);
+
+    scene.setEdgeIntensity(ROUTED, (id) => (id === 'e1' ? 1 : 0.5));
+    const highlighted = mesh.geometry;
+    expect(highlighted).not.toBe(plain);
+    expect(disposals).toBe(1);
+    expect(mesh.material).not.toBe(material);
+    expect(highlighted.drawRange).toEqual(plain.drawRange);
+    expect([...attributeOf(scene, 0, 'ribbonIntensity')]).toEqual([1, 1, 1, 1, 0.5, 0.5, 0.5, 0.5]);
+
+    scene.setEdgeIntensity(ROUTED, () => 0.25);
+    expect(mesh.geometry).toBe(highlighted);
+
+    scene.setEdges(ROUTED, edges);
+    expect(mesh.material).toBe(material);
+    expect(mesh.geometry.hasAttribute('ribbonIntensity')).toBe(false);
+    scene.dispose();
+  });
+
+  it('disposes both of a group\'s materials, whichever it was drawing with', () => {
+    const scene = new SceneEdges(groups());
+    const mesh = scene.meshes[0]!;
+    const disposed: string[] = [];
+    mesh.material.addEventListener('dispose', () => { disposed.push('one colour'); });
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc)]);
+    mesh.material.addEventListener('dispose', () => { disposed.push('per edge'); });
+    scene.dispose();
+    expect(disposed.sort()).toEqual(['one colour', 'per edge']);
   });
 
   it('writes one intensity over one edge\'s own vertices', () => {
@@ -808,7 +886,7 @@ describe('SceneEdges', () => {
     // a highlight that rebuilt geometry would re-tessellate the scene on every
     // pointer move.
     const scene = new SceneEdges(groups());
-    scene.setEdges(ROUTED, [edge('e1', straight)]);
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc)]);
     const position = attributeOf(scene, 0, 'ribbonPosition');
     const color = attributeOf(scene, 0, 'ribbonColor');
     scene.setEdgeIntensity(ROUTED, () => 0.5);
@@ -822,7 +900,7 @@ describe('SceneEdges', () => {
     // `addUpdateRange` pushes a record per call and neither backend merges
     // them, so a range per edge is worse than no ranges at all.
     const scene = new SceneEdges(groups());
-    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight), edge('e3', straight)]);
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc), edge('e3', straight)]);
     const mesh = scene.meshes[0];
     if (mesh === undefined) throw new Error('unreachable');
     const attribute = bufferAttributeOf(scene, 0, 'ribbonIntensity');
@@ -848,7 +926,7 @@ describe('SceneEdges', () => {
     // values in this file (1, 0.25, 0.5) are all exact in float32 and cannot
     // see it.
     const scene = new SceneEdges(groups());
-    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight)]);
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc)]);
     const mesh = scene.meshes[0];
     if (mesh === undefined) throw new Error('unreachable');
     const attribute = bufferAttributeOf(scene, 0, 'ribbonIntensity');
@@ -874,7 +952,7 @@ describe('SceneEdges', () => {
     // A pointer moving between two nodes leaves most edges exactly where they
     // were, and at 7,100 edges the alternative is a full upload per move.
     const scene = new SceneEdges(groups());
-    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight)]);
+    scene.setEdges(ROUTED, [edge('e1', straight), edge('e2', straight, 0x219ebc)]);
     const mesh = scene.meshes[0];
     if (mesh === undefined) throw new Error('unreachable');
     const attribute = bufferAttributeOf(scene, 0, 'ribbonIntensity');
@@ -890,10 +968,11 @@ describe('SceneEdges', () => {
     // The ids and their vertex counts both changed, so a carried-over highlight
     // would land on whatever edge now occupies those vertices.
     const scene = new SceneEdges(groups());
-    scene.setEdges(ROUTED, [edge('e1', straight)]);
+    const edges = [edge('e1', straight), edge('e2', straight, 0x219ebc)];
+    scene.setEdges(ROUTED, edges);
     scene.setEdgeIntensity(ROUTED, () => 0.25);
-    scene.setEdges(ROUTED, [edge('e1', straight)]);
-    expect([...attributeOf(scene, 0, 'ribbonIntensity')]).toEqual([1, 1, 1, 1]);
+    scene.setEdges(ROUTED, edges);
+    expect([...attributeOf(scene, 0, 'ribbonIntensity')]).toEqual([1, 1, 1, 1, 1, 1, 1, 1]);
     scene.dispose();
   });
 

@@ -694,12 +694,17 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   - Keeping the edges' GPU buffers between builds was tried and dropped,
     2026-12-26 UTC, on that row at zoom 1 and DPR 1: an ordinary frame is 1.0 to
     1.4 ms shorter in WebKit but 1.5 to 1.7 ms longer in Chrome. Cheaper arrays
-    for matching edges to their new routes gave about 0.1 ms. Next on this
-    machine: draw a one-colour group without its per-vertex colours and
-    intensities, which takes 0.6 to 0.7 ms off WebKit's ordinary frame, and
-    settle what a highlight then costs. That does not close the row: WebKit's
-    retarget frame needs about 3 ms less, and nothing measured so far offers it. See
+    for matching edges to their new routes gave about 0.1 ms. See
     [the dropped buffers](bench/browser/README.md#edge-buffers-kept-on-the-gpu-tried-and-dropped-2026-12-26).
+  - A one-colour edge group is drawn without per-edge colours and intensities
+    until an edge is highlighted, 2026-12-26 UTC, on that row at zoom 1 and DPR
+    1: all work an ordinary frame is 0.6 to 0.7 ms shorter in WebKit and level in
+    Chrome. The first highlight costs about a frame's work, once. A retarget
+    frame is still about 18.3 ms of work in WebKit, some 1.6 over a 60 Hz tick,
+    and no change measured so far offers that. Next on this machine, unmeasured:
+    whether `apply`, about 6 ms of that frame, can be spread over two frames
+    without a drawing that mixes two layouts. See
+    [the one-colour group](bench/browser/README.md#a-one-colour-group-drawn-without-per-edge-attributes-2026-12-26).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

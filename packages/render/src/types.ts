@@ -194,7 +194,8 @@ export interface Renderer {
    *
    * `intensityOf` is called once per edge of the group, in the order the last
    * {@link setEdges} listed them. Only changed values are uploaded, as one
-   * merged range before the next draw. Returning 1 everywhere restores the
+   * merged range before the next draw, except that a one-colour group is
+   * uploaded whole the first time an edge is dimmed after `setEdges`. Returning 1 everywhere restores the
    * group, which is what it draws at until this is called at all.
    *
    * Throws a `RangeError` naming a group that was never declared, or an
