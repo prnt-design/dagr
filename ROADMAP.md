@@ -555,7 +555,7 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   time down by pass, including instance updates, draws and picking when enabled.
   **The all-moving 10k smooth-edge 60 Hz goal remains unmet.**
 
-  Current outcome (evidence through 2026-12-25 UTC):
+  Current outcome (evidence through 2026-12-26 UTC):
 
   - On Apple M4, Chrome 155 headed, WebGPU, DPR 1, `fit`, 10k nodes with
     smooth edges and a tenth moving held the 16.7 ms tick in three paired runs on
@@ -684,9 +684,15 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     at zoom 1 and DPR 1: all work a frame is 1.4 to 1.9 ms shorter in Chrome
     between retargets and 2.0 to 2.8 ms on a retarget, and 0.1 to 0.3 ms shorter
     in WebKit between retargets. A retarget frame is about 16 ms of work in
-    Chrome and still 19.5 in WebKit. Next on this machine: WebKit's retarget
-    frame, where `apply` is about 6 ms and `setEdges` about 5. See
+    Chrome and still 19.5 in WebKit. See
     [the step](bench/browser/README.md#a-nodes-step-that-makes-only-its-point-2026-12-26).
+  - A one-colour edge group keeps its colours and intensities between builds,
+    2026-12-26 UTC, on that row at zoom 1 and DPR 1: all work a frame is 0.4 to
+    0.6 ms shorter in WebKit and 0.2 ms in Chrome between retargets. A retarget
+    frame is still about 19 ms of work in WebKit. Next on this machine: that
+    frame, where `apply` is about 6 ms, over half of it matching edges to their
+    new routes. See
+    [the kept buffers](bench/browser/README.md#a-one-colour-groups-colours-and-intensities-kept-between-builds-2026-12-26).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

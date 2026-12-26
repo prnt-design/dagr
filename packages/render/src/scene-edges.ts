@@ -3,7 +3,7 @@ import type { UniformNode } from 'three/webgpu';
 import { attribute, uniform, varying, vec3 } from 'three/tsl';
 import { linearFromHex } from './instance-attributes.js';
 import { ribbonAlpha, ribbonArcPixels, ribbonWorldPosition } from './ribbon-nodes.js';
-import { fitsAsSpare, requireRibbonStyle, spareFloats, tessellateRibbons } from './ribbon.js';
+import { fitsAsSpare, repeatedFloats, requireRibbonStyle, spareFloats, tessellateRibbons } from './ribbon.js';
 import type {
   RibbonGeometry,
   RibbonOptions,
@@ -290,6 +290,8 @@ class EdgeGroup implements GpuResource {
   #ranges: readonly RibbonRange[] = [];
   /** The live intensity values, one per vertex, mirrored by the GPU attribute. */
   #intensity: Float32Array = new Float32Array(0);
+  /** Whether {@link #intensity} has been written since the last build filled it. */
+  #dimmed = false;
   /** The attribute wrapping {@link #intensity}, for the update range. */
   #intensityAttribute: BufferAttribute | null = null;
   /** The span of VERTICES written since the last flush. See {@link #flushIntensity}. */
@@ -371,9 +373,10 @@ class EdgeGroup implements GpuResource {
     // highlight would land on whatever edge now occupies those vertices. A
     // caller that wants a highlight to survive a re-layout re-applies it, which
     // is one call over data it already holds.
-    const intensity = spareFloats(spare?.intensity, tessellated.vertexCount, retainSpare).fill(
-      FULL_INTENSITY,
-    );
+    // The replaced geometry never uploads again, so its array is refilled where
+    // it was dimmed and handed on.
+    if (this.#dimmed) new Float32Array(this.#intensity.buffer).fill(FULL_INTENSITY);
+    const intensity = repeatedFloats(this.#intensity, tessellated.vertexCount, [FULL_INTENSITY]);
     const intensityAttribute = new BufferAttribute(intensity, 1);
 
     const geometry = new BufferGeometry();
@@ -399,11 +402,19 @@ class EdgeGroup implements GpuResource {
       this.#previousColors === undefined ||
       !fitsAsSpare(this.#previous, this.#sizeHint)
         ? undefined
-        : new WeakRef({ geometry: this.#previous, colors: this.#previousColors.values, intensity: this.#intensity });
+        : new WeakRef({
+            geometry: this.#previous,
+            // A build that kept the last one's colours still draws them.
+            colors:
+              this.#previousColors.values.buffer === colors.values.buffer
+                ? undefined
+                : this.#previousColors.values,
+          });
     this.#previous = tessellated;
     this.#previousColors = colors;
     this.#ranges = tessellated.ranges;
     this.#intensity = intensity;
+    this.#dimmed = false;
     this.#intensityAttribute = intensityAttribute;
     // Nothing pending against a buffer that no longer exists: the ranges below
     // are vertex indices into the array this call just replaced, and carrying
@@ -436,6 +447,7 @@ class EdgeGroup implements GpuResource {
       for (let vertex = range.vertexStart; vertex < end; vertex += 1) {
         if (this.#intensity[vertex] === value) continue;
         this.#intensity[vertex] = value;
+        this.#dimmed = true;
         if (vertex < this.#dirtyMin) this.#dirtyMin = vertex;
         if (vertex > this.#dirtyMax) this.#dirtyMax = vertex;
       }
@@ -529,17 +541,23 @@ function colorsFor(
   spare: Float32Array | undefined,
   headroom: boolean,
 ): EdgeColors {
-  // Every vertex belongs to one edge's range and every edge's range is written
-  // below, so a spare's old values never survive into the result.
-  const colors = spareFloats(spare, geometry.vertexCount * 3, headroom);
   const { ranges } = geometry;
   const first = edges[0];
   // While every edge moves, vertex counts change all over the group and the copy
-  // below breaks into over a thousand, so a one-colour group is filled whole.
+  // below breaks into over a thousand, so a one-colour group is filled whole, and
+  // its buffer kept for as long as the colour holds.
   if (first !== undefined && edges.every((edge) => edge.color === first.color)) {
-    fillColor(colors, linearFromHex(first.color, `edge "${first.id}".color`));
-    return { values: colors, hexes: new Float64Array(ranges.length).fill(first.color), ranges };
+    const values = repeatedFloats(
+      previous?.repeats === first.color ? previous.values : undefined,
+      geometry.vertexCount * 3,
+      linearFromHex(first.color, `edge "${first.id}".color`),
+    );
+    const hexes = new Float64Array(ranges.length).fill(first.color);
+    return { values, hexes, ranges, repeats: first.color };
   }
+  // Every vertex belongs to one edge's range and every edge's range is written
+  // below, so a spare's old values never survive into the result.
+  const colors = spareFloats(spare, geometry.vertexCount * 3, headroom);
   const hexes = new Float64Array(ranges.length).fill(Number.NaN);
   // A slice depends only on its edge's colour and vertex count, so where both
   // match the previous build at the same index it is copied from there, and a
@@ -592,22 +610,13 @@ function colorsFor(
     }
   }
   flush();
-  return { values: colors, hexes, ranges };
-}
-
-/** Repeats one colour over all of `colors`, each copy doubling what is written. */
-function fillColor(colors: Float32Array, color: readonly number[]): void {
-  colors.set(color.slice(0, colors.length));
-  for (let filled = color.length; filled < colors.length; filled *= 2) {
-    colors.copyWithin(filled, 0, filled);
-  }
+  return { values: colors, hexes, ranges, repeats: undefined };
 }
 
 /** The arrays of a build no geometry holds any more. */
 interface SpareBuild {
   readonly geometry: RibbonGeometry;
-  readonly colors: Float32Array;
-  readonly intensity: Float32Array;
+  readonly colors: Float32Array | undefined;
 }
 
 /** A build's colour buffer, with the colour and range each edge was given. */
@@ -615,6 +624,8 @@ interface EdgeColors {
   readonly values: Float32Array;
   readonly hexes: Float64Array;
   readonly ranges: readonly RibbonRange[];
+  /** The colour the whole buffer behind `values` repeats, where it is only one. */
+  readonly repeats: number | undefined;
 }
 
 /**

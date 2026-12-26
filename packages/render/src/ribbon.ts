@@ -672,6 +672,26 @@ export function spareFloats(spare: Float32Array | undefined, length: number, hea
   return whole.subarray(0, length);
 }
 
+/**
+ * `length` floats repeating `value`, over the buffer behind `kept` where it
+ * fits: a buffer this function filled with the same value, whose spare room
+ * holds it too. Only a replacement gets {@link HINT_HEADROOM}, so a scene built
+ * once holds no more than it draws.
+ */
+export function repeatedFloats(
+  kept: Float32Array | undefined,
+  length: number,
+  value: readonly number[],
+): Float32Array {
+  const whole = spareBuffer(kept, length, length * VIEW_SLACK);
+  if (whole !== undefined) return whole.subarray(0, length);
+  const replaces = kept !== undefined && kept.length > 0;
+  const filled = new Float32Array(replaces ? Math.ceil(length * HINT_HEADROOM) : length);
+  filled.set(value.slice(0, filled.length));
+  for (let done = value.length; done < filled.length; done *= 2) filled.copyWithin(done, 0, done);
+  return filled.subarray(0, length);
+}
+
 function grown<T extends Float32Array | Float64Array | Uint32Array>(array: T, length: number): T {
   const next = new (array.constructor as new (length: number) => T)(length);
   next.set(array);
