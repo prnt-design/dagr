@@ -6437,9 +6437,9 @@ Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 ### Edge buffers kept on the GPU, tried and dropped (2026-12-26)
 
 Nothing changed in the package. Every `setEdges` makes a new geometry and
-disposes the old one, so three.js destroys and creates seven GPU buffers a
-frame, two of which (colours and intensities, 16 of a vertex's 40 bytes) hold
-the same values as before when a one-colour group moves. WebKit's `render` is
+disposes the old one, so three.js destroys and creates six GPU buffers a frame
+for a solid group, two of which (colours and intensities, 16 of the 36 bytes a
+vertex uploads) hold the same values as before when a one-colour group moves. WebKit's `render` is
 about 2.1 ms against Chrome's 0.6. Two scratch builds priced the alternatives:
 
 - **Kept**: the geometry stays while the next build fits its buffers. Changed
