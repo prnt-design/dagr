@@ -6434,6 +6434,65 @@ place of one each. WebKit's `apply` read 5.8 and 6.2 ms against 6.1 and 6.4.
 
 Not measured: other rows and zooms, DPR 2, and the NVIDIA and AMD machines.
 
+### Edge buffers kept on the GPU, tried and dropped (2026-12-26)
+
+Nothing changed in the package. Every `setEdges` makes a new geometry and
+disposes the old one, so three.js destroys and creates six GPU buffers a frame
+for a solid group, two of which (colours and intensities, 16 of the 36 bytes a
+vertex uploads) hold the same values as before when a one-colour group moves. WebKit's `render` is
+about 2.1 ms against Chrome's 0.6. Two scratch builds priced the alternatives:
+
+- **Kept**: the geometry stays while the next build fits its buffers. Changed
+  arrays go through three's `needsUpdate`, which is `queue.writeBuffer`, and
+  unchanged colours and intensities are not sent.
+- **No constants**: a new geometry each time, without those two attributes, the
+  shader reading both from uniforms. A price only: it cannot draw a highlight
+  or a second colour.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `6253c06`, 350 animated frames a run, one run at a time with the order of
+the builds changed every round. `busyCores` was 1.2 to 1.6. Means in
+milliseconds, one per round:
+
+| Browser | Build | `render`, ordinary frame | All work, ordinary frame | All work, retarget frame |
+| --- | --- | --- | --- | --- |
+| Chrome | main | 0.60, 0.60, 0.59 | 8.69, 8.72, 8.75 | 16.4, 16.6, 16.6 |
+| Chrome | kept | 1.76, 1.76, 1.79 | 10.21, 10.38, 10.27 | 20.0, 20.4, 19.6 |
+| Chrome | no constants | 0.52, 0.47, 0.51 | 8.80, 8.68, 8.82 | 16.3, 16.6, 16.4 |
+| WebKit | main | 2.12, 2.09, 2.05 | 11.84, 11.76, 11.84 | 19.9, 19.4, 19.7 |
+| WebKit | kept | 1.08, 1.11, 1.01 | 10.66, 10.73, 10.43 | 18.6, 18.7, 18.5 |
+| WebKit | no constants | 1.54, 1.49, 1.43 | 11.22, 11.16, 11.10 | 19.2, 19.2, 19.0 |
+
+No run missed a tick.
+
+- **Keeping the buffers takes 1.0 to 1.4 ms off an ordinary frame in WebKit and
+  adds 1.5 to 1.7 in Chrome**, and 3.0 to 3.9 to Chrome's retarget frame, so it
+  was dropped.
+- **Leaving out the constants takes 0.6 to 0.7 ms off in WebKit**, and all work
+  does not separate in Chrome.
+- Neither brings WebKit's retarget frame under a 60 Hz tick.
+
+A page that only uploads, with seven arrays of 180,000 vertices' worth of floats
+(9.4 MB), agrees. One run a browser, milliseconds a frame:
+
+| Browser | Seven buffers created | The same bytes in one buffer | Seven tiny buffers created | Seven buffers written in place |
+| --- | --- | --- | --- | --- |
+| Chrome | 1.13 | 1.54 | 0.12 | 4.77 |
+| WebKit | 5.11 | 4.24 | 0.14 | 3.94 |
+
+The cost follows the bytes rather than the number of buffers, so merging
+attributes into fewer buffers would not avoid most of it.
+
+Also tried and dropped: other ways to build a retargeted edge's arrays. In the
+macOS JavaScriptCore shell, planning a retarget of these 13,169 routes takes
+about 2.9 ms. Growing or presizing the new velocities in place of slicing the
+old ones takes about 0.1 off, and doing the same for the points and targets, or
+sharing one record between a reroute and its result, does not separate.
+
+Not measured: the WebGL2 fallback, a run where only some edges move, other rows
+and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
