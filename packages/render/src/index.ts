@@ -205,6 +205,7 @@ export type { RibbonDashStyle, RibbonStyle, RibbonWidth, RibbonWidthInput } from
 export type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup } from './scene-edges.js';
 export { createSceneMotion } from './scene-motion.js';
 export type {
+  PreparedSceneDelta,
   SceneMotion,
   SceneMotionDelta,
   SceneMotionFrame,

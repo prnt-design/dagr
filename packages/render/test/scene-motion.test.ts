@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MotionDesyncError } from '../src/errors.js';
 import { createSceneMotion } from '../src/scene-motion.js';
-import type { SceneMotion, SceneMotionFrame } from '../src/scene-motion.js';
+import type { SceneMotion, SceneMotionDelta, SceneMotionFrame } from '../src/scene-motion.js';
 import type { WorldBounds } from '../src/types.js';
 
 /**
@@ -227,5 +227,143 @@ describe('createSceneMotion', () => {
     let frames = 0;
     while (!quick.advance(1 / 60).settled) frames += 1;
     expect(frames).toBeLessThan(20);
+  });
+
+  describe('prepare', () => {
+    const delta: SceneMotionDelta = {
+      nodes: {
+        added: [{ id: 'c', center: { x: 40, y: 0 } }],
+        removed: ['a'],
+        moved: [{ id: 'b', center: { x: 50, y: -90 } }],
+      },
+      edges: {
+        added: [],
+        removed: [],
+        rerouted: [
+          {
+            id: 'a-b',
+            points: [
+              { x: 0, y: 0 },
+              { x: 70, y: -30 },
+              { x: 50, y: -90 },
+            ],
+          },
+        ],
+      },
+      bounds: box(-10, -110, 80, 10),
+    };
+    const nudge: SceneMotionDelta = {
+      nodes: { added: [], removed: [], moved: [{ id: 'b', center: { x: -30, y: -70 } }] },
+      edges: {
+        added: [],
+        removed: [],
+        rerouted: [
+          {
+            id: 'a-b',
+            points: [
+              { x: 0, y: 0 },
+              { x: -30, y: -70 },
+            ],
+          },
+        ],
+      },
+    };
+
+    function inFlight(): SceneMotion {
+      const motion = seeded();
+      motion.apply(nudge);
+      motion.advance(0.05);
+      return motion;
+    }
+
+    function framesOf(motion: SceneMotion): SceneMotionFrame[] {
+      return Array.from({ length: 20 }, () => motion.advance(1 / 60));
+    }
+
+    it('commits to exactly what apply gives', () => {
+      const applied = inFlight();
+      applied.apply(delta);
+      const prepared = inFlight();
+      prepared.prepare(delta).commit();
+      expect(framesOf(prepared)).toEqual(framesOf(applied));
+    });
+
+    it('moves nothing until the commit', () => {
+      const prepared = inFlight();
+      prepared.prepare(delta);
+      expect(framesOf(prepared)).toEqual(framesOf(inFlight()));
+    });
+
+    it.each<[string, (motion: SceneMotion) => void]>([
+      ['an advance', (motion) => void motion.advance(1 / 60)],
+      ['an apply', (motion) => { motion.apply(nudge); }],
+      [
+        'a resync',
+        (motion) => {
+          motion.resync({
+            nodes: ['a', 'b'].map((id) => ({ id, center: { x: 9, y: 9 } })),
+            edges: [{ id: 'a-b', points: [{ x: 9, y: 9 }, { x: 0, y: 0 }] }],
+          });
+        },
+      ],
+      ['another commit', (motion) => { motion.prepare(nudge).commit(); }],
+    ])('commits to what apply gives at that moment after %s', (_, change) => {
+      const applied = inFlight();
+      change(applied);
+      applied.apply(delta);
+      const prepared = inFlight();
+      const pending = prepared.prepare(delta);
+      change(prepared);
+      pending.commit();
+      expect(framesOf(prepared)).toEqual(framesOf(applied));
+    });
+
+    it('brings back a node that finished leaving after the prepare', () => {
+      const motion = inFlight();
+      motion.apply({ nodes: { added: [], removed: ['b'], moved: [] } });
+      const pending = motion.prepare({
+        nodes: { added: [{ id: 'b', center: { x: 5, y: 5 } }], removed: [], moved: [] },
+      });
+      settle(motion);
+      pending.commit();
+      expect(centreOf(settle(motion), 'b')).toEqual({ x: 5, y: 5 });
+    });
+
+    it('refuses to add a node that another commit added after the prepare', () => {
+      const motion = inFlight();
+      const pending = motion.prepare(delta);
+      motion.apply({
+        nodes: { added: [{ id: 'c', center: { x: 1, y: 1 } }], removed: [], moved: [] },
+      });
+      expect(() => {
+        pending.commit();
+      }).toThrow(MotionDesyncError);
+      expect(centreOf(motion.advance(0), 'c')).toEqual({ x: 1, y: 1 });
+    });
+
+    it('refuses an unknown id before the commit, with nothing moved', () => {
+      const motion = inFlight();
+      expect(() =>
+        motion.prepare({ ...delta, edges: { added: [], removed: ['no-such-edge'], rerouted: [] } }),
+      ).toThrow(MotionDesyncError);
+      expect(framesOf(motion)).toEqual(framesOf(inFlight()));
+    });
+
+    it('refuses a spring that overflows at the commit, with nothing moved', () => {
+      const motion = inFlight();
+      const far = Number.MAX_VALUE / 4;
+      const pending = motion.prepare({
+        ...delta,
+        edges: {
+          added: [],
+          removed: [],
+          rerouted: [{ id: 'a-b', points: [{ x: far, y: 0 }, { x: far, y: 1 }] }],
+        },
+      });
+      expect(() => {
+        pending.commit();
+      }).toThrow(RangeError);
+      expect(framesOf(motion)).toEqual(framesOf(inFlight()));
+    });
   });
 });
