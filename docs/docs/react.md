@@ -947,6 +947,8 @@ The default `polyline` preserves routed segments. `smooth` curves through route
 anchors; two-anchor edges use a cubic with horizontal tangents by default.
 `orthogonal` inserts axis-aligned doglegs between anchors. `direction` can be
 `horizontal` or `vertical`; smoothing `tolerance` defaults to 0.5 world units.
+While edges animate, `DagrCanvas` raises that default to a tenth of a CSS pixel
+where the zoom makes that more. A `tolerance` you set is used on every frame.
 These are visual transformations, not obstacle-aware routing, so either style
 can introduce crossings or overlap nodes. Layout positions remain unchanged.
 

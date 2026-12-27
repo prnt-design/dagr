@@ -6651,6 +6651,36 @@ Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
 and the NVIDIA and AMD machines. Polyline and orthogonal paths never made these
 arrays and are unchanged.
 
+### Smoothing to the zoom (2026-12-27)
+
+`shapeEdgePath` smooths to within 0.5 world units by default. Fitted, the page above
+sits at zoom 0.048, where that is 0.024 of a CSS pixel. On frames that are still
+moving, `DagrCanvas` now uses a tenth of a CSS pixel where that is more, which is
+below zoom 0.2. The settled frame keeps the default, since a later zoom does not
+reshape it, and so does every frame when the caller sets `tolerance`.
+
+The page, machine, browsers and run order of
+[the section above](#path-shaping-on-dagrcanvas-2026-12-27), on main `5df1502`, at
+1-minute loads of 2.7 and 2.9. `renderer.backend` was `webgpu`, not a fallback
+adapter, in every run. Mean ms on ordinary frames, one per run:
+
+| Browser | Build | Path shaping | `setEdges` | Whole ordinary frame |
+| --- | --- | --- | --- | --- |
+| Chrome 159 | main | 2.41, 2.48, 2.33 | 3.32, 3.08, 3.27 | 9.10, 8.98, 8.93 |
+| Chrome 159 | this one | 1.66, 1.66, 1.67 | 2.11, 2.11, 2.11 | 7.02, 7.03, 7.16 |
+| WebKit 27.2 | main | 3.18, 3.11, 3.16 | 4.57, 4.49, 4.44 | 12.71, 12.56, 12.49 |
+| WebKit 27.2 | this one | 2.26, 2.28, 2.23 | 2.98, 2.95, 2.95 | 9.45, 9.61, 9.55 |
+
+Missed ticks were under 0.2 an edit in every run and do not separate.
+
+**Copying less in `shapeEdgePath` was tried and dropped.** Smoothing straight from
+the given points, without a cleaned copy, and checking the options without
+building arrays took about 0.1 ms off 1.65 for 9,900 routes in JavaScriptCore and
+0.2 to 0.6 off about 3 in Node. Most of the cost is the points handed out.
+
+Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
+and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

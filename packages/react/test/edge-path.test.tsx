@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { Graph } from '@prnt/dagr-graph';
+import { shapeEdgePath } from '@prnt/dagr-render';
 import type { SceneEdge } from '@prnt/dagr-render';
 vi.mock('@prnt/dagr-render', async (original) => ({
   ...(await original<Record<string, unknown>>()),
@@ -9,7 +10,7 @@ vi.mock('@prnt/dagr-render', async (original) => ({
 import { DagrCanvas } from '../src/DagrCanvas.js';
 import { lastRenderer, resetFakes } from './fake-render.js';
 import { installFrameQueue, runFramesUntilIdle } from './frames.js';
-import { mount } from './mount.js';
+import { flush, mount } from './mount.js';
 import type { Mounted } from './mount.js';
 import { installResizeObserver } from './resize.js';
 let tree: Mounted | null = null;
@@ -41,4 +42,24 @@ it.each([false, true])('changes route style live without rebuilding the renderer
   await tree.rerender(<DagrCanvas graph={graph} animate={animate} />);
   await runFramesUntilIdle();
   expect(edges()).toEqual(original);
+});
+it.each([
+  { zoom: 0.02, tolerance: undefined, coarser: true },
+  { zoom: 1, tolerance: undefined, coarser: false },
+  { zoom: 0.02, tolerance: 0.5, coarser: false },
+])('smooths a moving edge no finer than zoom $zoom shows, unless given tolerance $tolerance', async ({ zoom, tolerance, coarser }) => {
+  const graph = new Graph();
+  for (const id of ['a', 'b', 'c']) graph.addNode(id);
+  graph.addEdge('a', 'b'); graph.addEdge('a', 'c');
+  tree = await mount(<DagrCanvas graph={graph} config={{ defaultNodeSize: { width: 400, height: 40 } }}
+    animate fit={false} cameraLimits={false} edgePath={{ style: 'smooth', tolerance }} />);
+  await runFramesUntilIdle();
+  const renderer = lastRenderer();
+  renderer.camera.setZoom(zoom);
+  await flush(() => { graph.addNode('d'); graph.addEdge('a', 'd'); });
+  await runFramesUntilIdle();
+  const [moving, settled] = renderer.setEdges.mock.calls.slice(-2).map((call) => (call[1] as SceneEdge[])[0]!.points);
+  if (coarser) expect(moving!.length).toBeLessThan(settled!.length);
+  else expect(moving!.length).toBe(settled!.length);
+  expect(settled).toEqual(shapeEdgePath([settled![0]!, settled!.at(-1)!], { style: 'smooth' }));
 });

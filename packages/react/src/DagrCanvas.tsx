@@ -565,6 +565,15 @@ function dressNodes(
   return drawn;
 }
 
+/**
+ * The smoothing tolerance, in world units, for a frame that the next one
+ * replaces: `shapeEdgePath`'s default, or a tenth of a pixel where that is more.
+ * Zoomed out, the default is far below a pixel and most of its points are unseen.
+ */
+function movingTolerance(zoom: number): number {
+  return Math.max(0.5, 0.1 / zoom);
+}
+
 /** A frame's worth of edges, dressed from the layout they came from. */
 function dressEdges(
   frame: readonly { readonly id: string; readonly points: SceneEdge['points'] }[],
@@ -652,14 +661,15 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
   const sceneEdgesRef = useRef<SceneEdge[] | null>(sceneEdges);
   sceneEdgesRef.current = sceneEdges;
 
-  const shapeEdges = useCallback((edges: readonly SceneEdge[]): readonly SceneEdge[] => {
+  const shapeEdges = useCallback((edges: readonly SceneEdge[], tolerance?: number): readonly SceneEdge[] => {
     const options = latest.current.edgePath;
     if (!options) return edges;
-    return edges.map((edge) => ({ ...edge, points: shapeEdgePath(edge.points, options) }));
+    const shape = { ...options, tolerance: options.tolerance ?? tolerance };
+    return edges.map((edge) => ({ ...edge, points: shapeEdgePath(edge.points, shape) }));
   }, []);
 
-  const drawEdges = useCallback((renderer: Renderer, edges: readonly SceneEdge[]): void => {
-    const drawn = shapeEdges(edges);
+  const drawEdges = useCallback((renderer: Renderer, edges: readonly SceneEdge[], tolerance?: number): void => {
+    const drawn = shapeEdges(edges, tolerance);
     drawnEdgesRef.current = drawn;
     renderer.setEdges(DEFAULT_EDGE_GROUP_ID, drawn);
   }, [shapeEdges]);
@@ -860,7 +870,9 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         current.renderer.setNodes(drawn);
         if (latest.current.groups?.length) current.groups.setNodes(drawn);
         syncTiers(drawn, frame.settled ? 'full' : 'step');
-        drawEdges(current.renderer, dressEdges(frame.edges, dressedEdgesRef.current));
+        // The settled frame takes the default: nothing reshapes it on a zoom.
+        const tolerance = frame.settled ? undefined : movingTolerance(current.renderer.camera.zoom);
+        drawEdges(current.renderer, dressEdges(frame.edges, dressedEdgesRef.current), tolerance);
         // Before the draw, so a camera the caller moves from the sprung box
         // moves on this frame rather than on the next one.
         latest.current.onFrame?.(frame, current.renderer);
