@@ -28,3 +28,18 @@ it('handles empty, single, repeated, and aligned anchors', () => {
   expect(() => shapeEdgePath([{x:NaN,y:0}])).toThrow(RangeError);
   expect(() => shapeEdgePath(points, {tolerance:0})).toThrow(RangeError);
 });
+it('shapes each route on its own, whatever was shaped before it', () => {
+  const long = Array.from({ length: 300 }, (_, i) => ({ x: i * 40, y: i % 2 === 0 ? 0 : 90 }));
+  const pair = [{ x: 0, y: 0 }, { x: 200, y: 120 }];
+  const smooth = { style: 'smooth' } as const;
+  const longFirst = shapeEdgePath(long, smooth);
+  const held = structuredClone(longFirst);
+  for (const route of [points, pair]) {
+    const after = shapeEdgePath(route, smooth);
+    expect(after[0]).toEqual(route[0]);
+    expect(after.at(-1)).toEqual(route.at(-1));
+    expect(shapeEdgePath(route, smooth)).toEqual(after);
+  }
+  expect(longFirst).toEqual(held);
+  expect(shapeEdgePath(long, smooth)).toEqual(held);
+});
