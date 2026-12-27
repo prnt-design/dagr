@@ -715,9 +715,14 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   - `shapeEdgePath` reuses its typed arrays, 2026-12-27 UTC, on that `DagrCanvas`
     page: an ordinary frame is about 1.8 ms shorter in Chrome and about 0.4 in
     WebKit. Besides its layout, an edit's task was found to cost only about 1 to
-    1.9 ms. Next on this machine: the rest of the path shaping, still 2.4 ms a
-    frame in Chrome and 3.1 in WebKit. See
+    1.9 ms. See
     [path shaping on `DagrCanvas`](bench/browser/README.md#path-shaping-on-dagrcanvas-2026-12-27).
+  - While edges move, `DagrCanvas` smooths them to a tenth of a pixel instead of
+    0.5 world units where that is coarser, 2026-12-27 UTC: on that page, fitted
+    at zoom 0.048, an ordinary frame is about 2 ms shorter in Chrome and 3 in
+    WebKit. Zoomed in past 0.2 nothing changes. Next on this machine: the same
+    idea for the renderer's own smooth edges, which the 10,000-node rows draw. See
+    [smoothing to the zoom](bench/browser/README.md#smoothing-to-the-zoom-2026-12-27).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
