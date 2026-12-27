@@ -263,6 +263,44 @@ describe('DagrCanvas animate', () => {
     expect([...renderers][0]).toBe(lastRenderer());
   });
 
+  it('reports settled once per edit, on the last frame', async () => {
+    const graph = chain();
+    const settled: boolean[] = [];
+    await mountAnimated(graph, { onFrame: (frame) => settled.push(frame.settled) });
+    settled.length = 0;
+
+    await flush(() => {
+      addSibling(graph);
+    });
+    await runFramesUntilIdle();
+
+    expect(settled.indexOf(true)).toBe(settled.length - 1);
+  });
+
+  it.each([
+    ['before a frame has run', 0],
+    ['between the frame that prepares an edit and the one that commits it', 1],
+  ])('lands both edits when the second comes %s', async (_, frames) => {
+    const graph = chain();
+    const { layouts } = await mountAnimated(graph);
+
+    await flush(() => {
+      addSibling(graph);
+    });
+    if (frames === 1) await runFrames(16);
+    await flush(() => {
+      graph.batch(() => {
+        graph.addNode({ id: 'd' });
+        graph.addEdge({ id: 'a-d', source: 'a', target: 'd' });
+      });
+    });
+    await runFramesUntilIdle();
+
+    const after = layouts.at(-1);
+    if (after === undefined) throw new Error('no layout');
+    for (const id of ['a', 'b', 'c', 'd']) expect(drawnAt(id)).toEqual(laidOutAt(after, id));
+  });
+
   it('stops asking for frames once nothing is moving', async () => {
     const graph = chain();
     await mountAnimated(graph);

@@ -706,8 +706,13 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     2026-12-27 UTC, on that row at zoom 1 and DPR 1, without a drawing that mixes
     two layouts: WebKit's 18.1 to 18.8 ms frame becomes two of about 15, and
     Chrome's 16 two of about 12.5, so both fit a 60 Hz tick. The change starts one
-    frame later. Next on this machine: `DagrCanvas`, which still uses `apply`. See
+    frame later. See
     [the split retarget](bench/browser/README.md#a-retarget-spread-over-two-frames-2026-12-27).
+  - `DagrCanvas` spreads its retargets the same way, 2026-12-27 UTC: on 10,000
+    nodes laid out in about 7 ms, WebKit misses about 0.2 ticks an edit, from 1.
+    Chrome does not separate. Next on this machine: what an edit's
+    task does besides that layout, which has not been timed. See
+    [the split on `DagrCanvas`](bench/browser/README.md#the-split-retarget-on-dagrcanvas-2026-12-27).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

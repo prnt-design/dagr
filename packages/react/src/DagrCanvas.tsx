@@ -98,7 +98,9 @@ import type {
   SceneStyle,
   WorldBounds,
 } from '@prnt/dagr-render';
-import { retarget, toMotionRoster } from './animation.js';
+import { toMotionDelta, toMotionRoster } from './animation.js';
+import { createSplitRetarget } from './split-retarget.js';
+import type { SplitRetarget } from './split-retarget.js';
 import { startCameraFlight } from './camera-flight.js';
 import type { CameraFlight, CameraTarget } from './camera-flight.js';
 import { DagrCanvasContext } from './canvas-context.js';
@@ -603,6 +605,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
   // a spring. `motionRef` being null is also the ONE test for "is this
   // component animating", so the effects below cannot disagree about it.
   const motionRef = useRef<SceneMotion | null>(null);
+  const splitRef = useRef<SplitRetarget | null>(null);
   const drawnNodesRef = useRef<readonly SceneNode[]>([]);
   const drawnEdgesRef = useRef<readonly SceneEdge[]>([]);
   const edgeHalfWidthRef = useRef(DEFAULT_EDGE_STYLE.halfWidthPixels);
@@ -611,7 +614,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
   const dressedNodesRef = useRef(new Map<string, SceneNode>());
   const dressedEdgesRef = useRef(new Map<string, SceneEdge>());
   /**
-   * The layout state whose change the motion has already been told about.
+   * The layout state whose change `splitRef` has already been handed.
    *
    * Compared by identity, which is what makes it work: `useDagr` hands back the
    * same state object until the next layout, so this is "has this delta been
@@ -841,12 +844,16 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
    * nearest boundary.
    */
   const runAnimationFrame = useCallback(
-    (motion: SceneMotion, dtSeconds: number): boolean => {
+    (motion: SceneMotion, split: SplitRetarget, dtSeconds: number): boolean => {
       const current = stageRef.current;
       if (current === null) return true;
       let settled: boolean;
       try {
-        const frame = motion.advance(dtSeconds);
+        split.beginFrame();
+        const stepped = motion.advance(dtSeconds);
+        // At rest on the old layout is not settled while a new one waits.
+        const frame =
+          stepped.settled && split.outstanding ? { ...stepped, settled: false } : stepped;
         const drawn = dressNodes(frame.nodes, dressedNodesRef.current);
         drawnNodesRef.current = drawn;
         syncCameraLimits(drawn, frame.bounds);
@@ -886,6 +893,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
             );
           }
         }
+        split.endFrame();
         settled = frame.settled;
       } catch (cause: unknown) {
         setFailure(cause);
@@ -1606,22 +1614,25 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
 
     const motion = createSceneMotion(animation.options);
     motion.resync(rosterNow());
+    const split = createSplitRetarget(motion, rosterNow);
     appliedRef.current = layoutRef.current;
     // Seeded from the layout as it stands, so the maps hold what the scene
     // holds and nothing older. See the dressing effect above.
     dressedNodesRef.current = new Map((sceneNodesRef.current ?? []).map((node) => [node.id, node]));
     dressedEdgesRef.current = new Map((sceneEdgesRef.current ?? []).map((edge) => [edge.id, edge]));
     const loop = createMotionLoop({
-      frame: (dtSeconds) => runAnimationFrame(motion, dtSeconds),
+      frame: (dtSeconds) => runAnimationFrame(motion, split, dtSeconds),
       scheduler,
     });
     motionRef.current = motion;
+    splitRef.current = split;
     loopRef.current = loop;
 
     return () => {
       loop.dispose();
       loopRef.current = null;
       motionRef.current = null;
+      splitRef.current = null;
       appliedRef.current = null;
       // Back to the layout, exactly, for a caller who turned animation off
       // while something was still moving: the springs are gone and whatever
@@ -1668,8 +1679,8 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
    * reseat.
    */
   useEffect(() => {
-    const motion = motionRef.current;
-    if (stage === null || motion === null || appliedRef.current === layout) return;
+    const split = splitRef.current;
+    if (stage === null || split === null || appliedRef.current === layout) return;
     const held = appliedRef.current;
     appliedRef.current = layout;
     // A run that failed moved nothing. `from` is null on the next good state
@@ -1678,13 +1689,13 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     if (layout.result === null) return;
     const continues = held !== null && held.result !== null && held.result === layout.from;
     try {
-      retarget(motion, continues ? layout.delta : null, rosterNow());
+      split.retarget(continues && layout.delta !== null ? toMotionDelta(layout.delta) : null);
     } catch (cause: unknown) {
       setFailure(cause);
       return;
     }
     loopRef.current?.wake();
-  }, [stage, layout, rosterNow]);
+  }, [stage, layout]);
 
   useEffect(() => {
     const previous = reportedRef.current;

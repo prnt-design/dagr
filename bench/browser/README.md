@@ -6579,8 +6579,42 @@ visible difference. WebKit's clock here counts whole milliseconds.
 Matching a quarter or a half of the edges in `prepare` was tried. In WebKit it
 lengthened the first frame to 15.4 to 16.3 ms, so all of it stays in `commit`.
 
-Not measured: `<DagrCanvas>`, which still uses `apply`, the WebGL2 fallback, other
-rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+Not measured: the WebGL2 fallback, other rows and zooms, DPR 2, and the NVIDIA
+and AMD machines.
+
+### The split retarget on `DagrCanvas` (2026-12-27)
+
+`<DagrCanvas animate>` applied an edit's delta in the task that laid it out. It
+now holds the delta until the next frame has drawn, prepares it there, and
+commits it at the start of the frame after.
+
+Apple M4, headed, `renderer.backend` `webgpu`, not a fallback adapter, Chrome 159
+and WebKit 27.2, main `bb00076`, DPR 1, 1280 by 720, at the fit zoom of 0.048. A
+scratch page drew `gpu-hover-page.mjs`'s graph of 10,000 nodes with smooth edges
+and no node content, and made one node in the first layer taller or shorter every
+250 to 300 ms, which moves every layer below it while the last edit is still
+settling. 21 edits a run after 3 to warm up, one run at a time in the order main,
+split, split, main, main, split, at 1-minute loads near 3. Means per edit, one per
+run:
+
+| Browser | Build | Missed ticks | First frame, ms | Second frame, ms |
+| --- | --- | --- | --- | --- |
+| WebKit | main | 1.05, 1.00, 1.00 | 13.5, 13.5, 13.4 | 13.6, 13.3, 13.8 |
+| WebKit | this one | 0.24, 0.19, 0.24 | 15.3, 15.2, 15.3 | 15.2, 15.0, 15.3 |
+| Chrome | main | 0.24, 0.14, 0.05 | 13.1, 13.9, 12.8 | 15.0, 14.4, 13.8 |
+| Chrome | this one | 0.10, 0.10, 0.05 | 14.9, 14.8, 14.7 | 14.8, 14.7, 15.0 |
+
+**WebKit misses about 0.2 ticks an edit, from 1.** Chrome does not separate. The
+relayout is about 7 ms in both, because every edge of this graph joins
+neighbouring layers. A graph with longer edges lays out in several ticks (see
+[the relayout table](../../docs/docs/incremental-layout.md)), and this change
+does not help those.
+
+Preparing in the edit's own task, and only committing in the next frame, still
+missed about 0.8 in WebKit, in one run.
+
+Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
+and the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
