@@ -710,9 +710,14 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     [the split retarget](bench/browser/README.md#a-retarget-spread-over-two-frames-2026-12-27).
   - `DagrCanvas` spreads its retargets the same way, 2026-12-27 UTC: on 10,000
     nodes laid out in about 7 ms, WebKit misses about 0.2 ticks an edit, from 1.
-    Chrome does not separate. Next on this machine: what an edit's
-    task does besides that layout, which has not been timed. See
+    Chrome does not separate. See
     [the split on `DagrCanvas`](bench/browser/README.md#the-split-retarget-on-dagrcanvas-2026-12-27).
+  - `shapeEdgePath` reuses its typed arrays, 2026-12-27 UTC, on that `DagrCanvas`
+    page: an ordinary frame is about 1.8 ms shorter in Chrome and about 0.4 in
+    WebKit. Besides its layout, an edit's task was found to cost only about 1 to
+    1.9 ms. Next on this machine: the rest of the path shaping, still 2.4 ms a
+    frame in Chrome and 3.1 in WebKit. See
+    [path shaping on `DagrCanvas`](bench/browser/README.md#path-shaping-on-dagrcanvas-2026-12-27).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

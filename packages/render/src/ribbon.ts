@@ -731,11 +731,13 @@ class Polyline {
   }
 }
 
-function polylineOf(points: readonly Vec2[]): Polyline {
-  const out = new Polyline();
-  for (const point of points) out.push(point.x, point.y);
-  return out;
-}
+/**
+ * Scratch for {@link flattenCubic} and {@link smoothCentreline}: a canvas
+ * animating smooth edges calls one of them per edge per frame, so neither may
+ * allocate typed arrays of its own.
+ */
+const ANCHORS = new Polyline();
+const CURVE = new Polyline();
 
 /**
  * Whether `points` are exactly the points route `at` of an earlier build was
@@ -1150,10 +1152,10 @@ export function flattenCubic(
   p3: Vec2,
   toleranceWorld: number,
 ): void {
-  const flattened = new Polyline();
+  CURVE.length = 0;
   writeCubic(FLATTEN_STACK, 0, p0.x, p0.y, p1.x, p1.y, p2.x, p2.y, p3.x, p3.y, 0);
-  flattenInto(flattened, toleranceWorld);
-  appendPoints(out, flattened);
+  flattenInto(CURVE, toleranceWorld);
+  appendPoints(out, CURVE);
 }
 
 /** Segment `k`'s knot width, from point `k` to `k + 1`, as {@link measureSegments} wrote it. */
@@ -1252,9 +1254,10 @@ function smoothInto(points: Polyline, toleranceWorld: number | undefined, out: P
  * parity band from the curve the renderer draws.
  */
 export function smoothCentreline(points: readonly Vec2[], toleranceWorld: number): Vec2[] {
-  const smoothed = new Polyline();
-  smoothInto(polylineOf(points), toleranceWorld, smoothed);
-  return appendPoints([], smoothed);
+  ANCHORS.length = 0;
+  for (const point of points) ANCHORS.push(point.x, point.y);
+  smoothInto(ANCHORS, toleranceWorld, CURVE);
+  return appendPoints([], CURVE);
 }
 
 /**

@@ -6616,6 +6616,41 @@ missed about 0.8 in WebKit, in one run.
 Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
 and the NVIDIA and AMD machines.
 
+### Path shaping on `DagrCanvas` (2026-12-27)
+
+With `edgePath`, `DagrCanvas` runs `shapeEdgePath` on every edge of every animated
+frame. The frame profile draws its edges without it, so none of its rows include
+that cost. For smooth edges each call allocated two or four `Float64Array`s of 64;
+every call now shares the same four. Output is bit-identical to main's over 200,000 random
+routes in all three styles.
+
+The page, machine and browsers of
+[the section above](#the-split-retarget-on-dagrcanvas-2026-12-27), on main
+`36c087b`, with a timer around each step of the edit and of the frame. 17 edits a
+run after 3 to warm up, one run at a time in the order main, new, new, main, main,
+new, at 1-minute loads near 2. `renderer.backend` was `webgpu`, not a fallback
+adapter, in every run. Mean ms, one per run; ordinary frames are the fourth to the
+fourteenth after an edit:
+
+| Browser | Build | Path shaping | Whole ordinary frame |
+| --- | --- | --- | --- |
+| Chrome 159 | main | 4.16, 4.51, 4.49 | 10.62, 11.16, 11.19 |
+| Chrome 159 | this one | 2.39, 2.45, 2.47 | 9.03, 9.30, 9.21 |
+| WebKit 27.2 | main | 3.51, 3.52, 3.52 | 12.91, 13.04, 13.07 |
+| WebKit 27.2 | this one | 3.15, 3.14, 3.14 | 12.62, 12.47, 12.62 |
+
+Missed ticks were 0.3 an edit or fewer in every run, main included, and do not
+separate in WebKit. Chrome's read 0.12, 0.06 and 0.06 on main and 0 in all three
+runs of this build, which is one or two ticks a run.
+
+**An edit's own task has little left to cut.** Besides its layout of 6.4 to 7.2 ms,
+converting the scene, filling the dressing maps and converting the delta took about
+1.7 to 1.9 ms in WebKit and 1 ms in Chrome, over two runs of main in each.
+
+Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
+and the NVIDIA and AMD machines. Polyline and orthogonal paths never made these
+arrays and are unchanged.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
