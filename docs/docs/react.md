@@ -321,17 +321,23 @@ The feel is the same prop:
 because one delta is one change and three arrival times would read as three. The
 object is compared by value, like `config`.
 
-Four things worth knowing:
+Five things worth knowing:
 
+- **An edit is spread over two frames.** The frame after it draws the scene as
+  it was and prepares the change, and the next one starts moving, so a large
+  graph is less likely to miss a frame. Added nodes first appear on that second
+  frame, and `onFrame` reports `settled: false` until the change has landed. A
+  reseat is not spread: it happens at once.
 - **The first layout does not animate.** A scene built from a result has no
   history to come from, so it is seeded at rest and drawn where the layout put
   it. Only an edit glides.
 - **Sizes do not spring.** A node that changed size takes its new box on the
-  frame the edit lands, and only its centre glides. A label that grew measures
+  first frame after the edit, and only its centre glides. A label that grew measures
   wider because the text that made it wider changed instantly, and a box lagging
   its own contents would clip them.
 - **A removed node leaves on the frame its spring settles**, which for a node
-  that was standing still is the next one: it is gone rather than faded. A node
+  that was standing still is the one that starts the move: it is gone rather than
+  faded. A node
   removed mid-glide finishes its move first, so it does not jump on the way out,
   unless that removal arrived in a burst that had to reseat, in which case it is
   gone at once: a reseat describes a whole state, and a node not in it has no

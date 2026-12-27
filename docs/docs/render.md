@@ -2066,8 +2066,8 @@ The drawing never mixes two layouts: nothing moves until `commit`, which leaves
 the scene exactly as `apply(delta)` called there would. The price is that the
 change starts one frame later. If anything else changes the motion between the
 two calls, an `advance` included, `commit` discards the plan and costs a whole
-`apply`. Both calls throw what `apply` throws, with nothing moved. `<DagrCanvas>`
-still uses `apply`. The timings are in
+`apply`. Both calls throw what `apply` throws, with nothing moved. `<DagrCanvas
+animate>` does this for you. The timings are in
 [bench/browser/README.md](https://github.com/prnt-design/dagr/blob/main/bench/browser/README.md#a-retarget-spread-over-two-frames-2026-12-27).
 
 **A loop is woken, not started, and it stops itself.** `wake()` on a loop
