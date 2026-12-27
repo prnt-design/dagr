@@ -647,6 +647,12 @@ export interface PlannedEdgeMotion extends EdgeMotion {
   planResync(targets: readonly EdgeMotionTarget[]): () => void;
   /** Every check {@link EdgeMotion.apply} makes, then the mutation as a closure. */
   planApply(delta: EdgeMotionDelta): () => void;
+  /**
+   * {@link planApply} in two calls: this one checks and copies `delta`, and the
+   * closure it returns matches the reroutes, makes the checks that need the
+   * match, and returns the mutation.
+   */
+  beginApply(delta: EdgeMotionDelta): () => () => void;
 }
 
 /**
@@ -928,7 +934,7 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     };
   }
 
-  function planApply(delta: EdgeMotionDelta): () => void {
+  function beginApply(delta: EdgeMotionDelta): () => () => void {
     // Worked out in full before anything is mutated, so a refusal leaves the
     // scene untouched. Keyed by the ids the DELTA names, so the overlay is
     // proportional to the change and not to the drawing.
@@ -1004,23 +1010,29 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
       }
     }
 
-    const transitions = reroutes.map(({ id, route, index, entry }) =>
-      prepareRetarget(entry, route, () => `rerouted[${String(index)}]`, id),
-    );
-
     return () => {
-      for (const [id, intent] of planned) {
-        if (intent.kind === 'depart') {
-          intent.entry.departing = true;
-        } else {
-          entries.set(id, seed(intent.route));
+      const transitions = reroutes.map(({ id, route, index, entry }) =>
+        prepareRetarget(entry, route, () => `rerouted[${String(index)}]`, id),
+      );
+
+      return () => {
+        for (const [id, intent] of planned) {
+          if (intent.kind === 'depart') {
+            intent.entry.departing = true;
+          } else {
+            entries.set(id, seed(intent.route));
+          }
         }
-      }
-      for (const [index, { entry }] of reroutes.entries()) {
-        const transition = transitions[index];
-        if (transition !== undefined) installRetarget(entry, transition);
-      }
+        for (const [index, { entry }] of reroutes.entries()) {
+          const transition = transitions[index];
+          if (transition !== undefined) installRetarget(entry, transition);
+        }
+      };
     };
+  }
+
+  function planApply(delta: EdgeMotionDelta): () => void {
+    return beginApply(delta)();
   }
 
   function resync(targets: readonly EdgeMotionTarget[]): void {
@@ -1118,5 +1130,5 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     return { edges, settled };
   }
 
-  return { resync, apply, advance, planResync, planApply };
+  return { resync, apply, advance, planResync, planApply, beginApply };
 }

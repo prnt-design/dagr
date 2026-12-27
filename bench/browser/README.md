@@ -6548,6 +6548,40 @@ highlight the smooth scene holds 8.6 MB of them on WebGPU, from 12.8.
 Not measured: a highlight held while the graph moves, other rows and zooms, DPR
 2, and the NVIDIA and AMD machines.
 
+### A retarget spread over two frames (2026-12-27)
+
+`SceneMotion.prepare(delta)` checks and copies a delta and plans the nodes, and
+the `commit()` it returns matches the edges and moves everything. The scratch
+page prepares after a frame has drawn and commits before the next frame's
+`advance`, so the change starts one frame later and no drawing mixes two layouts.
+
+The same Apple M4, row, zoom, DPR and scratch page as above, headed,
+`renderer.backend` `webgpu`, not a fallback adapter, Chrome 159 and WebKit 27.2,
+main `caf425e`, 700 animated frames and 23 retargets a run, one run at a time
+with the order of the builds changed every round. `busyCores` was 1.2 to 1.5.
+Mean work in milliseconds, one per round:
+
+| Browser | Build | Frame that prepares | Frame that retargets | Ordinary frame | Frames over 16.67 ms of work |
+| --- | --- | --- | --- | --- | --- |
+| Chrome | main, `apply` | | 16.2, 15.9, 15.9 | 8.66, 8.63, 8.72 | 7, 8, 5 |
+| Chrome | this one, `apply` | | 16.1, 16.0, 16.0 | 8.69, 8.67, 8.65 | 6, 8, 7 |
+| Chrome | this one, split | 12.2, 12.2, 11.9 | 12.6, 12.8, 12.6 | 8.69, 8.71, 8.64 | 0, 0, 0 |
+| WebKit | main, `apply` | | 18.1, 18.7, 18.8 | 10.94, 10.90, 11.10 | 23, 23, 23 |
+| WebKit | this one, `apply` | | 18.0, 18.7, 18.4 | 10.70, 10.79, 10.89 | 23, 23, 23 |
+| WebKit | this one, split | 14.9, 15.0, 15.0 | 14.5, 15.0, 14.9 | 10.95, 10.91, 11.05 | 1, 0, 0 |
+
+**Split, both frames fit a 60 Hz tick in both browsers**, where WebKit's
+retarget frame never did. `prepare` takes about 2.4 ms in Chrome and 2.6 in
+WebKit, and `commit` about 3.8 in both. `apply` itself does not change. No run of
+any build missed a tick, so on this machine this is headroom rather than a
+visible difference. WebKit's clock here counts whole milliseconds.
+
+Matching a quarter or a half of the edges in `prepare` was tried. In WebKit it
+lengthened the first frame to 15.4 to 16.3 ms, so all of it stays in `commit`.
+
+Not measured: `<DagrCanvas>`, which still uses `apply`, the WebGL2 fallback, other
+rows and zooms, DPR 2, and the NVIDIA and AMD machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

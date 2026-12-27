@@ -700,11 +700,14 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     until an edge is highlighted, 2026-12-26 UTC, on that row at zoom 1 and DPR
     1: all work an ordinary frame is 0.6 to 0.7 ms shorter in WebKit and level in
     Chrome. The first highlight costs about a frame's work, once. A retarget
-    frame is still about 18.3 ms of work in WebKit, some 1.6 over a 60 Hz tick,
-    and no change measured so far offers that. Next on this machine, unmeasured:
-    whether `apply`, about 6 ms of that frame, can be spread over two frames
-    without a drawing that mixes two layouts. See
+    frame is still about 18.3 ms of work in WebKit, some 1.6 over a 60 Hz tick. See
     [the one-colour group](bench/browser/README.md#a-one-colour-group-drawn-without-per-edge-attributes-2026-12-26).
+  - A retarget can be spread over two frames with `SceneMotion.prepare`,
+    2026-12-27 UTC, on that row at zoom 1 and DPR 1, without a drawing that mixes
+    two layouts: WebKit's 18.1 to 18.8 ms frame becomes two of about 15, and
+    Chrome's 16 two of about 12.5, so both fit a 60 Hz tick. The change starts one
+    frame later. Next on this machine: `DagrCanvas`, which still uses `apply`. See
+    [the split retarget](bench/browser/README.md#a-retarget-spread-over-two-frames-2026-12-27).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

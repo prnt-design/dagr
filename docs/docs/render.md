@@ -2034,6 +2034,41 @@ to coordinate with. Absent means unchanged per half, so a relayout that moved
 two nodes is a delta naming two nodes. A roster is the opposite: `resync`
 describes a whole state, and a roster without a box is a scene with no box.
 
+**A large retarget can be spread over two frames.** `apply` on 10,000 nodes and
+their edges is about 6 ms of work, on top of drawing the frame it lands in.
+`motion.prepare(delta)` checks and copies the delta and plans the nodes, which
+is a little under half of it. The `commit()` it returns matches the edges to
+their new routes and moves everything. Prepare at the end of one frame and
+commit at the start of the next:
+
+```ts
+const waiting = [];
+let pending = null;
+
+const loop = createMotionLoop({
+  frame(dtSeconds) {
+    pending?.commit();
+    pending = null;
+    const { nodes, edges, settled } = motion.advance(dtSeconds);
+    draw(nodes, edges);
+    if (waiting.length > 0) pending = motion.prepare(waiting.shift());
+    return settled && pending === null;
+  },
+});
+
+// In place of `motion.apply(delta)`:
+waiting.push(delta);
+loop.wake();
+```
+
+The drawing never mixes two layouts: nothing moves until `commit`, which leaves
+the scene exactly as `apply(delta)` called there would. The price is that the
+change starts one frame later. If anything else changes the motion between the
+two calls, an `advance` included, `commit` discards the plan and costs a whole
+`apply`. Both calls throw what `apply` throws, with nothing moved. `<DagrCanvas>`
+still uses `apply`. The timings are in
+[bench/browser/README.md](https://github.com/prnt-design/dagr/blob/main/bench/browser/README.md#a-retarget-spread-over-two-frames-2026-12-27).
+
 **A loop is woken, not started, and it stops itself.** `wake()` on a loop
 already running is the frame it was going to run anyway, so a burst of edits
 in one task is one frame. The frame callback returns `settled`, and the loop

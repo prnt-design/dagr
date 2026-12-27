@@ -101,7 +101,13 @@ export interface SceneMotionOptions {
   readonly restEpsilon?: number | undefined;
 }
 
-/** A scene's springs, and the three things done to them. */
+/** A retarget begun by {@link SceneMotion.prepare}. */
+export interface PreparedSceneDelta {
+  /** Finishes the retarget. See {@link SceneMotion.prepare}. */
+  commit(): void;
+}
+
+/** A scene's springs, and the things done to them. */
 export interface SceneMotion {
   /**
    * Replaces the scene with `roster`, absolutely, across all three halves or
@@ -117,6 +123,20 @@ export interface SceneMotion {
    */
   apply(delta: SceneMotionDelta): void;
 
+  /**
+   * Does about half of {@link apply}'s work and leaves the rest to `commit`, so
+   * that a large retarget can be spread over two frames.
+   *
+   * Nothing moves until `commit`, which leaves the scene as `apply(delta)`
+   * called in its place would. Prepare after one frame's `advance` and commit
+   * before the next one's: a motion that has changed in between makes `commit`
+   * start again, at the cost of a whole `apply`. Do not change `delta` until
+   * then.
+   *
+   * @throws what `apply` throws, here or from `commit`, with nothing moved.
+   */
+  prepare(delta: SceneMotionDelta): PreparedSceneDelta;
+
   /** Steps every half by `dtSeconds` and returns the frame to draw. */
   advance(dtSeconds: number): SceneMotionFrame;
 }
@@ -131,6 +151,8 @@ export function createSceneMotion(options: SceneMotionOptions = {}): SceneMotion
   const nodes = createPlannedNodeMotion(options);
   const edges = createPlannedEdgeMotion(options);
   const bounds = createPlannedBoundsMotion(options);
+  /** Counts changes to the scene, so that a prepared delta can tell its plan is stale. */
+  let revision = 0;
 
   // Plan all three, then commit all three. Nothing between the first plan and
   // the last commit can throw, which is the whole of the property: every check
@@ -142,22 +164,39 @@ export function createSceneMotion(options: SceneMotionOptions = {}): SceneMotion
     const commitNodes = nodes.planResync(roster.nodes);
     const commitEdges = edges.planResync(roster.edges);
     const commitBounds = bounds.planResync(roster.bounds ?? null);
+    revision += 1;
     commitNodes();
     commitEdges();
     commitBounds();
   }
 
-  function apply(delta: SceneMotionDelta): void {
+  function prepare(delta: SceneMotionDelta): PreparedSceneDelta {
     const commitNodes = delta.nodes === undefined ? undefined : nodes.planApply(delta.nodes);
-    const commitEdges = delta.edges === undefined ? undefined : edges.planApply(delta.edges);
+    const planEdges = delta.edges === undefined ? undefined : edges.beginApply(delta.edges);
     const commitBounds =
       delta.bounds === undefined ? undefined : bounds.planRetarget(delta.bounds);
-    commitNodes?.();
-    commitEdges?.();
-    commitBounds?.();
+    const preparedAt = revision;
+    return {
+      commit() {
+        if (revision !== preparedAt) {
+          apply(delta);
+          return;
+        }
+        const commitEdges = planEdges?.();
+        revision += 1;
+        commitNodes?.();
+        commitEdges?.();
+        commitBounds?.();
+      },
+    };
+  }
+
+  function apply(delta: SceneMotionDelta): void {
+    prepare(delta).commit();
   }
 
   function advance(dtSeconds: number): SceneMotionFrame {
+    revision += 1;
     const nodeFrame = nodes.advance(dtSeconds);
     const edgeFrame = edges.advance(dtSeconds);
     const boundsFrame = bounds.advance(dtSeconds);
@@ -169,5 +208,5 @@ export function createSceneMotion(options: SceneMotionOptions = {}): SceneMotion
     };
   }
 
-  return { resync, apply, advance };
+  return { resync, apply, prepare, advance };
 }
