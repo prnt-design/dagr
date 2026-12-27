@@ -6619,9 +6619,9 @@ and the NVIDIA and AMD machines.
 ### Path shaping on `DagrCanvas` (2026-12-27)
 
 With `edgePath`, `DagrCanvas` runs `shapeEdgePath` on every edge of every animated
-frame. The frame profile draws its edges without it, so the rows above do not
-include that cost. For smooth edges each call allocated two or four `Float64Array`s
-of 64; it now reuses two. Output is bit-identical to main's over 200,000 random
+frame. The frame profile draws its edges without it, so none of its rows include
+that cost. For smooth edges each call allocated two or four `Float64Array`s of 64;
+every call now shares the same four. Output is bit-identical to main's over 200,000 random
 routes in all three styles.
 
 The page, machine and browsers of
@@ -6648,7 +6648,8 @@ converting the scene, filling the dressing maps and converting the delta took ab
 1.7 to 1.9 ms in WebKit and 1 ms in Chrome, over two runs of main in each.
 
 Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
-polyline and orthogonal paths, and the NVIDIA and AMD machines.
+and the NVIDIA and AMD machines. Polyline and orthogonal paths never made these
+arrays and are unchanged.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 

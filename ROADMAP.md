@@ -713,7 +713,7 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
     Chrome does not separate. See
     [the split on `DagrCanvas`](bench/browser/README.md#the-split-retarget-on-dagrcanvas-2026-12-27).
   - `shapeEdgePath` reuses its typed arrays, 2026-12-27 UTC, on that `DagrCanvas`
-    page: an ordinary frame is 1.6 to 1.9 ms shorter in Chrome and about 0.4 in
+    page: an ordinary frame is about 1.8 ms shorter in Chrome and about 0.4 in
     WebKit. Besides its layout, an edit's task was found to cost only about 1 to
     1.9 ms. Next on this machine: the rest of the path shaping, still 2.4 ms a
     frame in Chrome and 3.1 in WebKit. See
