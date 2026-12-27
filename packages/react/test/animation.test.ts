@@ -31,6 +31,9 @@ function recordingMotion(refuse?: Error): {
     resync(roster) {
       resynced.push(roster);
     },
+    prepare(): never {
+      throw new Error('retarget does not prepare');
+    },
     advance(): SceneMotionFrame {
       return { nodes: [], edges: [], bounds: null, settled: true };
     },

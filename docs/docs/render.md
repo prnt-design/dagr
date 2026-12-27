@@ -2047,8 +2047,9 @@ let pending = null;
 
 const loop = createMotionLoop({
   frame(dtSeconds) {
-    pending?.commit();
-    pending = null;
+    const ready = pending;
+    pending = null; // first, so that a commit that throws is not tried again
+    ready?.commit();
     const { nodes, edges, settled } = motion.advance(dtSeconds);
     draw(nodes, edges);
     if (waiting.length > 0) pending = motion.prepare(waiting.shift());
