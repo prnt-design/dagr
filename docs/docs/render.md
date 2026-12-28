@@ -917,10 +917,12 @@ what M4.9's roadmap entry asks for. Every entry names where it comes from.
   anything did.
 - **Both backends are timed on two machines only.** At 10,000 plain-shape
   nodes fitted to the view, on an Apple M4 (Chrome 157) and an NVIDIA RTX 4090
-  (Chrome 158), the fallback holds every row that WebGPU holds. Neither backend
-  holds the tick with smooth edges and every node moving, where the fallback
-  misses more on the M4, by far more at device pixel ratio 2, and on the RTX
-  4090 at ratio 1 (`bench/browser/README.md`, 2026-11-14 and 2026-11-30). No
+  (Chrome 158), the fallback held every row that WebGPU held. Neither backend
+  held the tick with smooth edges and every node moving, where the fallback
+  missed more on the M4, by far more at device pixel ratio 2, and on the RTX
+  4090 at ratio 1 (`bench/browser/README.md`, 2026-11-14 and 2026-11-30). WebGPU
+  on the M4 has held that row since, in Chrome 159 with nothing else running;
+  the fallback has not been timed again. No
   other GPU has both backends timed, so read `renderer.backend` if that matters
   to what you draw.
 
