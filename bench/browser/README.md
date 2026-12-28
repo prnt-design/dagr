@@ -6707,6 +6707,14 @@ and does not separate in Chrome. No run of either build missed a tick, so this i
 headroom rather than a row that newly holds. `frame-profile.html` itself does not
 pass the option, which keeps its rows comparable with the earlier ones.
 
+**The picture changes slightly.** 9,877 bent edges at rest, white, 2 pixels wide, at
+zoom 0.071 and DPR 1, were screenshotted in Chrome 159 on `webgpu` with and without
+the minimum. 5,295 of about 215,000 lit pixels differ by more than 16 of 255 levels
+and 236 by more than 64, though no curve is off by more than a tenth of a pixel: a
+ribbon wider than its segments folds at its joins, and does so elsewhere when they
+are longer. Neither is the truer one. Against the same curves stroked on a 2D
+canvas, the mean error is 6.05 levels by default and 5.92 with the minimum.
+
 Not measured: the WebGL2 fallback, DPR 2, other zooms and graphs, and the NVIDIA
 and AMD machines. At zoom 1 the default here is already coarser than a tenth of a
 pixel, so nothing changes.

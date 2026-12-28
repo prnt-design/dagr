@@ -1518,7 +1518,7 @@ it had on the group's previous `setEdges`, under the same id, is copied from
 that build rather than tessellated again, so a frame in which only some edges
 move pays the curve for those.
 
-Zoomed out, most of a curve's points are too close together to see. While edges
+Zoomed out, a curve's points are far less than a pixel apart. While edges
 move, pass `minFlattenToleranceWorld` to leave them out, and leave it off the
 settled frame, since a later zoom does not flatten the edges again:
 
@@ -1531,6 +1531,7 @@ renderer.setEdges(
 ```
 
 That is a tenth of a CSS pixel. It never makes a curve finer than the default.
+The shade of some edge pixels shifts slightly when the settled frame draws.
 
 **A ribbon is a fixed number of DEVICE pixels wide at every zoom**, and that is
 the thing to know before drawing one, because a caller expecting a world width
