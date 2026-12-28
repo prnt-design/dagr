@@ -6681,6 +6681,44 @@ building arrays took about 0.1 ms off 1.65 for 9,900 routes in JavaScriptCore an
 Not measured: the WebGL2 fallback, other graphs and zooms, DPR 2, node content,
 and the NVIDIA and AMD machines.
 
+### Smoothing the renderer's own edges to the zoom (2026-12-28)
+
+A group with `curve: 'smooth'` flattens each curve to 1% of its route's mean
+segment. On the smooth row that is about 0.5 world units, and fitted, at zoom
+0.071, about 0.04 of a CSS pixel. `setEdges` now takes `minFlattenToleranceWorld`,
+the finest that call may flatten to. The default is unchanged, and a later call
+without it flattens again any edge the minimum left coarser, moved or not.
+
+10,000 nodes, smooth edges, every node moving, shapes only, `fit`, DPR 1, on the
+Apple M4, headed, 700 frames a run, on main `2db856c` at 1-minute loads of 1.6 and
+2.0. This build's page passed `0.1 / camera.zoom` on every frame. `renderer.backend`
+was `webgpu`, not a fallback adapter, in every run. Mean ms on frames away from a
+retarget, one per run, with the order of the builds alternating:
+
+| Browser | Build | `setEdges` | All work |
+| --- | --- | --- | --- |
+| Chrome 159 | main | 4.99, 5.32, 5.01 | 7.89, 8.20, 7.92 |
+| Chrome 159 | this one | 4.08, 4.07, 4.08 | 7.18, 7.15, 7.16 |
+| WebKit 27.2 | main | 4.93, 4.85, 4.91 | 9.43, 9.28, 9.35 |
+| WebKit 27.2 | this one | 3.98, 3.96, 3.97 | 7.78, 8.00, 7.90 |
+
+The frame that retargets went from 16.4 to 16.7 ms down to 15.5 to 15.9 in WebKit
+and does not separate in Chrome. No run of either build missed a tick, so this is
+headroom rather than a row that newly holds. `frame-profile.html` itself does not
+pass the option, which keeps its rows comparable with the earlier ones.
+
+**The picture changes slightly.** 9,877 bent edges at rest, white, 2 pixels wide, at
+zoom 0.071 and DPR 1, were screenshotted in Chrome 159 on `webgpu` with and without
+the minimum. 5,295 of about 215,000 lit pixels differ by more than 16 of 255 levels
+and 236 by more than 64, though no curve is off by more than a tenth of a pixel: a
+ribbon wider than its segments folds at its joins, and does so elsewhere when they
+are longer. Neither is the truer one. Against the same curves stroked on a 2D
+canvas, the mean error is 6.05 levels by default and 5.92 with the minimum.
+
+Not measured: the WebGL2 fallback, DPR 2, other zooms and graphs, and the NVIDIA
+and AMD machines. At zoom 1 the default here is already coarser than a tenth of a
+pixel, so nothing changes.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows

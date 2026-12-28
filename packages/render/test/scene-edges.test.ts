@@ -111,6 +111,19 @@ function attributesIn(node: Node | null): string[] {
   return names;
 }
 
+it('flattens a curve coarser for one call, and in full on the next', () => {
+  const scene = new SceneEdges(groups());
+  const bent = [edge('e', [{ x: 0, y: 0 }, { x: 40, y: 30 }, { x: 80, y: 0 }])];
+  const vertices = (): number => scene.meshes[1]!.geometry.getIndex()!.count;
+  scene.setEdges(OVERLAY, bent);
+  const full = vertices();
+  scene.setEdges(OVERLAY, []);
+  scene.setEdges(OVERLAY, bent, { minFlattenToleranceWorld: 3 });
+  expect(vertices()).toBeLessThan(full);
+  scene.setEdges(OVERLAY, bent);
+  expect(vertices()).toBe(full);
+});
+
 describe('SceneEdges', () => {
   it('builds one mesh per group, in declaration order', () => {
     // The order IS the layering: the renderer adds these to the scene in this

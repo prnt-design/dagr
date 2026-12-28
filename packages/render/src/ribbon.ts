@@ -304,6 +304,13 @@ export interface RibbonOptions {
    * and `period` in pixels has no reason to guess that this one is not.
    */
   readonly flattenToleranceWorld?: number | undefined;
+
+  /**
+   * The finest chord tolerance `'smooth'` may use, in WORLD units: a route whose
+   * tolerance would be smaller takes this one. For a frame the next one replaces,
+   * drawn at a zoom where the usual tolerance is far below a pixel.
+   */
+  readonly minFlattenToleranceWorld?: number | undefined;
 }
 
 /**
@@ -415,6 +422,11 @@ export interface RibbonGiven {
   readonly coordinates: readonly number[];
   /** Route `i`'s coordinates are `starts[i]` up to `starts[i + 1]`. */
   readonly starts: readonly number[];
+  /**
+   * The tolerance route `i` was flattened to when
+   * {@link RibbonOptions.minFlattenToleranceWorld} made it coarser, or 0.
+   */
+  readonly coarsened: readonly number[];
 }
 
 /**
@@ -1189,7 +1201,9 @@ function measureSegments(line: Polyline): number {
 /**
  * Writes to `out` a polyline through the same points, bent: the centripetal
  * Catmull-Rom spline through `points`, flattened to `toleranceWorld`, or by
- * default to {@link DEFAULT_FLATTEN_TOLERANCE_FRACTION} of the mean segment.
+ * default to {@link DEFAULT_FLATTEN_TOLERANCE_FRACTION} of the mean segment, and
+ * never finer than `minToleranceWorld`. Returns the tolerance where that minimum
+ * made it coarser, and 0 where it did not.
  *
  * Every input point survives into the output, at its own coordinate. Two points
  * come back unchanged, because a one-sided tangent at both ends is the straight
@@ -1197,12 +1211,18 @@ function measureSegments(line: Polyline): number {
  * centreline: two consecutive identical points make a zero knot width and a
  * `NaN` tangent, which is what {@link cleanGivenCentreline} exists to remove.
  */
-function smoothInto(points: Polyline, toleranceWorld: number | undefined, out: Polyline): void {
+function smoothInto(
+  points: Polyline,
+  toleranceWorld: number | undefined,
+  minToleranceWorld: number,
+  out: Polyline,
+): number {
   out.length = 0;
   const { xs, ys, length } = points;
-  if (length < 2) return;
+  if (length < 2) return 0;
   const meanSegment = measureSegments(points);
-  const tolerance = toleranceWorld ?? DEFAULT_FLATTEN_TOLERANCE_FRACTION * meanSegment;
+  const wanted = toleranceWorld ?? DEFAULT_FLATTEN_TOLERANCE_FRACTION * meanSegment;
+  const tolerance = Math.max(wanted, minToleranceWorld);
   const widths = KNOT_WIDTHS;
   out.push(xs[0]!, ys[0]!);
   // Span `i` runs from point `i` to point `i + 1`, and its tangents are shaped
@@ -1244,6 +1264,7 @@ function smoothInto(points: Polyline, toleranceWorld: number | undefined, out: P
     );
     flattenInto(out, tolerance);
   }
+  return tolerance > wanted ? tolerance : 0;
 }
 
 /**
@@ -1256,7 +1277,7 @@ function smoothInto(points: Polyline, toleranceWorld: number | undefined, out: P
 export function smoothCentreline(points: readonly Vec2[], toleranceWorld: number): Vec2[] {
   ANCHORS.length = 0;
   for (const point of points) ANCHORS.push(point.x, point.y);
-  smoothInto(ANCHORS, toleranceWorld, CURVE);
+  smoothInto(ANCHORS, toleranceWorld, 0, CURVE);
   return appendPoints([], CURVE);
 }
 
@@ -1507,6 +1528,7 @@ function requireRibbonOptions(options: RibbonOptions | undefined): {
   readonly miterLimit: number;
   /** Absolute world units, or undefined to take the relative default per route. */
   readonly flattenToleranceWorld: number | undefined;
+  readonly minFlattenToleranceWorld: number;
 } {
   const curve = options?.curve ?? 'polyline';
   if (curve !== 'polyline' && curve !== 'smooth') {
@@ -1519,6 +1541,10 @@ function requireRibbonOptions(options: RibbonOptions | undefined): {
       options?.flattenToleranceWorld === undefined
         ? undefined
         : requirePositive(options.flattenToleranceWorld, 'options.flattenToleranceWorld'),
+    minFlattenToleranceWorld:
+      options?.minFlattenToleranceWorld === undefined
+        ? 0
+        : requirePositive(options.minFlattenToleranceWorld, 'options.minFlattenToleranceWorld'),
   };
 }
 
@@ -1558,7 +1584,10 @@ function requireRibbonOptions(options: RibbonOptions | undefined): {
  * route given exactly the points it had there, under the same id, is copied
  * from it rather than tessellated again, which is the same result: a route's
  * vertices depend on nothing but its own points and the options. A scene in
- * which only some edges move then walks only those.
+ * which only some edges move then walks only those. Only
+ * {@link RibbonOptions.minFlattenToleranceWorld} may differ between the two
+ * calls: a route left coarser than this call allows is tessellated again, and a
+ * finer one is copied as it is.
  * @param spare An earlier build that nothing reads any more, not `previous`,
  * whose buffers this one may overwrite when they are about the size it needs.
  * At 10,000 smooth nodes a tessellation's arrays are about 10 MB, and allocating them
@@ -1580,6 +1609,7 @@ export function tessellateRibbons(
   const ranges: RibbonRange[] = [];
   const record: number[] = [];
   const starts: number[] = [];
+  const coarsened: number[] = [];
   const cleaned = new Polyline();
   const smoothed = new Polyline();
   const flattened = new Polyline();
@@ -1608,10 +1638,16 @@ export function tessellateRibbons(
   let copiedVertices = 0;
   for (const route of routes) {
     let reused: RibbonRange | undefined;
+    let coarser = 0;
     if (previous !== undefined) {
       const before = previousRoute(previous, position, route.id, byId);
-      if (before !== undefined && givenBefore(previous.given, before, route.points)) {
+      if (
+        before !== undefined &&
+        previous.given.coarsened[before]! <= resolved.minFlattenToleranceWorld &&
+        givenBefore(previous.given, before, route.points)
+      ) {
         reused = previous.ranges[before];
+        coarser = previous.given.coarsened[before]!;
       }
     }
     position += 1;
@@ -1643,7 +1679,12 @@ export function tessellateRibbons(
       cleanGivenCentreline(route.points, field, cleaned, record);
       let centreline = cleaned;
       if (resolved.smooth && cleaned.length >= 2) {
-        smoothInto(cleaned, resolved.flattenToleranceWorld, smoothed);
+        coarser = smoothInto(
+          cleaned,
+          resolved.flattenToleranceWorld,
+          resolved.minFlattenToleranceWorld,
+          smoothed,
+        );
         // Flattened points go through the cleaner a second time, which is not
         // belt and braces: the walk divides by a segment's length, and the
         // subdivision of a span shorter than the tolerance can put two of its
@@ -1662,6 +1703,7 @@ export function tessellateRibbons(
         indexCount: out.indexCount - indexStart,
       });
     }
+    coarsened.push(coarser);
   }
   flush();
 
@@ -1675,7 +1717,7 @@ export function tessellateRibbons(
     ranges,
     vertexCount: out.vertexCount,
     indexCount: out.indexCount,
-    given: { coordinates: record, starts },
+    given: { coordinates: record, starts, coarsened },
     copiedVertices,
   };
 }

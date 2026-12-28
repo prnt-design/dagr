@@ -1518,6 +1518,21 @@ it had on the group's previous `setEdges`, under the same id, is copied from
 that build rather than tessellated again, so a frame in which only some edges
 move pays the curve for those.
 
+Zoomed out, a curve's points are far less than a pixel apart. While edges
+move, pass `minFlattenToleranceWorld` to leave them out, and leave it off the
+settled frame, since a later zoom does not flatten the edges again:
+
+```ts
+renderer.setEdges(
+  'flow',
+  frame.edges.map(draw),
+  frame.settled ? undefined : { minFlattenToleranceWorld: 0.1 / renderer.camera.zoom },
+);
+```
+
+That is a tenth of a CSS pixel. It never makes a curve finer than the default.
+The shade of some edge pixels shifts slightly when the settled frame draws.
+
 **A ribbon is a fixed number of DEVICE pixels wide at every zoom**, and that is
 the thing to know before drawing one, because a caller expecting a world width
 gets a line that does not thicken as they zoom in. A graph spans decades of
@@ -1526,8 +1541,9 @@ edge a polyline and no width at all, so any world width would be invented by
 the renderer rather than laid out. An outline is measured the same way and for
 the same reason.
 
-Three things follow. One tessellation is valid at every camera, so panning and
-zooming never rebuild a buffer. The antialiasing width is exactly one pixel by
+Three things follow. One tessellation is valid at every camera, unless it was
+built with `minFlattenToleranceWorld`, so panning and zooming never rebuild a
+buffer. The antialiasing width is exactly one pixel by
 construction, so the ribbon shader holds no derivative at all. And a dash
 pattern is in pixels too, so it looks the same and flows at one apparent speed
 at every zoom.
