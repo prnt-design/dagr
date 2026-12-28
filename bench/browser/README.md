@@ -6719,6 +6719,48 @@ Not measured: the WebGL2 fallback, DPR 2, other zooms and graphs, and the NVIDIA
 and AMD machines. At zoom 1 the default here is already coarser than a tenth of a
 pixel, so nothing changes.
 
+### Rich nodes with smooth edges, rerun (2026-12-28)
+
+The [rich-node rows](#rich-nodes-with-their-placement-labels-built-on-failure-2026-12-23)
+with smooth edges and every node moving missed ticks in both browsers and every
+cell on 2026-12-23. This is the same row on main `18b1fc9`, after the changes
+in the sections since, with nothing changed. `fit` at DPR 2 is new.
+
+The same Apple M4 Mac mini and flags, headed, Chrome 159.0.8154.113 with
+`--frames=1200` and WebKit 27.2 with `--frames=600`, `renderer.backend`
+`webgpu`, adapter `apple`, not a fallback, in every run. One run at a time with
+the order of the browsers alternating, in two sessions six hours apart. The
+first was cut short, which is why Chrome has three runs at `fit` and DPR 2 and
+every other cell four. 1-minute loads were 1.3 to 2.3 and `busyCores` 0.9 to
+1.5. The 2026-12-23 column is that build's three runs, or six over both builds
+at zoom 1 and DPR 1:
+
+| Browser | Zoom | DPR | Past one tick, 2026-12-23 | Past one tick | Longest interval, ms | `apply` median, ms |
+| --- | --- | --- | --- | --- | --- | --- |
+| Chrome | 1 | 1 | 0.1% to 3.7% | 0% in 4 runs | 18.5 to 18.7 | 5.5 to 5.8 |
+| Chrome | 1 | 2 | 1.3% to 3.2% | 0% in 4 runs | 18.7 | 5.4 to 5.5 |
+| Chrome | fit | 1 | 0.1% to 3.6% | 0% in 4 runs | 18.7 | 5.5 to 5.7 |
+| Chrome | fit | 2 | not measured | 0% in 3 runs | 18.6 to 18.8 | 5.4 to 6.7 |
+| WebKit | 1 | 1 | 0.8% to 6.3% | 0% in 4 runs | 21 to 22 | 6 |
+| WebKit | 1 | 2 | 2.8% to 4.8% | 0% in 4 runs | 21 to 24 | 6 |
+| WebKit | fit | 1 | 0.5% to 4.5% | 0% in 4 runs | 20 to 25 | 6 to 7 |
+| WebKit | fit | 2 | not measured | 0% in 4 runs | 21 to 25 | 6 |
+
+- **The row now holds the tick in every cell**, 18,000 animated frames in Chrome
+  and 9,600 in WebKit without a miss.
+- **This page still retargets in one `apply`.** It uses neither
+  [the split retarget](#a-retarget-spread-over-two-frames-2026-12-27) nor
+  [the smoothing minimum](#smoothing-the-renderers-own-edges-to-the-zoom-2026-12-28),
+  so the row holds without them.
+- **Not all of the difference need be the code.** `busyCores` was not recorded
+  for the 2026-12-23 rows, and
+  [load alone moves this row](#what-moves-the-rich-node-row-between-runs-2026-12-23).
+  Runs later that day with nothing beside them, at 1.2 to 2.1, still missed 0.3%
+  in Chrome and 2% to 2.2% in WebKit at zoom 1 and DPR 1.
+
+Not measured: this row under load, the WebGL2 fallback, and the NVIDIA and AMD
+machines.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
