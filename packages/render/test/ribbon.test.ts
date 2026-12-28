@@ -788,6 +788,39 @@ describe('tessellateRibbons: reusing the previous build', () => {
     });
   }
 
+  describe('with a minimum flattening tolerance', () => {
+    const bent = route('a', [0, 0], [40, 30], [80, 0]);
+    const smooth = { curve: 'smooth' } as const;
+    const build = (minFlattenToleranceWorld?: number, previous?: RibbonGeometry): RibbonGeometry =>
+      tessellateRibbons([bent], { ...smooth, minFlattenToleranceWorld }, undefined, previous);
+
+    it('flattens to it only where the usual tolerance is finer', () => {
+      expect(sameBits(build(3), tessellateRibbons([bent], { ...smooth, flattenToleranceWorld: 3 }))).toBe(true);
+      expect(build(3).vertexCount).toBeLessThan(build().vertexCount);
+      expect(sameBits(build(0.01), build())).toBe(true);
+    });
+
+    it('tessellates an unmoved route again once it is allowed finer', () => {
+      const coarse = build(3);
+      const copied = build(3, coarse);
+      expect(copied.copiedVertices).toBe(coarse.vertexCount);
+      for (const previous of [coarse, copied]) {
+        expect(sameBits(build(2, previous), build(2))).toBe(true);
+        expect(sameBits(build(undefined, previous), build())).toBe(true);
+      }
+    });
+
+    it('copies an unmoved route that is already finer', () => {
+      const fine = build();
+      expect(sameBits(build(3, fine), fine)).toBe(true);
+      expect(build(undefined, build(0.01)).copiedVertices).toBe(fine.vertexCount);
+    });
+
+    it.each([0, -1, Number.NaN])('rejects %s', (value) => {
+      expect(() => build(value)).toThrow(RangeError);
+    });
+  });
+
   it('copies an unchanged route from the previous build rather than walking it again', () => {
     const routes = [route('a', [0, 0], [10, 0]), route('b', [0, 0], [0, 30], [20, 60])];
     const previous = tessellateRibbons(routes);

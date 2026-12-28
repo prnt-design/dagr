@@ -202,7 +202,7 @@ export type { RichNode, RichNodeTier, RichNodes } from './rich-nodes.js';
 export type { SceneStyle } from './instance-attributes.js';
 export { advanceDashFlow, ribbonWidthAt } from './ribbon.js';
 export type { RibbonDashStyle, RibbonStyle, RibbonWidth, RibbonWidthInput } from './ribbon.js';
-export type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup } from './scene-edges.js';
+export type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup, SetEdgesOptions } from './scene-edges.js';
 export { createSceneMotion } from './scene-motion.js';
 export type {
   PreparedSceneDelta,

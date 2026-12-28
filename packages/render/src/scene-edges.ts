@@ -76,6 +76,21 @@ export interface SceneEdge {
   readonly color: number;
 }
 
+/** How one {@link SceneEdges.setEdges} call builds its edges. */
+export interface SetEdgesOptions {
+  /**
+   * The finest a `'smooth'` group's curves are flattened to by this call, as the
+   * farthest a drawn line may be from its curve, in WORLD units. Nothing is
+   * flattened finer than it would be without this, and a polyline group ignores
+   * it.
+   *
+   * For the frames of an animation, where `0.1 / camera.zoom` is a tenth of a CSS
+   * pixel. Leave it out on the settled frame: a later zoom does not flatten the
+   * edges again, so what was too small to see would show.
+   */
+  readonly minFlattenToleranceWorld?: number | undefined;
+}
+
 /** One draw group: an id, how its edges are drawn, and the curve they take. */
 export interface SceneEdgeGroup {
   /** The name `Renderer.setEdges` and `Renderer.setEdgeStyle` address it by. */
@@ -374,11 +389,11 @@ class EdgeGroup implements GpuResource {
    * over new vertices, and on a smaller rebuild those indices run past the
    * arrays.
    */
-  setEdges(edges: readonly SceneEdge[]): void {
+  setEdges(edges: readonly SceneEdge[], options?: SetEdgesOptions): void {
     const spare = this.#spare?.deref();
     const tessellated = tessellateRibbons(
       edges,
-      this.#curve === undefined ? undefined : { curve: this.#curve },
+      { curve: this.#curve, minFlattenToleranceWorld: options?.minFlattenToleranceWorld },
       this.#sizeHint,
       this.#previous,
       spare?.geometry,
@@ -754,9 +769,9 @@ export class SceneEdges implements GpuResource {
    * across the rebuild, which is the difference from `SceneNodes.setNodes` and
    * the reason there is no handle here.
    */
-  setEdges(groupId: string, edges: readonly SceneEdge[]): void {
+  setEdges(groupId: string, edges: readonly SceneEdge[], options?: SetEdgesOptions): void {
     this.#assertLive('setEdges');
-    this.#require(groupId, 'setEdges').setEdges(edges);
+    this.#require(groupId, 'setEdges').setEdges(edges, options);
   }
 
   /**

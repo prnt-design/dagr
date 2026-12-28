@@ -720,9 +720,15 @@ unmet. See the refreshed PR #159 section in `bench/browser/README.md`.
   - While edges move, `DagrCanvas` smooths them to a tenth of a pixel instead of
     0.5 world units where that is coarser, 2026-12-27 UTC: on that page, fitted
     at zoom 0.048, an ordinary frame is about 2 ms shorter in Chrome and 3 in
-    WebKit. Zoomed in past 0.2 nothing changes. Next on this machine: the same
-    idea for the renderer's own smooth edges, which the 10,000-node rows draw. See
+    WebKit. Zoomed in past 0.2 nothing changes. See
     [smoothing to the zoom](bench/browser/README.md#smoothing-to-the-zoom-2026-12-27).
+  - `setEdges` takes the same minimum for the renderer's own smooth edges,
+    2026-12-28 UTC: on the smooth all-moving row at `fit` and DPR 1, passing a tenth
+    of a pixel makes an ordinary frame about 0.7 to 1.1 ms shorter in Chrome and 1.3
+    to 1.7 in WebKit. No run missed a tick with or without it. Next on this machine:
+    rerun the rich-node rows recorded as missing ticks on 2026-12-23, which
+    predate the changes above. See
+    [the renderer's own edges](bench/browser/README.md#smoothing-the-renderers-own-edges-to-the-zoom-2026-12-28).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

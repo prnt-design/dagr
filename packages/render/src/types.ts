@@ -3,7 +3,7 @@ import type { Camera2D } from './camera.js';
 import type { Vec2, ViewportSize } from './geometry.js';
 import type { SceneStyle } from './instance-attributes.js';
 import type { SceneNode } from './scene-nodes.js';
-import type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup } from './scene-edges.js';
+import type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup, SetEdgesOptions } from './scene-edges.js';
 
 /**
  * The public vocabulary of `@prnt/dagr-render`.
@@ -162,9 +162,12 @@ export interface Renderer {
    * the same id, is copied from that build rather than tessellated again, so a
    * frame in which only some edges move pays the tessellation for those.
    *
+   * While a `'smooth'` group moves at a low zoom, `options` can flatten its curves
+   * no finer than the zoom shows. See {@link SetEdgesOptions}.
+   *
    * Throws a `RangeError` naming a group that was never declared.
    */
-  setEdges(groupId: string, edges: readonly SceneEdge[]): void;
+  setEdges(groupId: string, edges: readonly SceneEdge[], options?: SetEdgesOptions): void;
 
   /**
    * Writes one edge group's per-frame values: its width in device pixels, an

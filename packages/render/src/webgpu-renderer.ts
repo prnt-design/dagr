@@ -12,7 +12,7 @@ import { RendererDisposedError } from './errors.js';
 import { decodePickPixel, pickPixelBounds } from './picking.js';
 import type { SceneStyle } from './instance-attributes.js';
 import { SceneEdges } from './scene-edges.js';
-import type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup } from './scene-edges.js';
+import type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup, SetEdgesOptions } from './scene-edges.js';
 import { SceneNodes } from './scene-nodes.js';
 import type { SceneNode } from './scene-nodes.js';
 import type {
@@ -369,9 +369,9 @@ export class WebGPUSceneRenderer implements Renderer {
   }
 
   /** See {@link Renderer.setEdges}. */
-  setEdges(groupId: string, edges: readonly SceneEdge[]): void {
+  setEdges(groupId: string, edges: readonly SceneEdge[], options?: SetEdgesOptions): void {
     this.#assertLive('setEdges');
-    this.#edges.setEdges(groupId, edges);
+    this.#edges.setEdges(groupId, edges, options);
   }
 
   /** See {@link Renderer.setEdgeIntensity}. */
