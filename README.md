@@ -29,7 +29,7 @@ See the [measured behavior](https://dagr.prnt.design/docs/incremental-layout).
 > ⚠️ Dagr is in the 0.x series, so expect change. Backend parity and consumer
 > performance profiles are recorded in [the browser evidence](bench/browser/README.md).
 > At 10,000 nodes, all-moving smooth rendering holds 60 Hz on an otherwise idle
-> Apple M4 on WebGPU. The other machines and the WebGL2 fallback missed ticks
+> Apple M4, on WebGPU and the WebGL2 fallback. The other machines missed ticks
 > when last measured. Results name their machine, browser and backend. Current
 > priorities and remaining evidence live in [ROADMAP.md](./ROADMAP.md).
 
