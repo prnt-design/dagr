@@ -154,7 +154,9 @@ profile is published, and GPU node picking ships behind an opt-in
 `hitTesting="gpu"` on `DagrCanvas`, with edge hits on the CPU. The large-graph
 target, 10,000 nodes animating at 60 fps, is still open: it held with a tenth
 of the nodes moving on two devices, and with every node moving along smooth
-edges it still misses ticks. Drag-to-connect and subgraph editing stay parked
+edges it held on an otherwise idle Apple M4 on WebGPU on 2026-12-28, while the
+other machines and the WebGL2 fallback missed ticks when last measured.
+Drag-to-connect and subgraph editing stay parked
 behind the renderer work.
 
 Dagr is in the 0.x release series. Check the
