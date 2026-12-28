@@ -6804,7 +6804,7 @@ time, three rounds of the four cells, with one WebGPU run (`webgpu`, adapter
   they passed `--enable-webgpu-developer-features`, which these do not.
 
 Not measured: this row under load, the fallback without rich nodes since
-2026-11-14, the fallback in WebKit, and the NVIDIA and AMD machines.
+2026-11-15, the fallback in WebKit, and the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 

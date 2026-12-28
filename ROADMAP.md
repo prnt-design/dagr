@@ -554,8 +554,9 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
   flight. Name zoom, DPR, backend, adapter, browser and machine; break frame
   time down by pass, including instance updates, draws and picking when enabled.
   **The all-moving 10k smooth-edge 60 Hz goal is met with rich nodes on an
-  otherwise idle Apple M4 on WebGPU and the WebGL2 fallback (2026-12-28 UTC), and
-  remains unmet on the NVIDIA and AMD machines, not rerun since the changes that met it.**
+  otherwise idle Apple M4 on WebGPU, and on the WebGL2 fallback in Chrome
+  (2026-12-28 UTC), and remains unmet on the NVIDIA and AMD machines, not rerun since
+  the changes that met it.**
 
   Current outcome (evidence through 2026-12-28 UTC):
 
@@ -731,14 +732,13 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     [the renderer's own edges](bench/browser/README.md#smoothing-the-renderers-own-edges-to-the-zoom-2026-12-28).
   - That row with rich nodes, rerun 2026-12-28 UTC on main `18b1fc9` with
     nothing changed: no missed tick in either browser at zoom 1 or `fit`, DPR 1
-    or 2, over three or four runs a cell, where 2026-12-23 missed 0.1% to 6.3%.
-    See
+    or 2, over three or four runs a cell, where 2026-12-23 missed 0.1% to 6.3%. See
     [the rerun](bench/browser/README.md#rich-nodes-with-smooth-edges-rerun-2026-12-28).
   - The same row on the WebGL2 fallback, rerun 2026-12-28 UTC on main `ad52c0e`
     in Chrome 159 with nothing changed: no missed tick at zoom 1 or `fit`, DPR 1
     or 2, in three runs a cell, where 2026-11-15 missed 2.3% to 12.6%. Next on
-    this machine: the fallback's row without rich nodes, which missed 1.0% to
-    6.8% on 2026-11-14 and has not been timed since. See
+    this machine: the fallback's row without rich nodes, last timed 2026-11-15,
+    which missed 1.0% to 6.8% on 2026-11-14. See
     [the fallback rerun](bench/browser/README.md#rich-nodes-with-smooth-edges-on-the-webgl2-fallback-rerun-2026-12-28).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,

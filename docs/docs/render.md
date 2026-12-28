@@ -922,8 +922,9 @@ what M4.9's roadmap entry asks for. Every entry names where it comes from.
   missed more on the M4, by far more at device pixel ratio 2, and on the RTX
   4090 at ratio 1 (`bench/browser/README.md`, 2026-11-14 and 2026-11-30). On an
   otherwise idle M4 both backends have held that row since, with rich nodes, in
-  Chrome 159 at ratios 1 and 2 (the same file, 2026-12-28). No other GPU has both backends timed, so read `renderer.backend` if that matters
-  to what you draw.
+  Chrome 159 at ratios 1 and 2 (the same file, 2026-12-28). No other
+  GPU has both backends timed, so read `renderer.backend` if that matters to what
+  you draw.
 
 ### What is verified, and on which backend
 
