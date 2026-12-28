@@ -6758,8 +6758,53 @@ at zoom 1 and DPR 1:
   Runs later that day with nothing beside them, at 1.2 to 2.1, still missed 0.3%
   in Chrome and 2% to 2.2% in WebKit at zoom 1 and DPR 1.
 
-Not measured: this row under load, the WebGL2 fallback, and the NVIDIA and AMD
-machines.
+Not measured: this row under load, and the NVIDIA and AMD machines. The WebGL2
+fallback is in the next section.
+
+### Rich nodes with smooth edges on the WebGL2 fallback, rerun (2026-12-28)
+
+`tsk_0cb4423ecbc0`. The [rerun above](#rich-nodes-with-smooth-edges-rerun-2026-12-28)
+drawn through the WebGL2 fallback, on main `ad52c0e` with nothing changed. The
+[2026-11-15 runs](#the-webgl2-fallback-with-rich-nodes-at-10000-on-the-apple-m4-2026-11-15)
+of this row missed ticks in every cell.
+
+```
+python3 -m http.server 8733 --bind 127.0.0.1    # from the repo root
+DAGR_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+node bench/browser/frame-profile.mjs --backend=webgl2 --motion=springs --sizes=10000 \
+  --edges=smooth --nodes=rich --moving=1 --frames=1200 --zoom=1 --dpr=1
+  # then --dpr=2, and both again with --zoom=fit
+```
+
+The same Apple M4 Mac mini, Chrome 159.0.8154.113, headed. `renderer.backend`
+was `webgl2` in every run, and every WebGL2 context named `ANGLE (Apple, ANGLE
+Metal Renderer: Apple M4, Unspecified Version)`, not SwiftShader. One run at a
+time, three rounds of the four cells, with one WebGPU run (`webgpu`, adapter
+`apple` `metal-3`, not a fallback) beside each cell in the second round.
+1-minute loads were 1.3 to 3.2 at the start of each run and `busyCores` 0.9 to
+2.1. Steps are medians in milliseconds, fallback then the paired WebGPU run:
+
+| Zoom | DPR | Past one tick, 2026-11-15 | Past one tick | Longest interval, ms | `apply` | `advance` | `input` | `setEdges` | `render` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 2.3% to 3.9% | 0% in 3 runs | 18.5 to 18.7 | 7.0 to 7.8, 5.5 | 1.0 to 1.1, 0.9 | 0.5, 0.5 | 4.3 to 4.4, 4.7 | 0.3, 0.5 |
+| 1 | 2 | 11.8% to 12.6% | 0% in 3 runs | 18.6 to 18.7 | 6.1 to 7.2, 5.5 | 1.1 to 1.2, 0.9 | 0.5, 0.5 | 4.2 to 4.4, 4.7 | 0.3, 0.5 |
+| fit | 1 | 2.8% to 3.2% | 0% in 3 runs | 18.6 to 18.8 | 7.3 to 7.5, 5.6 | 1.1, 0.8 | 0.6, 0.5 | 4.4, 4.8 | 0.3, 0.4 |
+| fit | 2 | 7.7% to 9.7% | 0% in 3 runs | 18.6 to 18.7 | 6.4 to 7.1, 5.5 | 1.3 to 1.6, 0.8 | 1.2, 0.5 | 4.3 to 4.4, 4.7 | 0.3, 0.4 |
+
+- **The row holds the tick on the fallback in every cell**, 14,400 animated
+  frames without a miss. The four WebGPU runs missed none either.
+- **DPR 2 no longer stands apart in missed ticks.** On 2026-11-15 the row missed
+  several times more there than at DPR 1. `advance` and `input` still read
+  higher than on WebGPU at `fit` and DPR 2, as they did then, and that is still
+  not traced.
+- **A retarget's `apply` is 0.6 to 2.3 ms longer than in the paired WebGPU run.**
+  It does not call the backend, and why it differs was not traced.
+- **Not all of the change need be the code.** Chrome went from 157 to 159, the
+  2026-11-15 runs started at loads of 2.8 to 5.0 and recorded no `busyCores`, and
+  they passed `--enable-webgpu-developer-features`, which these do not.
+
+Not measured: this row under load, the fallback without rich nodes since
+2026-11-14, the fallback in WebKit, and the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
