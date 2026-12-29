@@ -6859,8 +6859,8 @@ WebKit, whose clock steps in whole milliseconds, with frames missed out of 600:
   WebGPU runs missed none either.
 - **In WebKit the fallback nearly holds it**, missing 16 of 7,200 frames where
   WebGPU missed none of 2,400. At DPR 1 each of the six runs has exactly one
-  interval of 44 or 45 ms, which no WebGPU run has. Which frame it is was not
-  recorded.
+  interval of 44 or 45 ms, which no WebGPU run has. It came from a leak, fixed in
+  [the next section](#vertex-arrays-leaked-on-the-webgl2-fallback-2026-12-29).
 - **A retarget's `apply` is 1.2 to 2.0 ms longer than on WebGPU in Chrome**, as
   with rich nodes, and still not traced.
 - **Not all of Chrome's change need be the code**, for the reasons given for the
@@ -6868,6 +6868,45 @@ WebKit, whose clock steps in whole milliseconds, with frames missed out of 600:
 
 Not measured: this row under load, the fallback with rich nodes in WebKit, and
 the NVIDIA and AMD machines.
+
+### Vertex arrays leaked on the WebGL2 fallback (2026-12-29)
+
+`tsk_a011931db7e5`, tracing the 44 ms interval above, on main `61fc7eb`. A
+scratch copy of `frame-profile.mjs` kept each frame's interval, callback times
+and WebGL calls. Same machine, browsers and row, at zoom 1 and DPR 1 unless said.
+
+- **Where it is.** After a 5 to 13 ms callback has returned, so in no timed
+  step, with the page's main thread blocked for about 32 ms. It comes at a
+  given amount uploaded, not at a frame number: frame 71 or 72 at 10,000 nodes,
+  153 at 5,000 and 340 with straight edges, each at 459 to 464 MB. At DPR 2 it
+  came at 222 MB. It does not appear with nodes alone, or when the edges'
+  uploads are cut to 64 bytes.
+- **Why.** Each `setEdges` builds a new geometry, and the frame's calls show a
+  `createVertexArray` with no `deleteVertexArray`. three 0.180 to 0.186 keep
+  every vertex array until the renderer goes, and a deleted WebGL buffer keeps
+  its memory while a vertex array names it. three 0.187 deletes them.
+- **What it cost.** Not only that interval, and not only WebKit. The GPU
+  process's `footprint`, read about once a second over 310 animated frames:
+
+| Browser | Backend | Before the frames | Highest, main | Highest, fixed |
+| --- | --- | --- | --- | --- |
+| WebKit 27.2 | WebGL2 | 151 MB | 2,157 MB | 157 MB |
+| Chrome 159 | WebGL2 | 190 MB | 1,822 MB | 194 MB |
+| Chrome 159 | WebGPU | 188 MB | 235 MB | not rerun |
+
+- **The fix** is `release-vertex-arrays.ts`: when an attribute is destroyed, the
+  vertex arrays that read it are deleted. It does nothing on WebGPU or on three
+  0.187 and later.
+- **The interval is gone.** In three pairs of 150-frame runs, main had one of
+  46 ms each time and the fix had none, its longest being one of 26 ms after a
+  retarget. In 660 frames with the fix, nothing at DPR 1 passed 24 ms after the
+  first frame, at zoom 1 or `fit`.
+- **At DPR 2 WebKit still misses some ticks**: 9 intervals of 25 or 26 ms in 660
+  frames at zoom 1 and 3 at `fit`, all after a retarget frame whose callback
+  took 18 or 19 ms.
+
+What WebKit does while the main thread is blocked was not traced. Fallback
+timings recorded before this date were taken with the leak.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 

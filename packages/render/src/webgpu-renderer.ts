@@ -11,6 +11,7 @@ import { Camera2D } from './camera.js';
 import { RendererDisposedError } from './errors.js';
 import { decodePickPixel, pickPixelBounds } from './picking.js';
 import type { SceneStyle } from './instance-attributes.js';
+import { releaseVertexArrays } from './release-vertex-arrays.js';
 import { SceneEdges } from './scene-edges.js';
 import type { EdgeFrameStyle, SceneEdge, SceneEdgeGroup, SetEdgesOptions } from './scene-edges.js';
 import { SceneNodes } from './scene-nodes.js';
@@ -838,6 +839,8 @@ export async function createRenderer(options: RendererOptions): Promise<Renderer
     renderer.dispose();
     throw error;
   }
+
+  releaseVertexArrays(renderer.backend);
 
   // An EMPTY scene, and the device handed back if building it throws.
   // Everything from here to the returned renderer lives in one function with one

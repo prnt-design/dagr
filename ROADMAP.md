@@ -742,9 +742,16 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     `30ff559` with nothing changed: no missed tick in Chrome 159 at zoom 1 or
     `fit`, DPR 1 or 2, in three runs a cell, where 2026-11-14 missed 1.0% to
     6.8%. WebKit 27.2, timed on the fallback for the first time, missed 16 of
-    7,200 frames, and none of 2,400 on WebGPU. Next on this machine: the one 44
-    to 45 ms interval in every WebKit fallback run at DPR 1. See
+    7,200 frames, and none of 2,400 on WebGPU. See
     [the plain-shape rerun](bench/browser/README.md#plain-shapes-with-smooth-edges-on-the-webgl2-fallback-rerun-2026-12-29).
+  - The one 44 to 45 ms interval in each of those WebKit runs at DPR 1, traced
+    2026-12-29 UTC to a leak on the fallback in every browser: three 0.180 to
+    0.186 never delete a rebuilt geometry's vertex array, which kept about 7 MB
+    of GPU memory a frame on this row until the renderer was disposed. The
+    renderer now deletes it, and the interval is gone at DPR 1. Next on this
+    machine: WebKit's retarget frames on the fallback at DPR 2, which still miss
+    some ticks. See
+    [the leak](bench/browser/README.md#vertex-arrays-leaked-on-the-webgl2-fallback-2026-12-29).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
