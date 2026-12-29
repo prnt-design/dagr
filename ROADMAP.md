@@ -748,10 +748,13 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     2026-12-29 UTC to a leak on the fallback in every browser: three 0.180 to
     0.186 never delete a rebuilt geometry's vertex array, which kept about 7 MB
     of GPU memory a frame on this row until the renderer was disposed. The
-    renderer now deletes it, and the interval is gone at DPR 1. Next on this
-    machine: WebKit's retarget frames on the fallback at DPR 2, which still miss
-    some ticks. See
+    renderer now deletes it, and the interval is gone at DPR 1. See
     [the leak](bench/browser/README.md#vertex-arrays-leaked-on-the-webgl2-fallback-2026-12-29).
+  - At DPR 2 WebKit still missed 2 to 6 ticks a run there, 2026-12-29 UTC, all
+    after the profile's one-frame retarget. With the retarget split over two
+    frames, as `DagrCanvas` does, it missed none at zoom 1 or `fit` in three runs
+    a cell. See
+    [the retarget frames](bench/browser/README.md#webkits-retarget-frames-on-the-fallback-at-dpr-2-2026-12-29).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
