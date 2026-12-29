@@ -6811,9 +6811,10 @@ section.
 
 `tsk_8740618c9993`. The [rich-node rerun](#rich-nodes-with-smooth-edges-on-the-webgl2-fallback-rerun-2026-12-28)
 above without the rich nodes, on main `30ff559` with nothing changed, and the
-fallback's first timing in WebKit. In Chrome the fallback last missed ticks on
-this row in every cell, [at `fit`](#the-webgl2-fallback-at-10000-on-the-apple-m4-2026-11-14)
-and [at zoom 1](#the-webgl2-fallback-at-zoom-1-on-the-apple-m4-2026-11-14).
+fallback's first timing in WebKit. On 2026-11-14 the fallback in Chrome missed
+ticks on this row in every cell, [at `fit`](#the-webgl2-fallback-at-10000-on-the-apple-m4-2026-11-14)
+and [at zoom 1](#the-webgl2-fallback-at-zoom-1-on-the-apple-m4-2026-11-14), and at
+`fit` again [the day after](#the-webgl2-fallbacks-gpu-time-at-10000-on-the-apple-m4-2026-11-15).
 
 ```
 python3 -m http.server 8733 --bind 127.0.0.1    # from the repo root
@@ -6832,8 +6833,8 @@ more than that. One run at a time, three rounds of the four cells, plus one
 WebGPU run per cell and browser (`webgpu`, adapter `apple`, not a fallback),
 within the second round in Chrome and after the third in WebKit. The runs fell
 in two sessions six hours apart, since the first was cut short early in its
-second round. 1-minute loads were 1.2 to 4.3 at the start of each run and `busyCores`
-0.8 to 1.9, but for one Chrome run at 3.8.
+second round. 1-minute loads were 1.2 to 4.3 at the start of each run and
+`busyCores` 0.8 to 1.9, but for one Chrome run at 3.8.
 
 Chrome, steps as medians in milliseconds, fallback then the paired WebGPU run:
 
