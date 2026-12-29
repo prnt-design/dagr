@@ -6803,8 +6803,71 @@ time, three rounds of the four cells, with one WebGPU run (`webgpu`, adapter
   2026-11-15 runs started at loads of 2.8 to 5.0 and recorded no `busyCores`, and
   they passed `--enable-webgpu-developer-features`, which these do not.
 
-Not measured: this row under load, the fallback without rich nodes since
-2026-11-15, the fallback in WebKit, and the NVIDIA and AMD machines.
+Not measured: this row under load, the fallback with rich nodes in WebKit, and
+the NVIDIA and AMD machines. The fallback without rich nodes is in the next
+section.
+
+### Plain shapes with smooth edges on the WebGL2 fallback, rerun (2026-12-29)
+
+`tsk_8740618c9993`. The [rich-node rerun](#rich-nodes-with-smooth-edges-on-the-webgl2-fallback-rerun-2026-12-28)
+above without the rich nodes, on main `30ff559` with nothing changed, and the
+fallback's first timing in WebKit. On 2026-11-14 the fallback in Chrome missed
+ticks on this row in every cell, [at `fit`](#the-webgl2-fallback-at-10000-on-the-apple-m4-2026-11-14)
+and [at zoom 1](#the-webgl2-fallback-at-zoom-1-on-the-apple-m4-2026-11-14), and at
+`fit` again [the day after](#the-webgl2-fallbacks-gpu-time-at-10000-on-the-apple-m4-2026-11-15).
+
+```
+python3 -m http.server 8733 --bind 127.0.0.1    # from the repo root
+DAGR_CHROMIUM="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+node bench/browser/frame-profile.mjs --backend=webgl2 --motion=springs --sizes=10000 \
+  --edges=smooth --nodes=shapes --moving=1 --frames=1200 --zoom=1 --dpr=1
+  # then --dpr=2, and both again with --zoom=fit
+  # WebKit: --browser=webkit --frames=600, without DAGR_CHROMIUM
+```
+
+The same Apple M4 Mac mini, Chrome 159.0.8154.113 and Playwright's WebKit 27.2,
+both headed. `renderer.backend` was `webgl2` in every fallback run. Every WebGL2
+context named `ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified
+Version)` in Chrome, not SwiftShader, and `Apple GPU` in WebKit, which names no
+more than that. One run at a time, three rounds of the four cells, plus one
+WebGPU run per cell and browser (`webgpu`, adapter `apple`, not a fallback),
+within the second round in Chrome and after the third in WebKit. The runs fell
+in two sessions six hours apart, since the first was cut short early in its
+second round. 1-minute loads were 1.2 to 4.3 at the start of each run and
+`busyCores` 0.8 to 1.9, but for one Chrome run at 3.8.
+
+Chrome, steps as medians in milliseconds, fallback then the paired WebGPU run:
+
+| Zoom | DPR | Past one tick, 2026-11-14 | Past one tick | Longest interval, ms | `apply` | `advance` | `input` | `setEdges` | `render` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1.1% to 2.0% | 0% in 3 runs | 18.6 to 18.7 | 7.7 to 8.0, 6.5 | 1.0 to 1.1, 1.3 | 0.8, 0.5 | 4.6, 4.8 | 0.3, 0.4 |
+| 1 | 2 | 1.1% to 3.9% | 0% in 3 runs | 18.6 | 7.4 to 8.0, 6.1 | 1.2 to 1.4, 1.0 | 1.3, 0.5 | 4.5 to 4.7, 4.9 | 0.3, 0.4 |
+| fit | 1 | 1.0% to 2.2% | 0% in 3 runs | 18.6 to 18.7 | 7.8 to 8.5, 6.5 | 1.0, 1.3 | 0.6, 0.5 | 4.6, 4.8 | 0.3, 0.4 |
+| fit | 2 | 3.1% to 6.8% | 0% in 3 runs | 18.6 to 18.7 | 7.6 to 8.2, 6.3 | 1.3 to 1.5, 1.2 | 1.3 to 1.4, 0.5 | 4.5 to 4.7, 4.8 | 0.3, 0.4 |
+
+WebKit, whose clock steps in whole milliseconds, with frames missed out of 600:
+
+| Zoom | DPR | Fallback, missed | Longest interval, ms | `apply` | WebGPU, missed | Longest interval, ms | `apply` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 1, 1, 1 | 44 to 45 | 6 | 0 | 21 | 6 |
+| 1 | 2 | 1, 6, 1 | 26 to 30 | 7 | 0 | 19 | 6 |
+| fit | 1 | 1, 1, 1 | 44 to 45 | 6 | 0 | 19 | 6 |
+| fit | 2 | 0, 0, 2 | 25 to 28 | 7 to 8 | 0 | 23 | 6 |
+
+- **In Chrome the row holds the tick on the fallback in every cell**, 14,400
+  animated frames without a miss, the run at 3.8 `busyCores` included. The four
+  WebGPU runs missed none either.
+- **In WebKit the fallback nearly holds it**, missing 16 of 7,200 frames where
+  WebGPU missed none of 2,400. At DPR 1 each of the six runs has exactly one
+  interval of 44 or 45 ms, which no WebGPU run has. Which frame it is was not
+  recorded.
+- **A retarget's `apply` is 1.2 to 2.0 ms longer than on WebGPU in Chrome**, as
+  with rich nodes, and still not traced.
+- **Not all of Chrome's change need be the code**, for the reasons given for the
+  rich nodes above: a newer Chrome, a lower load and one flag fewer.
+
+Not measured: this row under load, the fallback with rich nodes in WebKit, and
+the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 

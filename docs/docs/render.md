@@ -921,10 +921,11 @@ what M4.9's roadmap entry asks for. Every entry names where it comes from.
   held the tick with smooth edges and every node moving, where the fallback
   missed more on the M4, by far more at device pixel ratio 2, and on the RTX
   4090 at ratio 1 (`bench/browser/README.md`, 2026-11-14 and 2026-11-30). On an
-  otherwise idle M4 both backends have held that row since, with rich nodes, in
-  Chrome 159 at ratios 1 and 2 (the same file, 2026-12-28). No other
-  GPU has both backends timed, so read `renderer.backend` if that matters to what
-  you draw.
+  otherwise idle M4 both backends have held that row since, with and without rich
+  nodes, in Chrome 159 at ratios 1 and 2 (the same file, 2026-12-28 and
+  2026-12-29). In WebKit 27.2, without rich nodes, the fallback missed up to
+  1% of ticks a run and WebGPU none. No other GPU has both backends timed, so
+  read `renderer.backend` if that matters to what you draw.
 
 ### What is verified, and on which backend
 
