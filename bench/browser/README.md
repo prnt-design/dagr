@@ -6898,9 +6898,9 @@ and WebGL calls. Same machine, browsers and row, at zoom 1 and DPR 1 unless said
   vertex arrays that read it are deleted. It does nothing on WebGPU or on three
   0.187 and later.
 - **The interval is gone.** In three pairs of 150-frame runs, main had one of
-  46 ms each time and the fix had none, its longest
-  being one of 26 ms after a retarget. In 660 frames with the fix, nothing at
-  DPR 1 passed 24 ms after the first frame, at zoom 1 or `fit`.
+  46 ms each time and the fix had none, its longest being one of 26 ms after a
+  retarget. In 660 frames with the fix, nothing at DPR 1 passed 24 ms after the
+  first frame, at zoom 1 or `fit`.
 - **At DPR 2 WebKit still misses some ticks**: 9 intervals of 25 or 26 ms in 660
   frames at zoom 1 and 3 at `fit`, all after a retarget frame whose callback
   took 18 or 19 ms.
