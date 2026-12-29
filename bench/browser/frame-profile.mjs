@@ -10,7 +10,9 @@
  * animated mode through `createSceneMotion` with every spring in flight rather
  * than a sway computed from the clock, and `--moving` retargets only that share
  * of the nodes and the edges touching them, so the edges at rest show what
- * `setEdges` saves by copying an unchanged route. `--pick` adds GPU node picks,
+ * `setEdges` saves by copying an unchanged route. `--retarget=split` spreads
+ * each retarget over two frames, as `DagrCanvas` does, rather than one
+ * `apply`. `--pick` adds GPU node picks,
  * one in flight at a time, through `Renderer.pickNode` (M4.8b), and
  * `--edge-hit` the CPU edge hit index over the drawn edges (M4.8b).
  * `--backend=webgl2` draws through the WebGL2 fallback instead. Evidence, not
@@ -25,7 +27,7 @@
  *   # [--sizes=1000,2500] [--edges=straight,dashed,smooth] [--nodes=shapes,rich]
  *   # [--zoom=fit|1] [--dpr=2] [--frames=300] [--warmup=60] [--hit] [--memory] [--headless]
  *   # [--gpu] [--parts=all,nodes,edges] [--motion=sway,springs] [--moving=1,0.1] [--pick] [--edge-hit]
- *   # [--backend=webgpu|webgl2] [--browser=webkit]
+ *   # [--retarget=apply|split] [--backend=webgpu|webgl2] [--browser=webkit]
  * ```
  *
  * By default the page asks for `backend: 'webgpu'`, so a browser without an adapter fails
@@ -115,6 +117,12 @@ const movingList = option('moving', '1')
     return value;
   });
 const partialMotion = movingList.some((share) => share !== 1);
+const RETARGETS = ['apply', 'split'];
+const retarget = option('retarget', 'apply');
+if (!RETARGETS.includes(retarget)) throw new Error(`--retarget takes ${RETARGETS.join(', ')}, got ${retarget}`);
+if (retarget === 'split' && motions.join() !== 'springs') {
+  throw new Error('--retarget=split chooses how springs are retargeted, so it takes only --motion=springs');
+}
 if (partialMotion && motions.join() !== 'springs') {
   throw new Error('--moving chooses which springs are retargeted, so it takes only --motion=springs');
 }
@@ -410,8 +418,8 @@ for (const size of sizes) {
           for (const moving of movingList) {
             const before = cpuTimes();
             const run = await page.evaluate(
-              ([n, w, f, z, e, m, h, p, s, v, k, g, b]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b),
-              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend],
+              ([n, w, f, z, e, m, h, p, s, v, k, g, b, r]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b, r),
+              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget],
             );
             const after = cpuTimes();
             const busyCores = (cpus().length * (after.busy - before.busy)) / (after.total - before.total);
@@ -475,7 +483,7 @@ const report = {
   deviceAdapters,
   ...(backend === 'webgl2' ? { glRenderers } : {}),
   viewport: { width: 1280, height: 720, devicePixelRatio: dpr },
-  plan: { backend, warmup, frames, zoom: zoomOption, edges: edgeStyles, nodes: nodeModes, hit, pick, edgeHit, gpu, parts: partsList, motion: motions, moving: movingList },
+  plan: { backend, warmup, frames, zoom: zoomOption, edges: edgeStyles, nodes: nodeModes, hit, pick, edgeHit, gpu, parts: partsList, motion: motions, moving: movingList, retarget },
   tickMs,
   control,
   rows,

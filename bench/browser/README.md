@@ -2984,8 +2984,10 @@ timed as `advance`, and turns its nodes and edges into scene records, timed as
 a 20 world unit move needs about a second to come to rest, so every retargeted
 spring is in flight on every frame. The row's `springs` reports how many
 frames, warm-up included, `advance` called settled, and how many retargets
-ran. Building a retarget's delta from the sway stands in for a layout's output
-and is not timed. `--moving` takes a share of the nodes, 1 by default, once
+ran. Building a retarget's delta from the sway stands in for a layout's output,
+timed as `target` since 2026-12-29. `--retarget=split` does what `DagrCanvas`
+does instead of one `apply`: it times a `prepare` once a frame has drawn, and a
+`commit` at the start of the next. `--moving` takes a share of the nodes, 1 by default, once
 per value: each retarget then moves only the first that many nodes in row
 order, a contiguous block as a local edit would move, and reroutes only the
 edges touching one of them, so the rest stay at rest on their first routes. The row's `springs` reports
@@ -6903,10 +6905,55 @@ and WebGL calls. Same machine, browsers and row, at zoom 1 and DPR 1 unless said
   first frame, at zoom 1 or `fit`.
 - **At DPR 2 WebKit still misses some ticks**: 9 intervals of 25 or 26 ms in 660
   frames at zoom 1 and 3 at `fit`, all after a retarget frame whose callback
-  took 18 or 19 ms.
+  took 18 or 19 ms. With the retarget split over two frames it misses none, in
+  [the next section](#webkits-retarget-frames-on-the-fallback-at-dpr-2-2026-12-29).
 
 What WebKit does while the main thread is blocked was not traced. Fallback
 timings recorded before this date were taken with the leak.
+
+### WebKit's retarget frames on the fallback at DPR 2 (2026-12-29)
+
+`tsk_e1c690c59573`, on the ticks still missed above, on main `7db98c7`. The
+profile retargeted with one `apply`, where `DagrCanvas` has
+[split it over two frames](#the-split-retarget-on-dagrcanvas-2026-12-27) since
+2026-12-27, so the profile now takes `--retarget=split`.
+
+```
+node bench/browser/frame-profile.mjs --browser=webkit --backend=webgl2 --motion=springs \
+  --sizes=10000 --edges=smooth --nodes=shapes --moving=1 --warmup=30 --frames=330 \
+  --zoom=1 --dpr=2 --retarget=split
+```
+
+The same Apple M4 and Playwright's WebKit 27.2, headed, `renderer.backend` as
+named, the WebGPU adapter not a fallback. A scratch copy kept each frame's times
+and shortened the still and control phases. Three runs a cell, one at a time in a
+changing order, 354 frames with warm-up and 11 or 12 retargets each, `busyCores`
+1.0 to 1.3. Missed ticks are intervals over 24 ms. Times are in milliseconds, a
+run's mean but for the longest:
+
+| Backend | Zoom | DPR | Retarget | Missed ticks | Frame that retargets | Longest | `apply` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WebGL2 | 1 | 2 | `apply` | 3, 4, 2 | 17.4 to 17.8 | 19 | 6.9 to 7.4 |
+| WebGL2 | fit | 2 | `apply` | 6, 3, 3 | 17.5 to 18.1 | 21 | 6.7 to 7.5 |
+| WebGL2 | 1 | 1 | `apply` | 0, 0, 0 | 16.8 to 17.3 | 19 | 6.5 to 6.8 |
+| WebGPU | 1 | 2 | `apply` | 0, 0, 0 | 16.8 to 17.6 | 20 | 6.6 to 6.7 |
+| WebGL2 | 1 | 2 | split | 0, 0, 0 | 13.3 to 13.6 | 15 | |
+| WebGL2 | fit | 2 | split | 0, 0, 0 | 13.3 to 13.7 | 15 | |
+| WebGPU | 1 | 2 | split | 0, 0, 0 | 13.3 to 14.0 | 15 | |
+
+- **Split, the row holds the tick.** Every miss with `apply` followed a retarget
+  frame. The frame that prepares takes 13.3 to 14.2 ms, and that includes 1.0 to
+  2.1 ms of `target`, which `DagrCanvas` does outside its frames. `DagrCanvas`
+  already splits, so nothing in the packages changed.
+- **The callback is barely longer at DPR 2.** It is about 0.7 ms longer than at
+  DPR 1, most of it in `apply`, and about 0.3 ms longer than on WebGPU. The
+  other steps do not separate on a clock of whole milliseconds.
+- **Its length alone does not explain the misses.** Callbacks of 17 to 20 ms
+  miss only on the fallback at DPR 2. What WebKit does after one there was not
+  traced.
+
+Not measured: `DagrCanvas` itself on the fallback, split at DPR 1, rich nodes on
+the fallback in WebKit, and other GPUs.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
