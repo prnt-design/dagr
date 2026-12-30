@@ -764,9 +764,14 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     under 900 MB. The growth is the profile page's own, from how its first
     seconds leave WebKit's collector, and one collection forced before the
     animation removes it. At zoom 1 and DPR 2 `DagrCanvas` misses a tick on 21 to
-    28 of 39 edits, whose 8.4 ms task does not fit beside a 13.7 ms frame. Next
-    on this machine: that edit frame. See
+    28 of 39 edits, whose 8.4 ms task does not fit beside a 13.7 ms frame. See
     [the runs](bench/browser/README.md#dagrcanvas-on-the-fallback-in-webkit-2026-12-30).
+  - `DagrCanvas` leaves a moving edge well out of view unshaped, 2026-12-30 UTC:
+    there, at zoom 1 and DPR 2, an ordinary frame is 6.4 to 6.6 ms from 13.5 to
+    13.6, and three runs of 19 edits missed no tick, from 8 to 14. Fitted,
+    nothing changes. Next on this machine: the same for the renderer's own
+    smooth groups, which the frame profile draws. See
+    [the edges](bench/browser/README.md#edges-out-of-view-left-unshaped-2026-12-30).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

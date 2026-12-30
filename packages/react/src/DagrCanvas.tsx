@@ -77,6 +77,7 @@ import {
   keyCommand, shapeEdgePath, visualViewportInset, wheelZoomFactor,
 } from '@prnt/dagr-render';
 import type {
+  Camera2D,
   EdgePathOptions,
   FrameInset,
   FrameScheduler,
@@ -574,6 +575,33 @@ function movingTolerance(zoom: number): number {
   return Math.max(0.5, 0.1 / zoom);
 }
 
+/**
+ * Whether no style can bring this route's path within half a view of what the
+ * camera shows. The half view is for a camera that `onFrame` moves before the draw.
+ *
+ * A path leaves its route's box only when smoothed, and then by at most half its
+ * longest segment, which the box's width plus height is never shorter than.
+ */
+function isFarFromView(points: SceneEdge['points'], view: WorldBounds): boolean {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const bulge = (maxX - minX + maxY - minY) / 2;
+  const slackX = bulge + (view.maxX - view.minX) / 2;
+  const slackY = bulge + (view.maxY - view.minY) / 2;
+  return (
+    maxX < view.minX - slackX || minX > view.maxX + slackX ||
+    maxY < view.minY - slackY || minY > view.maxY + slackY
+  );
+}
+
 /** A frame's worth of edges, dressed from the layout they came from. */
 function dressEdges(
   frame: readonly { readonly id: string; readonly points: SceneEdge['points'] }[],
@@ -661,15 +689,23 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
   const sceneEdgesRef = useRef<SceneEdge[] | null>(sceneEdges);
   sceneEdgesRef.current = sceneEdges;
 
-  const shapeEdges = useCallback((edges: readonly SceneEdge[], tolerance?: number): readonly SceneEdge[] => {
+  /** `moving` is the camera of a frame that the next one replaces, and is left out otherwise. */
+  const shapeEdges = useCallback((edges: readonly SceneEdge[], moving?: Camera2D): readonly SceneEdge[] => {
     const options = latest.current.edgePath;
     if (!options) return edges;
-    const shape = { ...options, tolerance: options.tolerance ?? tolerance };
-    return edges.map((edge) => ({ ...edge, points: shapeEdgePath(edge.points, shape) }));
+    const shape = { ...options, tolerance: options.tolerance ?? (moving && movingTolerance(moving.zoom)) };
+    const view = moving?.visibleWorldBounds();
+    // Out of view, an edge keeps its route's few points: shaping and uploading
+    // the path is most of what a frame costs, and nobody sees it.
+    return edges.map((edge) =>
+      view !== undefined && isFarFromView(edge.points, view)
+        ? edge
+        : { ...edge, points: shapeEdgePath(edge.points, shape) },
+    );
   }, []);
 
-  const drawEdges = useCallback((renderer: Renderer, edges: readonly SceneEdge[], tolerance?: number): void => {
-    const drawn = shapeEdges(edges, tolerance);
+  const drawEdges = useCallback((renderer: Renderer, edges: readonly SceneEdge[], moving?: Camera2D): void => {
+    const drawn = shapeEdges(edges, moving);
     drawnEdgesRef.current = drawn;
     renderer.setEdges(DEFAULT_EDGE_GROUP_ID, drawn);
   }, [shapeEdges]);
@@ -870,9 +906,9 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         current.renderer.setNodes(drawn);
         if (latest.current.groups?.length) current.groups.setNodes(drawn);
         syncTiers(drawn, frame.settled ? 'full' : 'step');
-        // The settled frame takes the default: nothing reshapes it on a zoom.
-        const tolerance = frame.settled ? undefined : movingTolerance(current.renderer.camera.zoom);
-        drawEdges(current.renderer, dressEdges(frame.edges, dressedEdgesRef.current), tolerance);
+        // The settled frame shapes every edge in full: nothing reshapes it on a pan or zoom.
+        const moving = frame.settled ? undefined : current.renderer.camera;
+        drawEdges(current.renderer, dressEdges(frame.edges, dressedEdgesRef.current), moving);
         // Before the draw, so a camera the caller moves from the sprung box
         // moves on this frame rather than on the next one.
         latest.current.onFrame?.(frame, current.renderer);

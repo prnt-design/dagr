@@ -63,3 +63,25 @@ it.each([
   else expect(moving!.length).toBe(settled!.length);
   expect(settled).toEqual(shapeEdgePath([settled![0]!, settled!.at(-1)!], { style: 'smooth' }));
 });
+it.each([
+  { gap: 100, shaped: true },
+  { gap: 5000, shaped: false },
+])('shapes a moving edge $gap world units out of view: $shaped, and the settled one always', async ({ gap, shaped }) => {
+  const graph = new Graph();
+  for (const id of ['a', 'b', 'c']) graph.addNode(id);
+  graph.addEdge('a', 'b'); graph.addEdge('a', 'c');
+  tree = await mount(<DagrCanvas graph={graph} config={{ defaultNodeSize: { width: 400, height: 40 } }}
+    animate fit={false} cameraLimits={false} edgePath={{ style: 'smooth' }} />);
+  await runFramesUntilIdle();
+  const renderer = lastRenderer();
+  const camera = renderer.camera;
+  camera.setZoom(1);
+  const right = Math.max(...(renderer.setEdges.mock.lastCall![1] as SceneEdge[]).flatMap((edge) => edge.points.map((p) => p.x)));
+  camera.setCenter({ x: right + gap + camera.frame.width / 2, y: 0 });
+  await flush(() => { graph.addNode('d'); graph.addEdge('a', 'd'); });
+  await runFramesUntilIdle();
+  const [moving, settled] = renderer.setEdges.mock.calls.slice(-2).map((call) => (call[1] as SceneEdge[])[0]!.points);
+  if (shaped) expect(moving!.length).toBe(settled!.length);
+  else expect(moving!.length).toBe(2);
+  expect(settled!.length).toBeGreaterThan(2);
+});
