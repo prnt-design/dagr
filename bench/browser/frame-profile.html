@@ -617,7 +617,7 @@
       // move's own cost.
       // `parts` draws the nodes, the edges or both, so a pass's GPU time can
       // be split between them by subtraction.
-      window.profile = async (count, warmup, frames, zoom, edgeStyle, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget) => {
+      window.profile = async (count, warmup, frames, zoom, edgeStyle, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget, smooth) => {
         const { group, bend } = EDGE_STYLES[edgeStyle];
         const drawNodes = parts === 'all' || parts === 'nodes';
         const drawEdges = parts === 'all' || parts === 'edges';
@@ -748,7 +748,13 @@
           const t1 = performance.now();
           if (drawNodes) renderer.setNodes(nodes);
           const t2 = performance.now();
-          if (drawEdges) renderer.setEdges('edges', edges);
+          if (drawEdges) {
+            renderer.setEdges(
+              'edges',
+              edges,
+              smooth === 'view' ? { smoothNear: renderer.camera.visibleWorldBounds() } : undefined,
+            );
+          }
           const t3 = performance.now();
           if (drawNodes) timings.setNodes = t2 - t1;
           if (drawEdges) timings.setEdges = t3 - t2;

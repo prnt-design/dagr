@@ -12,7 +12,8 @@
  * of the nodes and the edges touching them, so the edges at rest show what
  * `setEdges` saves by copying an unchanged route. `--retarget=split` spreads
  * each retarget over two frames, as `DagrCanvas` does, rather than one
- * `apply`. `--pick` adds GPU node picks,
+ * `apply`. `--smooth=view` leaves moving smooth edges out of view unsmoothed,
+ * through `smoothNear`. `--pick` adds GPU node picks,
  * one in flight at a time, through `Renderer.pickNode` (M4.8b), and
  * `--edge-hit` the CPU edge hit index over the drawn edges (M4.8b).
  * `--backend=webgl2` draws through the WebGL2 fallback instead. Evidence, not
@@ -27,7 +28,7 @@
  *   # [--sizes=1000,2500] [--edges=straight,dashed,smooth] [--nodes=shapes,rich]
  *   # [--zoom=fit|1] [--dpr=2] [--frames=300] [--warmup=60] [--hit] [--memory] [--headless]
  *   # [--gpu] [--parts=all,nodes,edges] [--motion=sway,springs] [--moving=1,0.1] [--pick] [--edge-hit]
- *   # [--retarget=apply|split] [--backend=webgpu|webgl2] [--browser=webkit]
+ *   # [--retarget=apply|split] [--smooth=all|view] [--backend=webgpu|webgl2] [--browser=webkit]
  * ```
  *
  * By default the page asks for `backend: 'webgpu'`, so a browser without an adapter fails
@@ -123,6 +124,12 @@ if (!RETARGETS.includes(retarget)) throw new Error(`--retarget takes ${RETARGETS
 if (retarget === 'split' && motions.join() !== 'springs') {
   throw new Error('--retarget=split chooses how springs are retargeted, so it takes only --motion=springs');
 }
+const SMOOTHS = ['all', 'view'];
+const smooth = option('smooth', 'all');
+if (!SMOOTHS.includes(smooth)) throw new Error(`--smooth takes ${SMOOTHS.join(', ')}, got ${smooth}`);
+if (smooth === 'view' && edgeStyles.join() !== 'smooth') {
+  throw new Error('--smooth=view chooses which curves are smoothed, so it takes only --edges=smooth');
+}
 if (partialMotion && motions.join() !== 'springs') {
   throw new Error('--moving chooses which springs are retargeted, so it takes only --motion=springs');
 }
@@ -162,6 +169,9 @@ if (memory && (gpu || partsList.join() !== 'all' || motions.join() !== 'sway' ||
   throw new Error(
     '--memory builds the whole scene and counts every buffer, so it takes none of --gpu, --parts, --motion and --moving',
   );
+}
+if (smooth === 'view' && memory) {
+  throw new Error('--smooth=view applies to timed frames, and --memory times none');
 }
 if (edgeHit && memory) {
   throw new Error('--edge-hit times the edge index per frame and has no --memory step');
@@ -418,8 +428,8 @@ for (const size of sizes) {
           for (const moving of movingList) {
             const before = cpuTimes();
             const run = await page.evaluate(
-              ([n, w, f, z, e, m, h, p, s, v, k, g, b, r]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b, r),
-              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget],
+              ([n, w, f, z, e, m, h, p, s, v, k, g, b, r, c]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b, r, c),
+              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget, smooth],
             );
             const after = cpuTimes();
             const busyCores = (cpus().length * (after.busy - before.busy)) / (after.total - before.total);
@@ -483,7 +493,7 @@ const report = {
   deviceAdapters,
   ...(backend === 'webgl2' ? { glRenderers } : {}),
   viewport: { width: 1280, height: 720, devicePixelRatio: dpr },
-  plan: { backend, warmup, frames, zoom: zoomOption, edges: edgeStyles, nodes: nodeModes, hit, pick, edgeHit, gpu, parts: partsList, motion: motions, moving: movingList, retarget },
+  plan: { backend, warmup, frames, zoom: zoomOption, edges: edgeStyles, nodes: nodeModes, hit, pick, edgeHit, gpu, parts: partsList, motion: motions, moving: movingList, retarget, smooth },
   tickMs,
   control,
   rows,

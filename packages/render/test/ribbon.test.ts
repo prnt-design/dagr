@@ -19,7 +19,7 @@ import {
   tessellateRibbons,
 } from '../src/ribbon.js';
 import type { RibbonDash, RibbonGeometry, RibbonRoute } from '../src/ribbon.js';
-import type { Vec2 } from '../src/types.js';
+import type { Vec2, WorldBounds } from '../src/types.js';
 
 /**
  * M4.5's arithmetic, executed.
@@ -818,6 +818,50 @@ describe('tessellateRibbons: reusing the previous build', () => {
 
     it.each([0, -1, Number.NaN])('rejects %s', (value) => {
       expect(() => build(value)).toThrow(RangeError);
+    });
+  });
+
+  describe('smoothing only near a view', () => {
+    const bent = route('a', [0, 0], [40, 30], [80, 0]);
+    const near = { minX: -10, minY: -10, maxX: 10, maxY: 10 };
+    const far = { minX: 5000, minY: 5000, maxX: 5100, maxY: 5100 };
+    const build = (smoothNear?: WorldBounds, previous?: RibbonGeometry, routes = [bent]): RibbonGeometry =>
+      tessellateRibbons(routes, { curve: 'smooth', smoothNear }, undefined, previous);
+    const unsmoothed = tessellateRibbons([bent]);
+
+    it('draws a route along its points only when its curve stays out of view', () => {
+      expect(sameBits(build(near), build())).toBe(true);
+      expect(sameBits(build(far), unsmoothed)).toBe(true);
+    });
+
+    it('smooths a route whose curve alone enters the view', () => {
+      const hump = route('hump', [0, 0], [10, 100], [110, 100], [120, 0]);
+      const top = Math.max(...smoothCentreline(hump.points, 0.1).map((point) => point.y));
+      expect(top).toBeGreaterThan(101);
+      const above = { minX: 0, minY: 100.5, maxX: 120, maxY: 200 };
+      expect(sameBits(build(above, undefined, [hump]), build(undefined, undefined, [hump]))).toBe(true);
+    });
+
+    it('smooths an unmoved route once it is near the view, or no view is given', () => {
+      const coarse = build(far);
+      const copied = build(far, coarse);
+      expect(copied.copiedVertices).toBe(coarse.vertexCount);
+      for (const previous of [coarse, copied]) {
+        expect(sameBits(build(near, previous), build())).toBe(true);
+        expect(sameBits(build(undefined, previous), build())).toBe(true);
+      }
+    });
+
+    it('copies an unmoved route that is already smooth, or that smoothing leaves alone', () => {
+      const smooth = build();
+      expect(build(far, smooth).copiedVertices).toBe(smooth.vertexCount);
+      const straight = [route('s', [0, 0], [40, 30])];
+      const drawn = build(far, undefined, straight);
+      expect(build(undefined, drawn, straight).copiedVertices).toBe(drawn.vertexCount);
+    });
+
+    it('rejects a view that is not finite', () => {
+      expect(() => build({ ...near, maxX: Number.NaN })).toThrow(/smoothNear\.maxX/);
     });
   });
 

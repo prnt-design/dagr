@@ -769,9 +769,14 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
   - `DagrCanvas` leaves a moving edge well out of view unshaped, 2026-12-30 UTC:
     there, at zoom 1 and DPR 2, an ordinary frame is 6.4 to 6.6 ms from 13.5 to
     13.6, and three runs of 19 edits missed no tick, from 8 to 14. Fitted,
-    nothing changes. Next on this machine: the same for the renderer's own
-    smooth groups, which the frame profile draws. See
+    nothing changes. See
     [the edges](bench/browser/README.md#edges-out-of-view-left-unshaped-2026-12-30).
+  - `setEdges` can do the same for the renderer's own smooth groups, 2026-12-30 UTC,
+    opt-in through `smoothNear`: at zoom 1 and DPR 2 with every node moving it takes
+    2.3 ms from 5.0 in Chrome 159 and 3 from 5 in WebKit 27.2 on WebGPU, and about
+    as much less on the WebGL2 fallback. Fitted, nothing is gained. Next on this
+    machine: why the steps beside it read longer. See
+    [the runs](bench/browser/README.md#the-renderers-own-edges-out-of-view-left-unsmoothed-2026-12-30).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
