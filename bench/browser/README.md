@@ -6955,8 +6955,9 @@ run's mean but for the longest:
   miss only on the fallback at DPR 2. What WebKit does after one there was not
   traced.
 
-Not measured: `DagrCanvas` itself on the fallback, split at DPR 1, and other
-GPUs. Rich nodes on the fallback in WebKit are in the next section.
+Not measured: split at DPR 1, and other GPUs. Rich nodes on the fallback in
+WebKit are in the next section, and `DagrCanvas` itself in
+[the one after](#dagrcanvas-on-the-fallback-in-webkit-2026-12-30).
 
 ### Rich nodes on the fallback in WebKit (2026-12-30)
 
@@ -7010,10 +7011,62 @@ by its own count, with a longest interval of 104 ms.
   1,255 frames, with one interval of 82 ms. Drawing the edges alone grows the heap
   as the whole row does, and the nodes alone do not.
 
-Why WebKit runs so few full collections there was not traced: at DPR 2 it does
-not, at DPR 1 or on WebGPU it does. A page cannot ask for one. Not measured:
-`DagrCanvas` itself, Safari, runs past 1,200 frames, a machine with more memory,
-and other GPUs.
+Why WebKit runs so few full collections there, and `DagrCanvas` itself, are in
+[the next section](#dagrcanvas-on-the-fallback-in-webkit-2026-12-30). A page
+cannot ask for a collection. Not measured: Safari, runs past 1,200 frames, a
+machine with more memory, and other GPUs.
+
+### DagrCanvas on the fallback in WebKit (2026-12-30)
+
+`tsk_c46e6ae1c523`, whether `DagrCanvas` grows the way the row above does, on main
+`0fd520a` with nothing changed. **It does not.** Moving edges leave garbage in
+both, but WebKit collects it on `DagrCanvas` and not on the profile page, because
+of how that page starts.
+
+The same Apple M4 and WebKit 27.2, headed, one run at a time at 1-minute loads of
+1.6 to 2.7. The scratch page of
+[the split retarget](#the-split-retarget-on-dagrcanvas-2026-12-27), 9,887 smooth
+edges and no node content, with an edit every 30 frames, so every node below the
+first layer is always moving. The fallback was reached by hiding `navigator.gpu`,
+and `renderer.backend` was as named. 1,196 frames a run, the page process's
+`footprint` read every 1 to 2 s, a missed tick an interval over 24 ms:
+
+| Backend | DPR | Zoom | Runs | Highest footprint | Last footprint | Full collections | Missed | Longest interval, ms |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| WebGL2 | 2 | 1 | 3 | 853 to 895 MB | 401 to 443 MB | 25, 25, 26 | 21, 27, 30 | 29 to 32 |
+| WebGL2 | 2 | fit | 1 | 675 MB | 581 MB | 23 | 2 | 25 |
+| WebGL2 | 1 | 1 | 1 | 623 MB | 560 MB | 31 | 5 | 29 |
+| WebGPU | 2 | 1 | 1 | 657 MB | 539 MB | 37 | 7 | 27 |
+
+- **Its misses are the edits.** All but two of these 92 are the interval an edit
+  falls in. At zoom 1 and DPR 2 on the fallback an edit's own task takes 8.4 ms
+  and a frame 13.6 to 13.8, which do not fit one tick together. With 13,170 edges
+  a frame takes 18.7 ms and 91 were missed in one run, the longest 42 ms, but its
+  footprint still stayed under 840 MB.
+- **Why the profile page grows.** WebKit starts a full collection from a timer
+  whose delay is divided by the share of the heap the last full one freed, and
+  counts that share as zero when the heap came out larger
+  (`GCActivityCallback::deathRate`, read in WebKit's main branch, not 27.2's). The
+  profile page's first, about 1 s in and before anything moves, goes from 99 to
+  311 MB at DPR 2, so by that code the timer never starts. `DagrCanvas`'s goes
+  from 360 to 332, and on WebGPU the profile page's goes from 362 to 325.
+- **One collection before the animation is enough.** The profile page's rich row at
+  zoom 1 and DPR 2, 1,255 frames, with and without a single `requestGC` just after
+  its first full collection:
+
+| Collection forced | Runs | Highest footprint | Last footprint | Missed | Longest interval, ms |
+| --- | --- | --- | --- | --- | --- |
+| none | 2 | 2,105 and 2,252 MB | 2,091 and 2,244 MB | 7, 7 | 92 and 96 |
+| once | 3 | 1,071 to 1,462 MB | 590 to 757 MB | 0, 0, 0 | 23 to 24 |
+
+- **Spare time in the frame is not the reason.** WebKit also collects in the time a
+  frame leaves over, but `DagrCanvas` with 13,170 edges leaves none and still had
+  33 full collections.
+
+So nothing in the packages changed. A page whose first full collection leaves a
+larger heap could still grow this way with `DagrCanvas` in it. In all eleven
+`DagrCanvas` pages opened here it left a smaller one. Not measured: Safari, node
+content on `DagrCanvas`, other graphs, and other GPUs.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
