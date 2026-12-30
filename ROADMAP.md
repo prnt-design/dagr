@@ -753,8 +753,14 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
   - At DPR 2 WebKit still missed 2 to 6 ticks a run there, 2026-12-29 UTC, all
     after the profile's one-frame retarget. With the retarget split over two
     frames, as `DagrCanvas` does, it missed none at zoom 1 or `fit` in three runs
-    a cell. See
+    of 354 frames a cell. See
     [the retarget frames](bench/browser/README.md#webkits-retarget-frames-on-the-fallback-at-dpr-2-2026-12-29).
+  - With rich nodes there, 2026-12-30 UTC on main `5c32157`: no missed tick at
+    DPR 1. At DPR 2 every run of 1,200 frames missed 3 to 7, one of them 70 to
+    80 ms, 16 to 18 s in, and plain shapes do the same. WebKit leaves the edges'
+    garbage uncollected until the machine runs out of free memory. Next on this
+    machine: whether `DagrCanvas` does it too, and leaving less garbage. See
+    [the long runs](bench/browser/README.md#rich-nodes-on-the-fallback-in-webkit-2026-12-30).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

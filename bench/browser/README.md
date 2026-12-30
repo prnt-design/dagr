@@ -6805,9 +6805,9 @@ time, three rounds of the four cells, with one WebGPU run (`webgpu`, adapter
   2026-11-15 runs started at loads of 2.8 to 5.0 and recorded no `busyCores`, and
   they passed `--enable-webgpu-developer-features`, which these do not.
 
-Not measured: this row under load, the fallback with rich nodes in WebKit, and
-the NVIDIA and AMD machines. The fallback without rich nodes is in the next
-section.
+Not measured: this row under load, and the NVIDIA and AMD machines. The fallback
+without rich nodes is in the next section, and with them in WebKit
+[further down](#rich-nodes-on-the-fallback-in-webkit-2026-12-30).
 
 ### Plain shapes with smooth edges on the WebGL2 fallback, rerun (2026-12-29)
 
@@ -6905,7 +6905,7 @@ and WebGL calls. Same machine, browsers and row, at zoom 1 and DPR 1 unless said
   first frame, at zoom 1 or `fit`.
 - **At DPR 2 WebKit still misses some ticks**: 9 intervals of 25 or 26 ms in 660
   frames at zoom 1 and 3 at `fit`, all after a retarget frame whose callback
-  took 18 or 19 ms. With the retarget split over two frames it misses none, in
+  took 18 or 19 ms. With the retarget split over two frames it misses none in 354, in
   [the next section](#webkits-retarget-frames-on-the-fallback-at-dpr-2-2026-12-29).
 
 What WebKit does while the main thread is blocked was not traced. Fallback
@@ -6941,10 +6941,13 @@ run's mean but for the longest:
 | WebGL2 | fit | 2 | split | 0, 0, 0 | 13.3 to 13.7 | 15 | |
 | WebGPU | 1 | 2 | split | 0, 0, 0 | 13.3 to 14.0 | 15 | |
 
-- **Split, the row holds the tick.** Every miss with `apply` followed a retarget
-  frame. The frame that prepares takes 13.3 to 14.2 ms, and that includes 1.0 to
-  2.1 ms of `target`, which `DagrCanvas` does outside its frames. `DagrCanvas`
-  already splits, so nothing in the packages changed.
+- **Split, the row holds the tick for these 354 frames.** Past about 700 it does
+  not, for a reason of its own, in
+  [the next section](#rich-nodes-on-the-fallback-in-webkit-2026-12-30). Every
+  miss with `apply` followed a retarget frame. The frame that prepares takes 13.3
+  to 14.2 ms, and that includes 1.0 to 2.1 ms of `target`, which `DagrCanvas`
+  does outside its frames. `DagrCanvas` already splits, so nothing in the
+  packages changed.
 - **The callback is barely longer at DPR 2.** It is about 0.7 ms longer than at
   DPR 1, most of it in `apply`, and about 0.3 ms longer than on WebGPU. The
   other steps do not separate on a clock of whole milliseconds.
@@ -6952,8 +6955,65 @@ run's mean but for the longest:
   miss only on the fallback at DPR 2. What WebKit does after one there was not
   traced.
 
-Not measured: `DagrCanvas` itself on the fallback, split at DPR 1, rich nodes on
-the fallback in WebKit, and other GPUs.
+Not measured: `DagrCanvas` itself on the fallback, split at DPR 1, and other
+GPUs. Rich nodes on the fallback in WebKit are in the next section.
+
+### Rich nodes on the fallback in WebKit (2026-12-30)
+
+`tsk_612f7baa27fd`, the row above with rich nodes, on main `5c32157` with nothing
+changed.
+
+```
+node bench/browser/frame-profile.mjs --browser=webkit --backend=webgl2 --motion=springs \
+  --sizes=10000 --edges=smooth --nodes=rich --moving=1 --frames=1200 \
+  --zoom=1 --dpr=2 --retarget=split
+```
+
+The same Apple M4 (16 GB) and Playwright's WebKit 27.2, headed, `renderer.backend`
+as named, the WebGPU adapter not a fallback. As above, a scratch copy kept each
+frame's times and shortened the still and control phases, and a missed tick is an
+interval over 24 ms. Runs went one at a time, at 1-minute loads of 1.5 to 3.6 and
+`busyCores` 1.1 to 1.7. Each run has 625 or 1,255 frames with warm-up, less the
+first five. Times are in milliseconds, a run's mean but for the longest interval:
+
+| Zoom | DPR | Missed, 625 frames | Missed, 1,255 frames | Longest interval, 1,255 frames | Ordinary frame, 1,255 frames | Frame that prepares, 1,255 frames |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 1 | 0, 0, 0 | 0, 0, 0 | 21 to 23 | 10.6 to 10.7 | 14.4 to 14.7 |
+| 1 | 2 | 0, 0, 0 | 5, 6, 3, 7 | 70 to 80 | 12.2 to 12.7 | 16.9 to 17.3 |
+| fit | 1 | 0, 0, 0 | 0, 0, 0 | 21 | 10.2 to 10.4 | 14.1 to 14.2 |
+| fit | 2 | 0, 0, 0 | 6, 6, 5 | 70 to 75 | 11.8 to 11.9 | 16.3 to 16.7 |
+
+On WebGPU one 625-frame run a cell, and two of 1,255 at zoom 1 and DPR 2, missed
+none. The command above, unmodified, missed 0.8%
+by its own count, with a longest interval of 104 ms.
+
+- **At DPR 1 the row holds the tick. At DPR 2 it does for about 11 s**, then has
+  one interval of 70 to 80 ms at 16 to 18 s and a few of 25 to 40 ms around it.
+- **No one step is responsible.** The long interval is 49 to 63 ms spent inside
+  whichever step was running: `advance`, `input`, `setNodes`, `setEdges` or
+  `render`.
+- **It comes as the machine runs out of free memory.** The page process's
+  `footprint` grew from 472 MB to 2,394 MB in 20 s, and the interval came as free
+  pages ran out and macOS began compressing. On WebGPU it stayed at 395 to 464 MB,
+  and on the fallback at DPR 1 at 452 to 711 MB. The GPU process stayed flat in
+  all three.
+- **The memory is garbage, not a leak.** WebKit's own log (`__XPC_JSC_logGC=1`)
+  shows its partial collections each leaving about 90 MB more behind, by its own
+  count, which only a full collection frees. In a 1,200-frame run it ran 1 full
+  collection on the fallback at DPR 2, 32 at DPR 1 and 42 on WebGPU. One forced
+  through Playwright's `requestGC` after 100 or 400 frames left about 330 MB
+  either way. No pause for collection passed 7 ms, so the long interval is not one.
+- **Collecting it removes the interval.** With a full collection forced every 4 s,
+  two runs stayed under 710 MB, and at 364 to 413 MB after the first one. They
+  missed one tick each, of 25 ms, and an ordinary frame took 11.0 to 11.3 ms.
+- **Rich nodes are not the cause.** Plain shapes at zoom 1 and DPR 2 missed 4 in
+  1,255 frames, with one interval of 82 ms. Drawing the edges alone grows the heap
+  as the whole row does, and the nodes alone do not.
+
+Why WebKit runs so few full collections there was not traced: at DPR 2 it does
+not, at DPR 1 or on WebGPU it does. A page cannot ask for one. Not measured:
+`DagrCanvas` itself, Safari, runs past 1,200 frames, a machine with more memory,
+and other GPUs.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
