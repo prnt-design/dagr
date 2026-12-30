@@ -7068,6 +7068,51 @@ larger heap could still grow this way with `DagrCanvas` in it. In all eleven
 `DagrCanvas` pages opened here it left a smaller one. Not measured: Safari, node
 content on `DagrCanvas`, other graphs, and other GPUs.
 
+### Edges out of view left unshaped (2026-12-30)
+
+`tsk_2d696ceda2f4`, the edit frames that missed in
+[the section above](#dagrcanvas-on-the-fallback-in-webkit-2026-12-30). At zoom 1
+nearly all of the 9,887 edges are out of view, and `DagrCanvas` smoothed and
+uploaded every one on every frame. On a frame that is still moving, an edge more
+than half a view outside what the camera shows now keeps its route's points. The
+settled frame shapes every edge, as before.
+
+The same Apple M4, WebKit 27.2 and scratch page, headed, DPR 2, on main `703f605`,
+with a timer around each step. An edit every 30 frames, one run at a time in the
+order main, new, new, main, main, new on the fallback at zoom 1, main then new on
+WebGPU, and main, new, new, main at `fit`, at 1-minute loads of 1.5 to 1.9. Mean
+ms, one per run; ordinary frames are the sixth to the nineteenth after an edit:
+
+| Backend, zoom | Build | Path shaping | `setEdges` | `render` | Ordinary frame | Edit's own task | Missed ticks |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| WebGL2, 1 | main | 3.2, 3.2, 3.2 | 4.6, 4.6, 4.7 | 0.9 to 1.0 | 13.5, 13.6, 13.5 | 8.3, 8.9, 8.4 | 11, 14, 8 of 596 |
+| WebGL2, 1 | this one | 0.4, 0.4, 0.3 | 1.5, 1.5, 1.5 | 0.3 to 0.4 | 6.4, 6.6, 6.5 | 10.2, 10.2, 10.2 | 0, 0, 0 of 596 |
+| WebGPU, 1 | main | 3.2 | 4.6 | 1.4 | 12.8 | 6.8 | 1 of 396 |
+| WebGPU, 1 | this one | 0.4 | 1.5 | 0.3 | 6.4 | 8.6 | 0 of 396 |
+| WebGL2, `fit` | main | 2.3, 2.4 | 3.1, 3.1 | 0.6 | 9.7, 9.8 | 9.0, 9.3 | 1, 0 of 296 |
+| WebGL2, `fit` | this one | 2.4, 2.4 | 3.1, 3.1 | 0.6 | 9.9, 9.8 | 9.4, 9.3 | 1, 0 of 296 |
+
+- **The edit and the frame it lands in now fit one tick.** Of main's 33 misses on
+  the fallback at zoom 1, 32 were on an edit. That frame went from 12.9 to 13.2 ms
+  down to 6.6 to 6.7.
+- **The edit's own task reads about 1.3 to 2 ms longer at zoom 1.** Nothing in it
+  changed, and why was not traced.
+- **Fitted, nothing is out of view and nothing is gained.** The check does not
+  separate from the runs without it.
+- **What is left of the frame** at zoom 1 is `setEdges` 1.5 ms, `advance` 1.2 to
+  1.5, `setNodes` 1.3, and the camera limits, `dressNodes` and `dressEdges` 0.4 to
+  0.7 each. The frame that prepares an edit adds 1.8 to 2.1 ms, and the one that
+  commits it 2.3 to 2.4.
+
+A smoothed path can leave its route's box, by at most half its longest segment. The
+check allows for that, and 300,000 random routes left theirs by at most 0.06 of the
+box's width plus height, against the 0.5 allowed. A camera that `onFrame` moves by more
+than half a view shows unsmoothed edges for one frame.
+
+Not measured: Chrome, Safari, DPR 1, zooms between, node content, other graphs,
+and the NVIDIA and AMD machines. The frame profile draws a renderer group with
+`curve: 'smooth'`, which this does not touch.
+
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
 `tsk_ad4b7ce0d93b`, the matrix's smaller sizes. The rows
