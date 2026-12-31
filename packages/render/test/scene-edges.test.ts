@@ -124,6 +124,16 @@ it('flattens a curve coarser for one call, and in full on the next', () => {
   expect(vertices()).toBe(full);
 });
 
+it('leaves a curve out of view unsmoothed for one call, and smooths it on the next', () => {
+  const scene = new SceneEdges(groups());
+  const bent = [edge('e', [{ x: 0, y: 0 }, { x: 40, y: 30 }, { x: 80, y: 0 }])];
+  const vertices = (): number => scene.meshes[1]!.geometry.getIndex()!.count;
+  scene.setEdges(OVERLAY, bent, { smoothNear: { minX: 5000, minY: 0, maxX: 5100, maxY: 100 } });
+  const unsmoothed = vertices();
+  scene.setEdges(OVERLAY, bent);
+  expect(vertices()).toBeGreaterThan(unsmoothed);
+});
+
 describe('SceneEdges', () => {
   it('builds one mesh per group, in declaration order', () => {
     // The order IS the layering: the renderer adds these to the scene in this

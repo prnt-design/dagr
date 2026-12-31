@@ -7111,7 +7111,49 @@ than half a view shows unsmoothed edges for one frame.
 
 Not measured: Chrome, Safari, DPR 1, zooms between, node content, other graphs,
 and the NVIDIA and AMD machines. The frame profile draws a renderer group with
-`curve: 'smooth'`, which this does not touch.
+`curve: 'smooth'`, which this does not touch; see
+[the next section](#the-renderers-own-edges-out-of-view-left-unsmoothed-2026-12-30).
+
+### The renderer's own edges out of view left unsmoothed (2026-12-30)
+
+`tsk_5e3609cb96ff`, [the section above](#edges-out-of-view-left-unshaped-2026-12-30)
+for a group with `curve: 'smooth'`, which is what `frame-profile.html` draws.
+`setEdges` now takes `smoothNear`, world bounds: an edge whose curve cannot enter
+them is drawn along its route's points. A later call without it, or with bounds
+nearer the edge, smooths the edge again, moved or not. `--smooth=view` passes the
+camera's visible bounds on every moving frame, and the default, `all`, passes
+nothing, so rows stay comparable with the earlier ones.
+
+```
+node bench/browser/frame-profile.mjs --motion=springs --retarget=split \
+  --sizes=10000 --edges=smooth --frames=300 --warmup=30 --zoom=1 --dpr=2 --smooth=view
+```
+
+The Apple M4, headed, 13,169 edges, every node moving, shapes only, both modes from
+one build on main `dd106a4`, one run at a time with the order of the modes
+alternating, at 1-minute loads of 1.5 to 3.4. `renderer.backend` was the one asked
+for, on no fallback adapter, in every run. `setEdges` in ms as median / p95, one per
+run. WebKit's clock reads whole milliseconds:
+
+| Browser | Backend, zoom | `--smooth=all` | `--smooth=view` |
+| --- | --- | --- | --- |
+| Chrome 159 | WebGPU, 1 | 5.0 / 5.8, 5.0 / 5.8, 5.0 / 5.8 | 2.3 / 3.4, 2.3 / 3.4, 2.3 / 3.4 |
+| Chrome 159 | WebGL2, 1 | 4.6 / 5.8, 4.6 / 5.6 | 2.2 / 3.3, 2.2 / 3.3 |
+| Chrome 159 | WebGPU, `fit` | 5.0 / 5.8, 5.0 / 5.8 | 5.1 / 6.0, 5.1 / 6.0 |
+| WebKit 27.2 | WebGPU, 1 | 5 / 6, 5 / 6, 5 / 6 | 3 / 4, 3 / 4, 3 / 4 |
+| WebKit 27.2 | WebGL2, 1 | 5 / 6, 5 / 6 | 3 / 3, 3 / 3 |
+| WebKit 27.2 | WebGPU, `fit` | 5 / 6, 5 / 6 | 5 / 6, 5 / 6 |
+
+- **At zoom 1 `setEdges` takes about half as long in Chrome.** No run in either mode
+  missed a tick, so this is headroom rather than a row that newly holds.
+- **Fitted, nothing is out of view,** and the check costs about 0.1 ms in Chrome.
+- **Steps the option does not touch read longer beside it.** At zoom 1 in Chrome on
+  WebGPU, `advance` went from 0.8 ms to 0.9 to 1.0 and `commit` from 3.5 to 3.8 up to
+  4.2 to 4.4. The edit's own task on `DagrCanvas` did the same in the section above.
+  Why was not traced.
+
+Not measured: DPR 1, zooms between, rich nodes, other graphs, Safari, and the
+NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 

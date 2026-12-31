@@ -11,7 +11,7 @@ import type {
   RibbonSizeHint,
   RibbonStyle,
 } from './ribbon.js';
-import type { GpuResource, Vec2 } from './types.js';
+import type { GpuResource, Vec2, WorldBounds } from './types.js';
 import { requireAtLeast, requireFinite } from './validate.js';
 
 /**
@@ -89,6 +89,17 @@ export interface SetEdgesOptions {
    * edges again, so what was too small to see would show.
    */
   readonly minFlattenToleranceWorld?: number | undefined;
+
+  /**
+   * The part of the world a `'smooth'` group's curves are wanted in, in WORLD
+   * units. An edge whose curve cannot enter it is drawn along its points instead,
+   * and a polyline group ignores it.
+   *
+   * For the frames of an animation, where `camera.visibleWorldBounds()` leaves out
+   * every edge nobody sees. Leave it out on the settled frame: a later pan does not
+   * smooth the edges again.
+   */
+  readonly smoothNear?: WorldBounds | undefined;
 }
 
 /** One draw group: an id, how its edges are drawn, and the curve they take. */
@@ -393,7 +404,11 @@ class EdgeGroup implements GpuResource {
     const spare = this.#spare?.deref();
     const tessellated = tessellateRibbons(
       edges,
-      { curve: this.#curve, minFlattenToleranceWorld: options?.minFlattenToleranceWorld },
+      {
+        curve: this.#curve,
+        minFlattenToleranceWorld: options?.minFlattenToleranceWorld,
+        smoothNear: options?.smoothNear,
+      },
       this.#sizeHint,
       this.#previous,
       spare?.geometry,

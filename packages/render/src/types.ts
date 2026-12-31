@@ -162,8 +162,9 @@ export interface Renderer {
    * the same id, is copied from that build rather than tessellated again, so a
    * frame in which only some edges move pays the tessellation for those.
    *
-   * While a `'smooth'` group moves at a low zoom, `options` can flatten its curves
-   * no finer than the zoom shows. See {@link SetEdgesOptions}.
+   * While a `'smooth'` group moves, `options` can flatten its curves no finer than
+   * the zoom shows, and leave the ones out of view unsmoothed. See
+   * {@link SetEdgesOptions}.
    *
    * Throws a `RangeError` naming a group that was never declared.
    */

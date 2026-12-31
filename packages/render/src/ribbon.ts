@@ -1,6 +1,6 @@
 import { fillCoverage } from './sdf.js';
 import type { Arith } from './sdf.js';
-import type { Vec2 } from './geometry.js';
+import type { Vec2, WorldBounds } from './geometry.js';
 import { requireAtLeast, requireFinite, requirePositive } from './validate.js';
 
 /**
@@ -311,6 +311,13 @@ export interface RibbonOptions {
    * drawn at a zoom where the usual tolerance is far below a pixel.
    */
   readonly minFlattenToleranceWorld?: number | undefined;
+
+  /**
+   * The part of the world `'smooth'` is wanted in: a route whose curve cannot
+   * enter it is drawn along its points instead. For a frame the next one replaces,
+   * where most routes are out of view.
+   */
+  readonly smoothNear?: WorldBounds | undefined;
 }
 
 /**
@@ -424,7 +431,8 @@ export interface RibbonGiven {
   readonly starts: readonly number[];
   /**
    * The tolerance route `i` was flattened to when
-   * {@link RibbonOptions.minFlattenToleranceWorld} made it coarser, or 0.
+   * {@link RibbonOptions.minFlattenToleranceWorld} made it coarser, infinity when
+   * {@link RibbonOptions.smoothNear} left it unsmoothed, or 0.
    */
   readonly coarsened: readonly number[];
 }
@@ -1529,10 +1537,18 @@ function requireRibbonOptions(options: RibbonOptions | undefined): {
   /** Absolute world units, or undefined to take the relative default per route. */
   readonly flattenToleranceWorld: number | undefined;
   readonly minFlattenToleranceWorld: number;
+  readonly smoothNear: WorldBounds | undefined;
 } {
   const curve = options?.curve ?? 'polyline';
   if (curve !== 'polyline' && curve !== 'smooth') {
     throw new RangeError(`options.curve has to be "polyline" or "smooth", got ${String(curve)}`);
+  }
+  const smoothNear = options?.smoothNear;
+  if (smoothNear !== undefined) {
+    requireFinite(smoothNear.minX, 'options.smoothNear.minX');
+    requireFinite(smoothNear.minY, 'options.smoothNear.minY');
+    requireFinite(smoothNear.maxX, 'options.smoothNear.maxX');
+    requireFinite(smoothNear.maxY, 'options.smoothNear.maxY');
   }
   return {
     smooth: curve === 'smooth',
@@ -1545,7 +1561,34 @@ function requireRibbonOptions(options: RibbonOptions | undefined): {
       options?.minFlattenToleranceWorld === undefined
         ? 0
         : requirePositive(options.minFlattenToleranceWorld, 'options.minFlattenToleranceWorld'),
+    smoothNear,
   };
+}
+
+/**
+ * Whether the smooth curve through these points cannot enter `view`.
+ *
+ * A centripetal span's inner control points are each within two thirds of its
+ * chord of an end, and together weigh at most three quarters, so the curve leaves
+ * the points' box by at most half the longest chord. The box's width plus height
+ * is never shorter than that chord.
+ */
+function curveStaysOutside(points: readonly Vec2[], view: WorldBounds): boolean {
+  let minX = Infinity;
+  let minY = Infinity;
+  let maxX = -Infinity;
+  let maxY = -Infinity;
+  for (const { x, y } of points) {
+    minX = Math.min(minX, x);
+    minY = Math.min(minY, y);
+    maxX = Math.max(maxX, x);
+    maxY = Math.max(maxY, y);
+  }
+  const bulge = (maxX - minX + maxY - minY) / 2;
+  return (
+    maxX + bulge < view.minX || minX - bulge > view.maxX ||
+    maxY + bulge < view.minY || minY - bulge > view.maxY
+  );
 }
 
 /**
@@ -1585,9 +1628,10 @@ function requireRibbonOptions(options: RibbonOptions | undefined): {
  * from it rather than tessellated again, which is the same result: a route's
  * vertices depend on nothing but its own points and the options. A scene in
  * which only some edges move then walks only those. Only
- * {@link RibbonOptions.minFlattenToleranceWorld} may differ between the two
- * calls: a route left coarser than this call allows is tessellated again, and a
- * finer one is copied as it is.
+ * {@link RibbonOptions.minFlattenToleranceWorld} and
+ * {@link RibbonOptions.smoothNear} may differ between the two calls: a route left
+ * coarser than this call allows is tessellated again, and a finer one is copied
+ * as it is.
  * @param spare An earlier build that nothing reads any more, not `previous`,
  * whose buffers this one may overwrite when they are about the size it needs.
  * At 10,000 smooth nodes a tessellation's arrays are about 10 MB, and allocating them
@@ -1639,11 +1683,15 @@ export function tessellateRibbons(
   for (const route of routes) {
     let reused: RibbonRange | undefined;
     let coarser = 0;
+    const unsmoothed =
+      resolved.smooth &&
+      resolved.smoothNear !== undefined &&
+      curveStaysOutside(route.points, resolved.smoothNear);
     if (previous !== undefined) {
       const before = previousRoute(previous, position, route.id, byId);
       if (
         before !== undefined &&
-        previous.given.coarsened[before]! <= resolved.minFlattenToleranceWorld &&
+        previous.given.coarsened[before]! <= (unsmoothed ? Infinity : resolved.minFlattenToleranceWorld) &&
         givenBefore(previous.given, before, route.points)
       ) {
         reused = previous.ranges[before];
@@ -1678,7 +1726,10 @@ export function tessellateRibbons(
       const field = `route "${route.id}"`;
       cleanGivenCentreline(route.points, field, cleaned, record);
       let centreline = cleaned;
-      if (resolved.smooth && cleaned.length >= 2) {
+      if (unsmoothed) {
+        // Smoothing leaves a route of two points as it is.
+        coarser = cleaned.length > 2 ? Infinity : 0;
+      } else if (resolved.smooth && cleaned.length >= 2) {
         coarser = smoothInto(
           cleaned,
           resolved.flattenToleranceWorld,
