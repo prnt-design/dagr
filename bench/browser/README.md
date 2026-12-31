@@ -7096,7 +7096,8 @@ ms, one per run; ordinary frames are the sixth to the nineteenth after an edit:
   the fallback at zoom 1, 32 were on an edit. That frame went from 12.9 to 13.2 ms
   down to 6.6 to 6.7.
 - **The edit's own task reads about 1.3 to 2 ms longer at zoom 1.** Nothing in it
-  changed, and why was not traced.
+  changed. The frame profile's steps do the same beside less work, for the reason
+  [found there](#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31); this page was not rerun.
 - **Fitted, nothing is out of view and nothing is gained.** The check does not
   separate from the runs without it.
 - **What is left of the frame** at zoom 1 is `setEdges` 1.5 ms, `advance` 1.2 to
@@ -7150,10 +7151,61 @@ run. WebKit's clock reads whole milliseconds:
 - **Steps the option does not touch read longer beside it.** At zoom 1 in Chrome on
   WebGPU, `advance` went from 0.8 ms to 0.9 to 1.0 and `commit` from 3.5 to 3.8 up to
   4.2 to 4.4. The edit's own task on `DagrCanvas` did the same in the section above.
-  Why was not traced.
+  See [why](#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31).
 
 Not measured: DPR 1, zooms between, rich nodes, other graphs, Safari, and the
 NVIDIA and AMD machines.
+
+### Why the steps beside a shorter setEdges read longer (2026-12-31)
+
+`tsk_1eefdcecb8c7`. The steps `smoothNear` does not touch read longer because the
+frame has less work in it, not because the option gives them any. `--spin=2.8` shows
+it: every animated frame ends with a 2.8 ms busy-wait, about what `--smooth=view`
+saves, outside every timed step and touching no dagr data.
+
+```
+node bench/browser/frame-profile.mjs --motion=springs --retarget=split --sizes=10000 \
+  --edges=smooth --frames=600 --warmup=30 --zoom=1 --dpr=2 --smooth=view --spin=2.8
+```
+
+The Apple M4, headed, on main `2632a49` plus the option, WebGPU and no fallback
+adapter in every run, one run at a time with the order of the modes reversed in the
+second round, at 1-minute loads of 1.5 to 3.0. Mean ms, one per run. `target`,
+`prepare` and `commit` are averaged over a run's 21 or 22 retargets:
+
+| Browser | Step | `all` | `all`, spin | `view` | `view`, spin |
+| --- | --- | --- | --- | --- | --- |
+| Chrome 159 | `input` | 0.50, 0.51, 0.49 | 0.48, 0.47, 0.47 | 0.66, 0.68, 0.62 | 0.52, 0.55, 0.54 |
+| Chrome 159 | `setNodes` | 1.12, 1.13, 1.11 | 1.06, 1.04, 1.06 | 1.36, 1.34, 1.26 | 1.20, 1.24, 1.24 |
+| Chrome 159 | `setEdges` | 5.05, 5.07, 5.03 | 4.73, 4.81, 4.92 | 2.51, 2.49, 2.41 | 2.19, 2.22, 2.21 |
+| Chrome 159 | `target` | 1.09, 1.02, 1.05 | 1.07, 1.05, 0.96 | 1.40, 1.37, 1.46 | 1.20, 1.16, 1.16 |
+| Chrome 159 | `advance` | 0.79, 0.82, 0.83 | 0.78, 1.22, 1.32 | 1.01, 1.00, 1.68 | 1.29, 0.87, 0.86 |
+| Chrome 159 | `prepare` | 2.46, 2.49, 2.37 | 2.35, 2.89, 3.13 | 3.06, 2.94, 3.71 | 2.90, 2.46, 2.52 |
+| Chrome 159 | `commit` | 3.60, 3.56, 3.67 | 3.35, 3.81, 3.78 | 4.29, 4.33, 5.03 | 4.55, 4.01, 3.78 |
+| WebKit 27.2 | `input` | 0.58, 0.54, 0.50 | 0.50, 0.53, 0.49 | 0.63, 0.63, 0.64 | 0.54, 0.54, 0.54 |
+| WebKit 27.2 | `setNodes` | 1.06, 1.03, 1.04 | 1.02, 1.04, 1.02 | 1.17, 1.23, 1.18 | 1.06, 1.04, 1.05 |
+| WebKit 27.2 | `setEdges` | 5.03, 5.04, 5.03 | 4.96, 4.98, 4.95 | 3.01, 3.01, 3.05 | 2.71, 2.73, 2.77 |
+| WebKit 27.2 | `target` | 1.45, 1.45, 1.35 | 1.55, 1.50, 1.42 | 1.65, 1.75, 1.84 | 1.30, 1.30, 1.65 |
+| WebKit 27.2 | `advance` | 1.36, 1.33, 1.33 | 1.29, 1.37, 1.38 | 1.66, 1.55, 1.71 | 1.43, 1.62, 1.41 |
+| WebKit 27.2 | `prepare` | 2.60, 2.55, 2.70 | 2.60, 2.55, 2.63 | 3.00, 3.05, 3.00 | 2.70, 2.70, 2.45 |
+| WebKit 27.2 | `commit` | 3.40, 4.05, 3.75 | 3.90, 3.70, 3.75 | 4.30, 4.35, 4.70 | 4.15, 4.05, 3.85 |
+
+- **Spinning gives most of the time back.** `input`, `setNodes` and `target` read
+  longer with `view` in every run of both browsers. With the spin they are back
+  level with `all` in WebKit, bar one `target`, and most of the way in Chrome.
+- **So `smoothNear` has nothing to fix.** When two rows differ in how much work a
+  frame does, compare a step between them with `--spin` on the lighter one.
+- **Which part of the machine slows was not separated.** A processor that lowers its
+  clock when it is less busy would do this, and so would caches that empty while it
+  idles.
+- **`advance` in Chrome runs at one of two speeds** for a whole run, near 0.8 or
+  1.25 ms (1.0 or 1.7 with `view` alone). Four of these twelve runs were slow, and `prepare` and `commit` read longer in the
+  slower runs. That is a separate effect, not traced (`tsk_dc56cef39557`). WebKit
+  does not show it.
+
+One run missed a tick, one frame of 600 in Chrome with `all` and the spin. Not
+measured: the WebGL2 fallback, DPR 1, `fit`, rich nodes, `DagrCanvas`, Safari, and
+the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 

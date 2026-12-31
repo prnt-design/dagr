@@ -774,9 +774,14 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
   - `setEdges` can do the same for the renderer's own smooth groups, 2026-12-30 UTC,
     opt-in through `smoothNear`: at zoom 1 and DPR 2 with every node moving it takes
     2.3 ms from 5.0 in Chrome 159 and 3 from 5 in WebKit 27.2 on WebGPU, and about
-    as much less on the WebGL2 fallback. Fitted, nothing is gained. Next on this
-    machine: why the steps beside it read longer. See
+    as much less on the WebGL2 fallback. Fitted, nothing is gained. See
     [the runs](bench/browser/README.md#the-renderers-own-edges-out-of-view-left-unsmoothed-2026-12-30).
+  - The steps beside it read longer because the frame has less work, 2026-12-31 UTC:
+    a busy-wait for the saved time, the frame profile's `--spin`, gives most of it
+    back in Chrome 159 and WebKit 27.2, so there is nothing to fix. Next on this
+    machine: why `advance` runs at one of two speeds in Chrome, about 0.8 or 1.25 ms
+    for a whole run (`tsk_dc56cef39557`). See
+    [the control](bench/browser/README.md#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

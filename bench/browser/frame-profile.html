@@ -617,7 +617,7 @@
       // move's own cost.
       // `parts` draws the nodes, the edges or both, so a pass's GPU time can
       // be split between them by subtraction.
-      window.profile = async (count, warmup, frames, zoom, edgeStyle, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget, smooth) => {
+      window.profile = async (count, warmup, frames, zoom, edgeStyle, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget, smooth, spinMs) => {
         const { group, bend } = EDGE_STYLES[edgeStyle];
         const drawNodes = parts === 'all' || parts === 'nodes';
         const drawEdges = parts === 'all' || parts === 'edges';
@@ -798,6 +798,10 @@
           timings.render = performance.now() - t4;
           if (pick) pickAfterDraw(ts, 'animated', timings);
           source.afterDraw(ts, timings);
+          if (spinMs > 0) {
+            const spinUntil = performance.now() + spinMs;
+            while (performance.now() < spinUntil);
+          }
           return timings;
         });
         await picking;
