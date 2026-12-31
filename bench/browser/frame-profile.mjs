@@ -13,7 +13,9 @@
  * `setEdges` saves by copying an unchanged route. `--retarget=split` spreads
  * each retarget over two frames, as `DagrCanvas` does, rather than one
  * `apply`. `--smooth=view` leaves moving smooth edges out of view unsmoothed,
- * through `smoothNear`. `--pick` adds GPU node picks,
+ * through `smoothNear`. `--spin` busy-waits that many milliseconds at the end
+ * of every animated frame, outside every timed step, since steps read longer in
+ * a frame with less work. `--pick` adds GPU node picks,
  * one in flight at a time, through `Renderer.pickNode` (M4.8b), and
  * `--edge-hit` the CPU edge hit index over the drawn edges (M4.8b).
  * `--backend=webgl2` draws through the WebGL2 fallback instead. Evidence, not
@@ -28,7 +30,8 @@
  *   # [--sizes=1000,2500] [--edges=straight,dashed,smooth] [--nodes=shapes,rich]
  *   # [--zoom=fit|1] [--dpr=2] [--frames=300] [--warmup=60] [--hit] [--memory] [--headless]
  *   # [--gpu] [--parts=all,nodes,edges] [--motion=sway,springs] [--moving=1,0.1] [--pick] [--edge-hit]
- *   # [--retarget=apply|split] [--smooth=all|view] [--backend=webgpu|webgl2] [--browser=webkit]
+ *   # [--retarget=apply|split] [--smooth=all|view] [--spin=2.8]
+ *   # [--backend=webgpu|webgl2] [--browser=webkit]
  * ```
  *
  * By default the page asks for `backend: 'webgpu'`, so a browser without an adapter fails
@@ -130,6 +133,8 @@ if (!SMOOTHS.includes(smooth)) throw new Error(`--smooth takes ${SMOOTHS.join(',
 if (smooth === 'view' && edgeStyles.join() !== 'smooth') {
   throw new Error('--smooth=view chooses which curves are smoothed, so it takes only --edges=smooth');
 }
+const spinOption = option('spin', undefined);
+const spin = spinOption === undefined ? 0 : positive('spin', spinOption);
 if (partialMotion && motions.join() !== 'springs') {
   throw new Error('--moving chooses which springs are retargeted, so it takes only --motion=springs');
 }
@@ -173,6 +178,9 @@ if (memory && (gpu || partsList.join() !== 'all' || motions.join() !== 'sway' ||
 if (smooth === 'view' && memory) {
   throw new Error('--smooth=view applies to timed frames, and --memory times none');
 }
+if (spin > 0 && memory) {
+  throw new Error('--spin pads timed frames, and --memory times none');
+}
 if (edgeHit && memory) {
   throw new Error('--edge-hit times the edge index per frame and has no --memory step');
 }
@@ -203,6 +211,8 @@ function summarise(values) {
   const sorted = [...values].sort((a, b) => a - b);
   const round = (ms) => Math.round(ms * 100) / 100;
   return {
+    // WebKit's clock reads whole milliseconds, so only the mean shows less.
+    mean: round(sorted.reduce((sum, ms) => sum + ms, 0) / sorted.length),
     median: round(quantile(sorted, 0.5)),
     p95: round(quantile(sorted, 0.95)),
     p99: round(quantile(sorted, 0.99)),
@@ -428,8 +438,8 @@ for (const size of sizes) {
           for (const moving of movingList) {
             const before = cpuTimes();
             const run = await page.evaluate(
-              ([n, w, f, z, e, m, h, p, s, v, k, g, b, r, c]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b, r, c),
-              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget, smooth],
+              ([n, w, f, z, e, m, h, p, s, v, k, g, b, r, c, i]) => window.profile(n, w, f, z, e, m, h, p, s, v, k, g, b, r, c, i),
+              [size, warmup, frames, zoom, style, nodeMode, hit, parts, motion, moving, pick, edgeHit, backend, retarget, smooth, spin],
             );
             const after = cpuTimes();
             const busyCores = (cpus().length * (after.busy - before.busy)) / (after.total - before.total);
@@ -493,7 +503,7 @@ const report = {
   deviceAdapters,
   ...(backend === 'webgl2' ? { glRenderers } : {}),
   viewport: { width: 1280, height: 720, devicePixelRatio: dpr },
-  plan: { backend, warmup, frames, zoom: zoomOption, edges: edgeStyles, nodes: nodeModes, hit, pick, edgeHit, gpu, parts: partsList, motion: motions, moving: movingList, retarget, smooth },
+  plan: { backend, warmup, frames, zoom: zoomOption, edges: edgeStyles, nodes: nodeModes, hit, pick, edgeHit, gpu, parts: partsList, motion: motions, moving: movingList, retarget, smooth, spin },
   tickMs,
   control,
   rows,
