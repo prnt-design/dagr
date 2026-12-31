@@ -7096,8 +7096,9 @@ ms, one per run; ordinary frames are the sixth to the nineteenth after an edit:
   the fallback at zoom 1, 32 were on an edit. That frame went from 12.9 to 13.2 ms
   down to 6.6 to 6.7.
 - **The edit's own task reads about 1.3 to 2 ms longer at zoom 1.** Nothing in it
-  changed. The frame profile's steps do the same beside less work, for the reason
-  [found there](#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31); this page was not rerun.
+  changed. The frame profile's steps do the same, and
+  [there](#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31) it is the
+  lighter frame that slows them. Probably so here too, but this page was not rerun.
 - **Fitted, nothing is out of view and nothing is gained.** The check does not
   separate from the runs without it.
 - **What is left of the frame** at zoom 1 is `setEdges` 1.5 ms, `advance` 1.2 to
@@ -7199,9 +7200,9 @@ second round, at 1-minute loads of 1.5 to 3.0. Mean ms, one per run. `target`,
   clock when it is less busy would do this, and so would caches that empty while it
   idles.
 - **`advance` in Chrome runs at one of two speeds** for a whole run, near 0.8 or
-  1.25 ms (1.0 or 1.7 with `view` alone). Four of these twelve runs were slow, and `prepare` and `commit` read longer in the
-  slower runs. That is a separate effect, not traced (`tsk_dc56cef39557`). WebKit
-  does not show it.
+  1.25 ms (1.0 or 1.7 with `view` alone). Four of these twelve runs were slow, and
+  `prepare` and `commit` read longer in them. That is a separate effect, not traced
+  (`tsk_dc56cef39557`). WebKit does not show it.
 
 One run missed a tick, one frame of 600 in Chrome with `all` and the spin. Not
 measured: the WebGL2 fallback, DPR 1, `fit`, rich nodes, `DagrCanvas`, Safari, and
