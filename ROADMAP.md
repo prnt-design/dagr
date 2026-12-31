@@ -778,10 +778,14 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     [the runs](bench/browser/README.md#the-renderers-own-edges-out-of-view-left-unsmoothed-2026-12-30).
   - The steps beside it read longer because the frame has less work, 2026-12-31 UTC:
     a busy-wait for the saved time, the frame profile's `--spin`, gives most of it
-    back in Chrome 159 and WebKit 27.2, so there is nothing to fix. Next on this
-    machine: why `advance` runs at one of two speeds in Chrome, about 0.8 or 1.25 ms
-    for a whole run (`tsk_dc56cef39557`). See
+    back in Chrome 159 and WebKit 27.2, so there is nothing to fix. See
     [the control](bench/browser/README.md#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31).
+  - `advance` no longer runs at one of two speeds in Chrome, 2026-12-31 UTC: some runs
+    took about 1.3 ms rather than 0.8 throughout, because the edges' entries could stay
+    spread out in memory. `resync` now lays them side by side. Next on this machine:
+    whether edges added through `apply` to an empty scene spread out the same way
+    (`tsk_1a89d18171b1`). See
+    [the entries](bench/browser/README.md#edge-entries-kept-side-by-side-2026-12-31).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.

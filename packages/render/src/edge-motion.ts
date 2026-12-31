@@ -930,7 +930,13 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
         kept.set(target.id, existing);
       }
       entries.clear();
-      for (const [id, entry] of kept) entries.set(id, entry);
+      // Copied so the entries sit side by side in memory: `seed` leaves each one's
+      // first lists between it and the next, and V8 can keep that spacing for the
+      // life of the scene, which costs `advance` a cache miss per edge. `forEach`,
+      // because `for...of` allocates a pair between copies.
+      kept.forEach((entry, id) => {
+        entries.set(id, { ...entry });
+      });
     };
   }
 
