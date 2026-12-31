@@ -7201,12 +7201,63 @@ second round, at 1-minute loads of 1.5 to 3.0. Mean ms, one per run. `target`,
   idles.
 - **`advance` in Chrome runs at one of two speeds** for a whole run, near 0.8 or
   1.25 ms (1.0 or 1.7 with `view` alone). Four of these twelve runs were slow, and
-  `prepare` and `commit` read longer in them. That is a separate effect, not traced
-  (`tsk_dc56cef39557`). WebKit does not show it.
+  `prepare` and `commit` read longer in them. That is a separate effect, traced in
+  [the next section](#edge-entries-kept-side-by-side-2026-12-31). WebKit does not
+  show it.
 
 One run missed a tick, one frame of 600 in Chrome with `all` and the spin. Not
 measured: the WebGL2 fallback, DPR 1, `fit`, rich nodes, `DagrCanvas`, Safari, and
 the NVIDIA and AMD machines.
+
+### Edge entries kept side by side (2026-12-31)
+
+`tsk_dc56cef39557`. In some Chrome runs `advance` took about 1.3 ms rather than 0.8
+for the whole run, all of it in the edge half. **It was where the edges' entries sat
+in memory, not how V8 compiled the step.** `resync` makes each new edge's entry and
+then its first lists, so the entries start out 424 or 580 bytes apart. Usually a
+collection copies them side by side, 44 bytes apart. When one keeps them where they
+are, the lists die at the first retarget but the entries stay spread out, and every
+frame pays a cache miss per edge.
+
+`resync` now copies each entry as it fills its map, so they start side by side. In
+Node, 70,779 random operations over 1,500 scenes gave the same frames as main.
+
+The Apple M4, headed, Chrome 159, `renderer.backend` `webgpu`, not a fallback
+adapter, zoom 1, DPR 2, 10,000 nodes and 13,169 smooth edges, all moving, main
+`c187515`, one run at a time. These come from a scratch copy of the profile with 200
+animated frames after its 600 still ones, and a build that prints 4,000 entries'
+addresses through `--js-flags=--allow-natives-syntax`. A collection forced right
+after `resync` brings the slow layout on every time:
+
+| Build | Collection after `resync` | Edges' `advance`, mean ms | Bytes between entries, median |
+| --- | --- | --- | --- |
+| main | forced | 1.14, 1.17, 1.15 | 580, 580, 580 |
+| this one | forced | 0.64, 0.66, 0.65 | 44, 44, 44 |
+| this one | not forced | 0.62, 0.63 | 44, 44 |
+
+Without the addresses or any flag, 12 pairs with the order alternating, 1-minute
+loads of 2.2 to 4.0:
+
+| Build | Whole `advance`, mean ms per run | Slow runs |
+| --- | --- | --- |
+| main | 0.81 to 0.89, and 1.29 and 1.38 | 2 of 12 |
+| this one | 0.79 to 0.91 | 0 of 12 |
+
+- **The slow runs are too rare for that second table to settle it alone.** An earlier
+  12 on main had one. The forced collection is the evidence.
+- **Copying the entries in the middle of a slow run made it fast**, in all four slow
+  runs tried: 1.15 to 1.26 ms before, 0.59 to 0.66 after. In one of them `advance`
+  was made to recompile first, which left it at 1.09.
+- **Ruled out:** the frame's points were allocated young in slow and fast runs alike,
+  the lists and points had the same element kinds and hidden classes, and the
+  optimised step inlined the same function.
+- WebKit 27.2 reads the same with either build: 1.48 and 1.42 ms on main, 1.45 and
+  1.48 on this one.
+
+An edge added later, through `apply`, is still made beside its lists. A scene that
+starts empty and adds every edge that way could be spread out the same way, which was
+not measured. Nor were the WebGL2 fallback, DPR 1, `fit`, `DagrCanvas`, and the NVIDIA
+and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
