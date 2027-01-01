@@ -145,7 +145,7 @@ describe('default canvas camera limits', () => {
     );
     await flush(() => resizeTo(800, 600));
     await runFramesUntilIdle();
-    await flush(() => { graph.addNode('c'); });
+    await flush(() => graph.batch(() => { graph.addNode('c'); graph.addEdge('b', 'c'); }));
     await runFramesUntilIdle();
     const { camera } = lastRenderer();
     expect(onError).not.toHaveBeenCalled();
