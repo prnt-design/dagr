@@ -602,6 +602,16 @@ function isFarFromView(points: SceneEdge['points'], view: WorldBounds): boolean 
   );
 }
 
+function hasArea(box: WorldBounds): boolean {
+  return box.maxX > box.minX && box.maxY > box.minY;
+}
+
+/** The nodes the renderer can draw: a layout may give a node no size, which the renderer rejects. */
+function drawableNodes(nodes: readonly SceneNode[]): readonly SceneNode[] {
+  const drawable = ({ size }: SceneNode): boolean => size.width > 0 && size.height > 0;
+  return nodes.every(drawable) ? nodes : nodes.filter(drawable);
+}
+
 /** A frame's worth of edges, dressed from the layout they came from. */
 function dressEdges(
   frame: readonly { readonly id: string; readonly points: SceneEdge['points'] }[],
@@ -716,7 +726,11 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
 
   /** The drawing as the layout has it, which is what a reseat is measured from. */
   const rosterNow = useCallback(
-    () => toMotionRoster(sceneNodesRef.current ?? [], sceneEdgesRef.current ?? [], boundsRef.current),
+    () => toMotionRoster(
+      sceneNodesRef.current ?? [], sceneEdgesRef.current ?? [],
+      // Seeded with no area, the box would grow from nothing and its limits would zoom the camera in.
+      boundsRef.current !== null && hasArea(boundsRef.current) ? boundsRef.current : null,
+    ),
     [],
   );
 
@@ -845,6 +859,11 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         maxX: Math.max(framed.maxX, groupBox.maxX), maxY: Math.max(framed.maxY, groupBox.maxY),
       };
     }
+    if (!hasArea(framed)) {
+      if (limitsOwnedRef.current) camera.setContentBounds(null);
+      limitsOwnedRef.current = false;
+      return;
+    }
     // The smallest fitting node sets the ceiling, so every node can be inspected.
     let detail = { width: 160, height: 80 };
     let max = 0;
@@ -906,8 +925,10 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
           stepped.settled && split.outstanding ? { ...stepped, settled: false } : stepped;
         const drawn = dressNodes(frame.nodes, dressedNodesRef.current);
         drawnNodesRef.current = drawn;
-        syncCameraLimits(drawn, frame.bounds);
-        current.renderer.setNodes(drawn);
+        // Nodes can have moved within an unchanged box, which the key does not see.
+        if (frame.settled) limitsKeyRef.current = null;
+        syncCameraLimits(drawn, frame.bounds ?? boundsRef.current);
+        current.renderer.setNodes(drawableNodes(drawn));
         if (latest.current.groups?.length) current.groups.setNodes(drawn);
         syncTiers(drawn, frame.settled ? 'full' : 'step');
         // The settled frame shapes every edge in full: nothing reshapes it on a pan or zoom.
@@ -958,7 +979,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     [syncCameraLimits, drawEdges, syncTiers, restoreFocus],
   );
 
-  /** The box a fit frames: the layout plus any group boundaries, or null with nothing laid out. */
+  /** The box a fit frames: the layout plus any group boundaries, or null when that has no area. */
   const framedBounds = useCallback((): WorldBounds | null => {
     let framed = boundsRef.current;
     if (framed === null) return null;
@@ -969,7 +990,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         maxX: Math.max(framed.maxX, box.maxX), maxY: Math.max(framed.maxY, box.maxY),
       };
     }
-    return framed;
+    return hasArea(framed) ? framed : null;
   }, []);
 
   const retargetFlight = useCallback((): void => {
@@ -1640,7 +1661,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     // layout on the frame the animation was supposed to begin.
     if (motionRef.current !== null) return;
     drawnNodesRef.current = sceneNodes;
-    stage.renderer.setNodes(sceneNodes);
+    stage.renderer.setNodes(drawableNodes(sceneNodes));
     if (latest.current.groups?.length) stage.groups.setNodes(sceneNodes);
     syncTiers(sceneNodes);
     requestDraw();
@@ -1695,7 +1716,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
       if (current === null) return;
       if (sceneNodesRef.current !== null) {
         drawnNodesRef.current = sceneNodesRef.current;
-        current.renderer.setNodes(sceneNodesRef.current);
+        current.renderer.setNodes(drawableNodes(sceneNodesRef.current));
         if (latest.current.groups?.length) current.groups.setNodes(sceneNodesRef.current);
         syncTiers(sceneNodesRef.current);
       }
@@ -1740,8 +1761,8 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     // costs a reseat rather than a wrong picture.
     if (layout.result === null) return;
     const continues = held !== null && held.result !== null && held.result === layout.from;
-    // An emptied graph reseats, because a delta can only aim the box, not take it away.
-    const applies = continues && layout.result.nodes.size > 0;
+    // A layout with no area to frame reseats, because a delta can only aim the box, not take it away.
+    const applies = continues && boundsRef.current !== null && hasArea(boundsRef.current);
     try {
       split.retarget(applies && layout.delta !== null ? toMotionDelta(layout.delta) : null);
     } catch (cause: unknown) {

@@ -7,6 +7,11 @@
   that was or had become empty was filled. It now waits for a node before it
   frames anything, and `onFrame` reports `bounds` as `null` while the graph is
   empty.
+- Fix: `DagrCanvas` failed on a node laid out with no width or height
+  (`a.size.width has to be above zero, got 0`), though a layout accepts one. It
+  now leaves that node undrawn until it has a size. While the whole layout has
+  no area, `onFrame` reports `bounds` as `null` and the canvas frames nothing
+  but a group's boundary.
 
 ## 0.2.0
 
