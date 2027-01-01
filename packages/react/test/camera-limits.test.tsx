@@ -6,6 +6,7 @@ vi.mock('@prnt/dagr-render', async (original) => ({
   ...(await import('./fake-render.js')),
 }));
 import { DagrCanvas } from '../src/DagrCanvas.js';
+import type { DagrCanvasProps } from '../src/DagrCanvas.js';
 import { lastRenderer, resetFakes } from './fake-render.js';
 import { installFrameQueue, runFramesUntilIdle } from './frames.js';
 import { flush, mount } from './mount.js';
@@ -81,6 +82,73 @@ describe('default canvas camera limits', () => {
     expect(widths.filter((width) => width !== null && width !== 200)).toEqual([]);
     expect(widths.at(-1)).toBe(200);
     expect(lastRenderer().camera.maxZoom).toBeCloseTo(3.6);
+  });
+
+  it.each([false, true])('waits for a box with an area when nodes are laid out with no size, animate=%s', async (animate) => {
+    const graph = graphOfTwo();
+    const onError = vi.fn();
+    const onFrame: NonNullable<DagrCanvasProps['onFrame']> = ({ bounds }, { camera }) => {
+      if (bounds !== null) camera.fitBounds(bounds);
+    };
+    const props = { graph, animate, onError, onFrame };
+    const unsized = { defaultNodeSize: { width: 0, height: 0 } };
+    tree = await mount(<DagrCanvas {...props} config={unsized} />);
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+    const { camera } = lastRenderer();
+    expect(camera.fitBounds).not.toHaveBeenCalled();
+    await flush(() => graph.batch(() => { graph.addNode('c'); graph.addEdge('b', 'c'); }));
+    await runFramesUntilIdle();
+    expect(camera.fitBounds).not.toHaveBeenCalled();
+    await tree.rerender(<DagrCanvas {...props} config={config} />);
+    await runFramesUntilIdle();
+    expect(onError).not.toHaveBeenCalled();
+    expect(camera.fitBounds).toHaveBeenCalled();
+    expect(camera.maxZoom).toBeCloseTo(3.6);
+    expect(camera.zoom).toBe(camera.minZoom);
+    await tree.rerender(<DagrCanvas {...props} config={unsized} />);
+    await runFramesUntilIdle();
+    expect(onError).not.toHaveBeenCalled();
+    expect(camera.maxZoom).toBe(Number.MAX_VALUE);
+  });
+
+  it.each([false, true])('fits once, and stays there, when nodes with no size are given one, animate=%s', async (animate) => {
+    const onError = vi.fn();
+    const props = { graph: graphOfTwo(), animate, onError };
+    tree = await mount(<DagrCanvas {...props} config={{ defaultNodeSize: { width: 0, height: 0 } }} />);
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+    await tree.rerender(<DagrCanvas {...props} config={config} />);
+    await runFramesUntilIdle();
+    const { camera } = lastRenderer();
+    expect(onError).not.toHaveBeenCalled();
+    expect(camera.fitBounds).toHaveBeenCalledTimes(1);
+    expect(camera.zoom).toBe(camera.minZoom);
+  });
+
+  it.each([false, true])('draws the sized nodes and leaves out one with no size, animate=%s', async (animate) => {
+    const onError = vi.fn();
+    const sizes = { nodeSize: ({ id }: { id: string }) => ({ width: id === 'a' ? 0 : 200, height: 100 }) };
+    tree = await mount(<DagrCanvas graph={graphOfTwo()} config={sizes} animate={animate} onError={onError} />);
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+    expect(onError).not.toHaveBeenCalled();
+    expect(lastRenderer().setNodes).toHaveBeenLastCalledWith([expect.objectContaining({ id: 'b' })]);
+  });
+
+  it.each([false, true])('frames a padded group around nodes with no size, animate=%s', async (animate) => {
+    const onError = vi.fn();
+    tree = await mount(
+      <DagrCanvas graph={graphOfTwo()} config={{ defaultNodeSize: { width: 0, height: 0 } }} animate={animate}
+        onError={onError} groups={[{ id: 'boundary', nodeIds: ['a', 'b'], padding: 20 }]} />,
+    );
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+    const { camera } = lastRenderer();
+    expect(onError).not.toHaveBeenCalled();
+    expect(camera.fitBounds).toHaveBeenCalledTimes(1);
+    expect(camera.zoom).toBe(camera.minZoom);
+    expect(camera.maxZoom).toBeLessThan(Number.MAX_VALUE);
   });
 
   it('offers an explicit opt-out and re-enables bounds on demand', async () => {

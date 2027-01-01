@@ -49,7 +49,7 @@ export interface DagrCanvasApi {
   /**
    * Frames the whole graph (and any groups), as the first-frame fit does.
    * Returns `false`, moving nothing, before the canvas has a layout and a size,
-   * and while the graph is empty.
+   * and while the graph is empty or its layout has no area.
    */
   fit(options?: FitOptions): boolean;
   /**

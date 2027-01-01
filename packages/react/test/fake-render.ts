@@ -46,6 +46,7 @@ import type {
   OverlayEntryInit,
   Renderer,
   RendererOptions,
+  SceneNode,
 } from '@prnt/dagr-render';
 
 /** Real projection for annotation tests, with an observable camera-fit call. */
@@ -56,7 +57,7 @@ export interface FakeCamera extends Camera2D {
 /** Every renderer method, recorded. */
 export interface FakeRenderer {
   readonly camera: FakeCamera;
-  readonly setNodes: Mock<(nodes: readonly unknown[]) => void>;
+  readonly setNodes: Mock<(nodes: readonly SceneNode[]) => void>;
   readonly setEdges: Mock<(groupId: string, edges: readonly unknown[]) => void>;
   readonly resize: Mock<(viewport: unknown) => void>;
   readonly render: Mock<() => void>;
@@ -131,7 +132,11 @@ export function createRenderer(options: RendererOptions): Promise<Renderer> {
   const camera = new Camera2D({ viewport: { width: 800, height: 600, devicePixelRatio: 1 } });
   const fake: FakeRenderer = {
     camera: Object.assign(camera, { fitBounds: vi.fn(camera.fitBounds.bind(camera)) }),
-    setNodes: vi.fn(),
+    setNodes: vi.fn((nodes) => {
+      for (const { id, size } of nodes) {
+        if (!(size.width > 0 && size.height > 0)) throw new RangeError(`${id}.size has to be above zero`);
+      }
+    }),
     setEdges: vi.fn(),
     resize: vi.fn((viewport) => camera.setViewport(viewport as Parameters<Camera2D['setViewport']>[0])),
     render: vi.fn(),
