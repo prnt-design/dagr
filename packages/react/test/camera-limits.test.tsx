@@ -46,6 +46,43 @@ describe('default canvas camera limits', () => {
     expect(camera.maxZoom).toBe(Number.MAX_VALUE);
   });
 
+  it.each([false, true])('waits for a node before framing an empty graph with animate=%s', async (animate) => {
+    const graph = new Graph();
+    const onError = vi.fn();
+    tree = await mount(<DagrCanvas graph={graph} config={config} animate={animate} onError={onError} />);
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+    const { camera } = lastRenderer();
+    expect(camera.fitBounds).not.toHaveBeenCalled();
+    await flush(() => graph.batch(() => { graph.addNode('a'); graph.addNode('b'); graph.addEdge('a', 'b'); }));
+    await runFramesUntilIdle();
+    expect(onError).not.toHaveBeenCalled();
+    expect(camera.fitBounds).toHaveBeenCalledTimes(1);
+    expect(camera.maxZoom).toBeCloseTo(3.6);
+  });
+
+  it('reports no box for an emptied graph, and a whole one once it is refilled', async () => {
+    const graph = graphOfTwo();
+    const onError = vi.fn();
+    const widths: (number | null)[] = [];
+    tree = await mount(
+      <DagrCanvas graph={graph} config={config} animate onError={onError}
+        onFrame={({ bounds }) => widths.push(bounds && bounds.maxX - bounds.minX)} />,
+    );
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+    await flush(() => graph.batch(() => { graph.removeNode('a'); graph.removeNode('b'); }));
+    await runFramesUntilIdle();
+    expect(widths.at(-1)).toBeNull();
+    widths.length = 0;
+    await flush(() => { graph.addNode('c'); });
+    await runFramesUntilIdle();
+    expect(onError).not.toHaveBeenCalled();
+    expect(widths.filter((width) => width !== null && width !== 200)).toEqual([]);
+    expect(widths.at(-1)).toBe(200);
+    expect(lastRenderer().camera.maxZoom).toBeCloseTo(3.6);
+  });
+
   it('offers an explicit opt-out and re-enables bounds on demand', async () => {
     const graph = graphOfTwo();
     tree = await mount(<DagrCanvas graph={graph} config={config} cameraLimits={false} fit={false} />);

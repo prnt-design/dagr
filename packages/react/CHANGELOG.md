@@ -1,5 +1,13 @@
 # @prnt/dagr-react
 
+## Unreleased
+
+- Fix: `DagrCanvas` threw `bounds have to span a positive area, got 0 by 0` once
+  an empty graph's canvas had a size, and with `animate` it failed when a graph
+  that was or had become empty was filled. It now waits for a node before it
+  frames anything, and `onFrame` reports `bounds` as `null` while the graph is
+  empty.
+
 ## 0.2.0
 
 - `createEdgeHitIndex` builds 3.7 to 6 times faster at 10,000 nodes in Node (one to four segments per edge), and nearly in proportion to its segments: the same answers, from a grid kept in flat typed arrays over the segments' bounds instead of a `Map` of arrays. The cells coarsen if the grid would exceed about four a segment.
