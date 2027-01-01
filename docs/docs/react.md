@@ -279,7 +279,9 @@ Appearance is a callback taking a node id:
 
 Returning `undefined` takes the defaults, and a partial record is merged per
 field, so recolouring one node does not mean restating its shape and both halo
-fields. Geometry is not on the record: a node's centre and size are the
+fields. The default corner radius is 4, or half the node's smaller side where
+that is less; a radius you set yourself is refused if it is more than that half.
+Geometry is not on the record: a node's centre and size are the
 layout's answer, and overriding them here would draw a picture that disagrees
 with the bounds, the routes and every stability guarantee the layout makes. Set
 `config.nodeSize` instead, upstream, where the layout can account for it.

@@ -53,8 +53,18 @@ describe('toSceneNodes', () => {
   });
 
   it('takes every appearance field from the defaults when nothing is said', () => {
-    const scene = toSceneNodes(resultOf([{ id: 'a', x: 0, y: 0, width: 4, height: 4 }]));
+    const scene = toSceneNodes(resultOf([{ id: 'a', x: 0, y: 0, width: 8, height: 8 }]));
     expect(scene[0]).toMatchObject(DEFAULT_NODE_APPEARANCE);
+  });
+
+  it('caps the default corner radius at half the smaller side, and leaves one the caller set', () => {
+    const result = resultOf([
+      { id: 'short', x: 0, y: 0, width: 10, height: 5 },
+      { id: 'narrow', x: 0, y: 0, width: 3, height: 10 },
+      { id: 'set', x: 0, y: 0, width: 10, height: 5 },
+    ]);
+    const scene = toSceneNodes(result, (id) => (id === 'set' ? { cornerRadius: 4 } : undefined));
+    expect(scene.map((node) => node.cornerRadius)).toEqual([2.5, 1.5, 4]);
   });
 
   it('merges an appearance per field rather than wholesale', () => {
