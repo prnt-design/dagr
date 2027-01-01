@@ -57,7 +57,7 @@ export interface FakeCamera extends Camera2D {
 /** Every renderer method, recorded. */
 export interface FakeRenderer {
   readonly camera: FakeCamera;
-  readonly setNodes: Mock<(nodes: readonly SceneNode[]) => void>;
+  readonly setNodes: Mock<(nodes: readonly unknown[]) => void>;
   readonly setEdges: Mock<(groupId: string, edges: readonly unknown[]) => void>;
   readonly resize: Mock<(viewport: unknown) => void>;
   readonly render: Mock<() => void>;
@@ -133,7 +133,7 @@ export function createRenderer(options: RendererOptions): Promise<Renderer> {
   const fake: FakeRenderer = {
     camera: Object.assign(camera, { fitBounds: vi.fn(camera.fitBounds.bind(camera)) }),
     setNodes: vi.fn((nodes) => {
-      for (const { id, size } of nodes) {
+      for (const { id, size } of nodes as readonly SceneNode[]) {
         if (!(size.width > 0 && size.height > 0)) throw new RangeError(`${id}.size has to be above zero`);
       }
     }),

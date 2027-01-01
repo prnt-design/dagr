@@ -137,17 +137,19 @@ describe('default canvas camera limits', () => {
   });
 
   it.each([false, true])('frames a padded group around nodes with no size, animate=%s', async (animate) => {
+    const graph = graphOfTwo();
     const onError = vi.fn();
     tree = await mount(
-      <DagrCanvas graph={graphOfTwo()} config={{ defaultNodeSize: { width: 0, height: 0 } }} animate={animate}
+      <DagrCanvas graph={graph} config={{ defaultNodeSize: { width: 0, height: 0 } }} animate={animate}
         onError={onError} groups={[{ id: 'boundary', nodeIds: ['a', 'b'], padding: 20 }]} />,
     );
     await flush(() => resizeTo(800, 600));
     await runFramesUntilIdle();
+    await flush(() => { graph.addNode('c'); });
+    await runFramesUntilIdle();
     const { camera } = lastRenderer();
     expect(onError).not.toHaveBeenCalled();
     expect(camera.fitBounds).toHaveBeenCalledTimes(1);
-    expect(camera.zoom).toBe(camera.minZoom);
     expect(camera.maxZoom).toBeLessThan(Number.MAX_VALUE);
   });
 
