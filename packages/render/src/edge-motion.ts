@@ -900,6 +900,18 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
     if (!entry.moving) settleOnto(entry);
   }
 
+  /**
+   * Copies `from` into the scene, so the entries sit side by side in memory:
+   * `seed` leaves each one's first lists between it and the next, and V8 can keep
+   * that spacing for the life of the scene, which costs `advance` a cache miss per
+   * edge. `forEach`, because `for...of` allocates a pair between copies.
+   */
+  function insertPacked(from: ReadonlyMap<string, EdgeEntry>): void {
+    from.forEach((entry, id) => {
+      entries.set(id, { ...entry });
+    });
+  }
+
   function planResync(targets: readonly EdgeMotionTarget[]): () => void {
     for (const [index, target] of targets.entries()) {
       requireRoute(target.points, () => `targets[${String(index)}].points`);
@@ -930,13 +942,7 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
         kept.set(target.id, existing);
       }
       entries.clear();
-      // Copied so the entries sit side by side in memory: `seed` leaves each one's
-      // first lists between it and the next, and V8 can keep that spacing for the
-      // life of the scene, which costs `advance` a cache miss per edge. `forEach`,
-      // because `for...of` allocates a pair between copies.
-      kept.forEach((entry, id) => {
-        entries.set(id, { ...entry });
-      });
+      insertPacked(kept);
     };
   }
 
@@ -1022,13 +1028,15 @@ export function createPlannedEdgeMotion(options: EdgeMotionOptions = {}): Planne
       );
 
       return () => {
+        const seeded = new Map<string, EdgeEntry>();
         for (const [id, intent] of planned) {
           if (intent.kind === 'depart') {
             intent.entry.departing = true;
           } else {
-            entries.set(id, seed(intent.route));
+            seeded.set(id, seed(intent.route));
           }
         }
+        insertPacked(seeded);
         for (const [index, { entry }] of reroutes.entries()) {
           const transition = transitions[index];
           if (transition !== undefined) installRetarget(entry, transition);

@@ -782,10 +782,12 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     [the control](bench/browser/README.md#why-the-steps-beside-a-shorter-setedges-read-longer-2026-12-31).
   - `advance` no longer runs at one of two speeds in Chrome, 2026-12-31 UTC: some runs
     took about 1.3 ms rather than 0.8 throughout, because the edges' entries could stay
-    spread out in memory. `resync` now lays them side by side. Next on this machine:
-    whether edges added through `apply` to an empty scene spread out the same way
-    (`tsk_1a89d18171b1`). See
+    spread out in memory. `resync` now lays them side by side. See
     [the entries](bench/browser/README.md#edge-entries-kept-side-by-side-2026-12-31).
+  - Edges added through `apply` in one call are laid side by side too, 2027-01-01 UTC,
+    which `DagrCanvas` with `animate` does when an empty graph is filled after it
+    mounts. Next on this machine: whether edges added a few at a time spread out (`tsk_5dfd36e07689`). See
+    [the added edges](bench/browser/README.md#edges-added-to-an-empty-scene-2027-01-01).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
