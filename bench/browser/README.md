@@ -7254,10 +7254,43 @@ loads of 2.2 to 4.0:
 - WebKit 27.2 reads the same with either build: 1.48 and 1.42 ms on main, 1.45 and
   1.48 on this one.
 
-An edge added later, through `apply`, is still made beside its lists. A scene that
-starts empty and adds every edge that way could be spread out the same way, which was
-not measured. Nor were the WebGL2 fallback, DPR 1, `fit`, `DagrCanvas`, and the NVIDIA
-and AMD machines.
+Edges added later, through `apply`, are in
+[the next section](#edges-added-to-an-empty-scene-2027-01-01). Not measured: the WebGL2
+fallback, DPR 1, `fit`, and the NVIDIA and AMD machines.
+
+### Edges added to an empty scene (2027-01-01)
+
+`tsk_1a89d18171b1`. **Edges added through `apply` could spread out in memory the same
+way, and `DagrCanvas` adds them like that** when it mounts with an empty graph that is
+filled afterwards: it calls `resync` with no edges, then `apply` with all of them.
+`apply` now copies the entries it adds as `resync` does, so each call's start side by
+side.
+
+The Apple M4, headed, Chrome 159, `renderer.backend` `webgpu`, not a fallback adapter,
+zoom 1, DPR 2, 10,000 nodes, smooth edges, main `bdd7e9f`, one run at a time, 1-minute
+loads of 1.1 to 2.3. The profile's rows come from a scratch copy that starts empty and
+adds its 13,169 edges through `apply`, all moving. The `DagrCanvas` rows fill an empty
+graph with 9,887 edges after mounting, then make one node taller or shorter every 30
+frames. Each time is the edge half of `advance` over 170 frames, and a collection is
+forced right after the add except where noted:
+
+| Drawn through | Build | Edges' `advance`, mean ms per run | Bytes between entries, median |
+| --- | --- | --- | --- |
+| profile | main | 0.97, 0.95, 0.93 | 424, 424, 424 |
+| profile | this one | 0.60, 0.63, 0.62 | 44, 44, 44 |
+| profile, not forced | main | 0.60 | 44 |
+| profile, not forced | this one | 0.62 | 44 |
+| `DagrCanvas` | main | 0.86, 0.87, 0.84 | 416, 416, 416 |
+| `DagrCanvas` | this one | 0.55, 0.59, 0.56 | 44, 44, 44 |
+
+- **Without the forced collection the one run on main was fast.** How often a page
+  hits the slow layout on its own was not measured.
+- The add costs no more: a median of 3.8 ms for 13,169 edges in Node, against 3.9 on
+  main.
+- In Node, 70,779 random operations over 1,500 scenes gave the same frames as main.
+
+Not measured: edges added a few at a time (`tsk_5dfd36e07689`), WebKit, the WebGL2
+fallback, DPR 1, `fit`, and the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
