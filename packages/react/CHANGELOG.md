@@ -14,8 +14,9 @@
   but a group's boundary.
 - Fix: `DagrCanvas` failed on a node under 8 units wide or high that had no
   corner radius set (`a.cornerRadius has to be at most half the smaller
-  dimension (2.5), got 4`). The default radius is now at most half the node's
-  smaller side. A radius you set is still refused when it is larger than that.
+  dimension (2.5), got 4`). The default radius, in `toSceneNodes` too, is now at
+  most half the node's smaller side. A radius you set is still refused when it
+  is larger than that.
 
 ## 0.2.0
 
