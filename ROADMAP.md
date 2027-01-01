@@ -785,8 +785,8 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     spread out in memory. `resync` now lays them side by side. See
     [the entries](bench/browser/README.md#edge-entries-kept-side-by-side-2026-12-31).
   - Edges added through `apply` in one call are laid side by side too, 2027-01-01 UTC,
-    which `DagrCanvas` does when an empty graph is filled after it mounts. Next on this
-    machine: whether edges added a few at a time spread out (`tsk_5dfd36e07689`). See
+    which `DagrCanvas` with `animate` does when an empty graph is filled after it
+    mounts. Next on this machine: whether edges added a few at a time spread out (`tsk_5dfd36e07689`). See
     [the added edges](bench/browser/README.md#edges-added-to-an-empty-scene-2027-01-01).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,

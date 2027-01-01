@@ -7261,8 +7261,8 @@ fallback, DPR 1, `fit`, and the NVIDIA and AMD machines.
 ### Edges added to an empty scene (2027-01-01)
 
 `tsk_1a89d18171b1`. **Edges added through `apply` could spread out in memory the same
-way, and `DagrCanvas` adds them like that** when it mounts with an empty graph that is
-filled afterwards: it calls `resync` with no edges, then `apply` with all of them.
+way, and `DagrCanvas` with `animate` adds them like that** when it mounts with an empty
+graph that is filled afterwards: it calls `resync` with no edges, then `apply` with all of them.
 `apply` now copies the entries it adds as `resync` does, so each call's start side by
 side.
 
@@ -7271,7 +7271,7 @@ zoom 1, DPR 2, 10,000 nodes, smooth edges, main `bdd7e9f`, one run at a time, 1-
 loads of 1.1 to 2.3. The profile's rows come from a scratch copy that starts empty and
 adds its 13,169 edges through `apply`, all moving. The `DagrCanvas` rows fill an empty
 graph with 9,887 edges after mounting, then make one node taller or shorter every 30
-frames. Each time is the edge half of `advance` over 170 frames, and a collection is
+frames. Each time is the edge half of `advance` over 170 moving frames, and a collection is
 forced right after the add except where noted:
 
 | Drawn through | Build | Edges' `advance`, mean ms per run | Bytes between entries, median |
