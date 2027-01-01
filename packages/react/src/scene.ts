@@ -67,6 +67,9 @@ export type EdgeColorOf = (id: EdgeId) => number | undefined;
  * dark page. This is a starting picture rather than a design: the moment a
  * consumer has an opinion about node appearance they pass a callback, and M6's
  * toolkit is where an opinion about which nodes look like what belongs.
+ *
+ * {@link toSceneNodes} caps this corner radius at half a node's smaller side,
+ * the most the renderer accepts. A radius the caller sets is never capped.
  */
 export const DEFAULT_NODE_APPEARANCE: Required<NodeAppearance> = Object.freeze({
   shape: 'roundedRect',
@@ -126,7 +129,9 @@ export function toSceneNodes(result: LayoutResult, appearanceOf?: NodeAppearance
       center: { x: node.x, y: -node.y },
       size: { width: node.width, height: node.height },
       shape: said?.shape ?? DEFAULT_NODE_APPEARANCE.shape,
-      cornerRadius: said?.cornerRadius ?? DEFAULT_NODE_APPEARANCE.cornerRadius,
+      cornerRadius:
+        said?.cornerRadius ??
+        Math.min(DEFAULT_NODE_APPEARANCE.cornerRadius, node.width / 2, node.height / 2),
       fillColor: said?.fillColor ?? DEFAULT_NODE_APPEARANCE.fillColor,
       glowColor: said?.glowColor ?? DEFAULT_NODE_APPEARANCE.glowColor,
       glowWorld: said?.glowWorld ?? DEFAULT_NODE_APPEARANCE.glowWorld,

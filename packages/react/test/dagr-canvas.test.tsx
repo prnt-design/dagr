@@ -17,7 +17,7 @@ import { DagrCanvas } from '../src/DagrCanvas.js';
 import { built, lastOverlay, lastRenderer, resetFakes } from './fake-render.js';
 import { flush, mount, mountCatching } from './mount.js';
 import type { Mounted } from './mount.js';
-import { installFrameQueue, pendingFrames, runFrames } from './frames.js';
+import { installFrameQueue, pendingFrames, runFrames, runFramesUntilIdle } from './frames.js';
 import { installResizeObserver, resizeTo, watchCount } from './resize.js';
 
 let tree: Mounted | null = null;
@@ -77,6 +77,18 @@ describe('DagrCanvas', () => {
     const [groupId, edges] = lastRenderer().setEdges.mock.calls[0] as [string, { id: string }[]];
     expect(groupId).toBe(lastRenderer().options.edgeGroups?.[0]?.id);
     expect(edges.map((edge) => edge.id)).toEqual(['a-b']);
+  });
+
+  it.each([false, true])('draws nodes too small for the default corner radius, animate=%s', async (animate) => {
+    const config = { defaultNodeSize: { width: 10, height: 5 } };
+    tree = await mount(<DagrCanvas graph={chain()} config={config} animate={animate} />);
+    await flush(() => resizeTo(800, 600));
+    await runFramesUntilIdle();
+
+    expect(lastRenderer().setNodes).toHaveBeenLastCalledWith([
+      expect.objectContaining({ id: 'a', cornerRadius: 2.5 }),
+      expect.objectContaining({ id: 'b', cornerRadius: 2.5 }),
+    ]);
   });
 
   it('draws one frame and syncs the overlay in it', async () => {

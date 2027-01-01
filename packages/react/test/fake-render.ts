@@ -38,6 +38,7 @@
 
 import { vi } from 'vitest';
 import { Camera2D } from '../../render/src/camera.js';
+import { requireCornerRadius } from '../../render/src/sdf.js';
 import type { Mock } from 'vitest';
 import type {
   HtmlOverlay,
@@ -133,8 +134,8 @@ export function createRenderer(options: RendererOptions): Promise<Renderer> {
   const fake: FakeRenderer = {
     camera: Object.assign(camera, { fitBounds: vi.fn(camera.fitBounds.bind(camera)) }),
     setNodes: vi.fn((nodes) => {
-      for (const { id, size } of nodes as readonly SceneNode[]) {
-        if (!(size.width > 0 && size.height > 0)) throw new RangeError(`${id}.size has to be above zero`);
+      for (const { id, size, shape, cornerRadius = 0 } of nodes as readonly SceneNode[]) {
+        requireCornerRadius(shape === 'circle' ? 0 : cornerRadius, size, `${id}.cornerRadius`, `${id}.size`);
       }
     }),
     setEdges: vi.fn(),
