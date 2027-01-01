@@ -681,7 +681,11 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     () => (result === null ? null : toSceneEdges(result, props.edgeColor)),
     [result, props.edgeColor],
   );
-  const bounds = useMemo(() => (result === null ? null : toWorldBounds(result.bounds)), [result]);
+  // The layout gives an empty graph a zero box at the origin, which no camera can frame.
+  const bounds = useMemo(
+    () => (result === null || result.nodes.size === 0 ? null : toWorldBounds(result.bounds)),
+    [result],
+  );
   const boundsRef = useRef<WorldBounds | null>(bounds);
   boundsRef.current = bounds;
   const sceneNodesRef = useRef<SceneNode[] | null>(sceneNodes);
@@ -954,7 +958,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     [syncCameraLimits, drawEdges, syncTiers, restoreFocus],
   );
 
-  /** The box a fit frames: the layout plus any group boundaries, or null before a layout. */
+  /** The box a fit frames: the layout plus any group boundaries, or null with nothing laid out. */
   const framedBounds = useCallback((): WorldBounds | null => {
     let framed = boundsRef.current;
     if (framed === null) return null;
@@ -1736,8 +1740,10 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     // costs a reseat rather than a wrong picture.
     if (layout.result === null) return;
     const continues = held !== null && held.result !== null && held.result === layout.from;
+    // An emptied graph reseats, because a delta can only aim the box, not take it away.
+    const applies = continues && layout.result.nodes.size > 0;
     try {
-      split.retarget(continues && layout.delta !== null ? toMotionDelta(layout.delta) : null);
+      split.retarget(applies && layout.delta !== null ? toMotionDelta(layout.delta) : null);
     } catch (cause: unknown) {
       setFailure(cause);
       return;

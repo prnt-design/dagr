@@ -354,7 +354,8 @@ right and either moved the whole drawing or moved none of it.
 
 ## The camera is fitted once, and the sprung box is yours
 
-The first frame that has both a layout and a viewport frames the graph. Nothing
+The first frame that has both a layout and a viewport frames the graph. An empty
+graph has nothing to frame, so it waits for the first node. Nothing
 refits after that, and `fit={false}` skips even the first. Refitting on every
 edit would be a camera that jumps whenever the graph changes, which is the
 instability the whole incremental-layout milestone exists to keep out of the

@@ -48,7 +48,8 @@ export interface FocusNodeOptions extends FitOptions {
 export interface DagrCanvasApi {
   /**
    * Frames the whole graph (and any groups), as the first-frame fit does.
-   * Returns `false`, moving nothing, before the canvas has a layout and a size.
+   * Returns `false`, moving nothing, before the canvas has a layout and a size,
+   * and while the graph is empty.
    */
   fit(options?: FitOptions): boolean;
   /**
