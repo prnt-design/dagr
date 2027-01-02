@@ -7289,8 +7289,57 @@ forced right after the add except where noted:
   main.
 - In Node, 70,779 random operations over 1,500 scenes gave the same frames as main.
 
-Not measured: edges added a few at a time (`tsk_5dfd36e07689`), WebKit, the WebGL2
-fallback, DPR 1, `fit`, and the NVIDIA and AMD machines.
+Edges added a few at a time are in
+[the next section](#edges-added-a-few-at-a-time-2027-01-02). Not measured: WebKit, the
+WebGL2 fallback, DPR 1, `fit`, and the NVIDIA and AMD machines.
+
+### Edges added a few at a time (2027-01-02)
+
+`tsk_5dfd36e07689`. `apply` lays the entries it adds side by side only within one call,
+so a graph grown by many small edits could still spread them out. **It hardly does, and
+nothing changed in the package**: a `DagrCanvas` grown by 50 edits spends about 0.05 ms a
+frame more in the edge half of `advance` than one filled at once.
+
+The Apple M4, headed, Chrome 159, `renderer.backend` `webgpu`, not a fallback adapter,
+zoom 1, DPR 2, 10,000 nodes, smooth edges, one run at a time. The method is the section
+above's: 13,169 edges in the profile copy, all moving, 9,887 in `DagrCanvas`, and the
+edge half of `advance` over 170 moving frames. The profile copy steps once after each
+call and `DagrCanvas` draws four frames after each edit, except where noted. The last
+column is the share of neighbouring entries at most 64 bytes apart, taken over each
+quarter of the scene. The median gap was 44 bytes in every quarter.
+
+| Drawn through | Edges added | Edges' `advance`, mean ms per run | Entries close together |
+| --- | --- | --- | --- |
+| profile | one call | 0.61, 0.58, 0.59, 0.62 | 99% to 100% |
+| profile | 10 a call | 0.90, 0.86, 0.89 | 99% to 100% |
+| profile | 10 a call, one collection forced at the end | 0.90, 0.92, 0.91 | 96% to 99% |
+| profile | 10 a call, a collection forced after each | 0.96, 1.03, 1.04 | 85% to 89% |
+| profile | 1 a call | 0.97, 0.99, 0.95 | 79% to 95% |
+| profile | 10 a call, no steps between | 0.58, 0.60, 0.64 | 100% |
+| profile | one call, then 1,317 steps with nothing moving | 0.82, 0.85, 0.81 | 98% to 100% |
+| `DagrCanvas` | one edit | 0.41, 0.42, 0.40 | 97% to 100% |
+| `DagrCanvas` | 200 an edit | 0.46, 0.46, 0.45 | 94% to 99% |
+| `DagrCanvas` | 200 an edit, a collection forced after each | 0.56, 0.55, 0.53 | 81% to 99% |
+
+- **Most of the profile's 0.3 ms is how V8 compiled `advance`, not memory.** It goes when
+  nothing steps between the calls, and comes back for edges added in one call once
+  `advance` has run 1,317 times with nothing moving. Making V8 recompile `advance` partway
+  through took 10 a call from 0.85 to 0.93 ms down to 0.65 to 0.76, in three runs. Why the
+  first code stays slower was not traced.
+- **Entries can be spread out by force.** With a collection after every call, recompiling
+  did not help (0.84 and 0.88 ms before, 1.17 and 1.20 after), and copying the entries
+  again then took it to 0.59 and 0.72. A page does not collect that often.
+- **Where `DagrCanvas`'s 0.05 ms comes from was not separated.** It is too small a share
+  of a 16.7 ms frame to add repacking for. One run filled at once on 2027-01-01, before
+  `DagrCanvas` last changed, read 0.45 and showed no gap.
+- Tried and dropped: moving the moving edge's step into a function of its own. The
+  profile copy got faster (0.66 to 0.74 ms) and `DagrCanvas` slower (0.52 and 0.54,
+  against 0.45 and 0.46 in the same session), in one or two runs each.
+
+The profile's first one or two values in each row, except the collection after each
+call, are from 2027-01-01 on main `7df57ad`, whose render build is byte for byte the
+same as `be1526a`'s, where the rest ran at 1-minute loads of 1.5 to 3.9. Not measured:
+WebKit, the WebGL2 fallback, DPR 1, `fit`, and the NVIDIA and AMD machines.
 
 ### Sizes below 10,000 on the Apple M4 (2026-11-13)
 
