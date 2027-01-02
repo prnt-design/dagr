@@ -786,8 +786,13 @@ unmet there. See the refreshed PR #159 section in `bench/browser/README.md`.
     [the entries](bench/browser/README.md#edge-entries-kept-side-by-side-2026-12-31).
   - Edges added through `apply` in one call are laid side by side too, 2027-01-01 UTC,
     which `DagrCanvas` with `animate` does when an empty graph is filled after it
-    mounts. Next on this machine: whether edges added a few at a time spread out (`tsk_5dfd36e07689`). See
+    mounts. See
     [the added edges](bench/browser/README.md#edges-added-to-an-empty-scene-2027-01-01).
+  - Edges added a few at a time need nothing more, 2027-01-02 UTC: V8 leaves most
+    of their entries side by side, and a `DagrCanvas` grown to 9,887 edges by 50 edits
+    spends about 0.05 ms a frame more in `advance` than one filled at once. No further
+    M4.10 task is filed for this machine. See
+    [the grown scenes](bench/browser/README.md#edges-added-a-few-at-a-time-2027-01-02).
   - Sizes below 10,000 on the same Apple M4, 2026-11-13 on main `918042d`:
     Chrome 157 headed, `apple` `metal-3`, WebGPU, not a fallback adapter,
     `fit`, DPR 1 and 2, three runs each, at 1,000, 2,500 and 5,000 nodes.
