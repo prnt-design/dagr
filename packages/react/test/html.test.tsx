@@ -4,6 +4,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Graph } from '@prnt/dagr-graph';
+import type { SceneNode } from '@prnt/dagr-render';
 import type { ReactElement } from 'react';
 
 // Only the two builders are faked; see `fake-render.ts`. Everything else in
@@ -18,11 +19,11 @@ import { DagrCanvas } from '../src/DagrCanvas.js';
 import { Html } from '../src/Html.js';
 import { useDagrCanvas } from '../src/canvas-context.js';
 import { CanvasContextError } from '../src/errors.js';
-import { lastOverlay, resetFakes } from './fake-render.js';
-import { installFrameQueue, runFrames } from './frames.js';
+import { lastOverlay, lastRenderer, resetFakes } from './fake-render.js';
+import { installFrameQueue, runFrames, runFramesUntilIdle } from './frames.js';
 import { flush, mount, mountCatching } from './mount.js';
 import type { Mounted } from './mount.js';
-import { installResizeObserver } from './resize.js';
+import { installResizeObserver, resizeTo } from './resize.js';
 
 let tree: Mounted | null = null;
 
@@ -159,6 +160,99 @@ describe('Html', () => {
 
     expect(caught.errors[0]).toBeInstanceOf(CanvasContextError);
     expect((caught.errors[0] as CanvasContextError).code).toBe('OUTSIDE_CANVAS');
+  });
+});
+
+describe('Html over a node that glides', () => {
+  /** The box the last frame drew the node in. */
+  function drawnBox(id: string) {
+    const nodes = lastRenderer().setNodes.mock.lastCall?.[0] as readonly SceneNode[];
+    const node = nodes.find((drawn) => drawn.id === id);
+    if (node === undefined) throw new Error(`${id} was not drawn`);
+    const { center, size } = node;
+    return {
+      minX: center.x - size.width / 2,
+      maxX: center.x + size.width / 2,
+      minY: center.y - size.height / 2,
+      maxY: center.y + size.height / 2,
+    };
+  }
+
+  function placedBox() {
+    const placement = lastOverlay().entries.find((entry) => !entry.removed)?.placement;
+    if (placement?.kind !== 'box') throw new Error('no box is placed');
+    return placement.bounds;
+  }
+
+  /** Adds a node that moves `b`, and stops partway through the glide. */
+  async function editAndStopMidGlide(graph: Graph): Promise<void> {
+    resizeTo(800, 600);
+    await flush();
+    await runFramesUntilIdle();
+    await flush(() => {
+      graph.batch(() => {
+        graph.addNode({ id: 'c' });
+        graph.addEdge({ source: 'a', target: 'c' });
+      });
+    });
+    await runFrames(16);
+    await runFrames(32);
+    await runFrames(48);
+  }
+
+  it('sits on the node on every frame, and keeps its gates', async () => {
+    const graph = chain();
+    tree = await mount(
+      <DagrCanvas graph={graph} animate>
+        <Html node="b" minScreenWidth={12}>label</Html>
+      </DagrCanvas>,
+    );
+    await flush();
+    const start = placedBox();
+    await editAndStopMidGlide(graph);
+
+    const midway = placedBox();
+    expect(midway).toEqual(drawnBox('b'));
+    expect(midway).not.toEqual(start);
+    expect(lastOverlay().entries[0]?.placement).toMatchObject({ minScreenWidth: 12 });
+
+    await runFramesUntilIdle();
+    expect(placedBox()).toEqual(drawnBox('b'));
+    expect(placedBox()).not.toEqual(midway);
+    expect(lastOverlay().entries).toHaveLength(1);
+  });
+
+  it('lands on the layout when animation is turned off mid-glide', async () => {
+    const graph = chain();
+    const canvas = (animate: boolean) => (
+      <DagrCanvas graph={graph} animate={animate}>
+        <Html node="b">label</Html>
+      </DagrCanvas>
+    );
+    tree = await mount(canvas(true));
+    await editAndStopMidGlide(graph);
+    const midway = placedBox();
+
+    await tree.rerender(canvas(false));
+
+    expect(placedBox()).toEqual(drawnBox('b'));
+    expect(placedBox()).not.toEqual(midway);
+  });
+
+  it('follows the node it names now', async () => {
+    const graph = chain();
+    const canvas = (node: string) => (
+      <DagrCanvas graph={graph} animate>
+        <Html node={node}>label</Html>
+      </DagrCanvas>
+    );
+    tree = await mount(canvas('a'));
+    await editAndStopMidGlide(graph);
+
+    await tree.rerender(canvas('b'));
+    await runFrames(64);
+
+    expect(placedBox()).toEqual(drawnBox('b'));
   });
 });
 

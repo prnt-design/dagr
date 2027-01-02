@@ -36,12 +36,12 @@
  * of entries the overlay is built for, and this component is for the tens.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
 import type { NodeId } from '@prnt/dagr-graph';
 import type { OverlayEntry, OverlayPlacement } from '@prnt/dagr-render';
-import { useDagrCanvas } from './canvas-context.js';
+import { FollowNodeContext, useDagrCanvas } from './canvas-context.js';
 import { nodeWorldBounds } from './scene.js';
 
 /** What both forms of `<Html>` take. */
@@ -66,7 +66,7 @@ interface HtmlCommon {
 
 /** The common case: sit over a node, sized to the box the layout gave it. */
 interface HtmlOnNode extends HtmlCommon {
-  /** The node to sit over. Nothing is registered while the layout has no such node. */
+  /** The node to sit over, as drawn, so it glides with it. Nothing is registered while the layout has no such node. */
   readonly node: NodeId;
   readonly placement?: never;
   /** The smallest screen width, in CSS pixels, at which this shows. Inclusive. */
@@ -101,6 +101,7 @@ export type HtmlProps = HtmlOnNode | HtmlAtPlacement;
 export function Html(props: HtmlProps): ReactNode {
   const { children, className, interactive = false } = props;
   const { overlay, result, requestDraw } = useDagrCanvas();
+  const follow = useContext(FollowNodeContext);
 
   // One element for the life of the component, created lazily so a render that
   // never commits does not leave one behind. `useState`'s initialiser is the
@@ -162,6 +163,16 @@ export function Html(props: HtmlProps): ReactNode {
       requestDraw();
     };
   }, [overlay, host, placed, interactive, requestDraw]);
+
+  // The layout's box is where the node is going, not where it is drawn while it glides.
+  const { node } = props;
+  useEffect(() => {
+    if (follow === null || node === undefined) return;
+    return follow(node, (bounds) => {
+      const at = placementRef.current;
+      if (at?.kind === 'box') entryRef.current?.place({ ...at, bounds });
+    });
+  }, [follow, node]);
 
   return createPortal(children, host);
 }
