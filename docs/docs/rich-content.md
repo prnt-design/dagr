@@ -16,7 +16,7 @@ uses HTML and SVG; the GPU renderer's React overlay API is described below.
 
 ## React content on a node
 
-Place `Html` inside `DagrCanvas`. The node ID anchors the content to the layout
+Place `Html` inside `DagrCanvas`. The node ID anchors the content to the node's
 box. Give the layout enough space for that content, and size the content to fill
 its host.
 
@@ -60,11 +60,11 @@ is application-owned.
 
 ## Motion and interaction
 
-`Html` node placement reads the layout result. It does not automatically follow
-the intermediate spring position of an animated node. A rich animated scene must
-synchronize overlay placements to motion frames; do not assume adding `animate`
-will make a portal follow the moving shape. The showcase deliberately uses a
-stationary rich-content graph and demonstrates animated edits separately.
+With `animate`, `Html` given a `node` follows that node as it is drawn, on every
+frame of a glide. Through 0.2.0 it jumped to the node's final box instead. `Html`
+given a `placement` stays where you put it, so a label beside a moving edge is
+yours to move. The showcase deliberately uses a stationary rich-content graph and
+demonstrates animated edits separately.
 
 Overlay content is inert by default. Set `interactive` when the content needs
 pointer input and provide normal HTML keyboard and focus behavior. Interactive

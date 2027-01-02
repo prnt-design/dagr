@@ -22,9 +22,10 @@
   `onError` or `fallback` set. They now go to `onError` and `fallback`, and the
   canvas recovers once a later change is accepted. That includes a failed
   animation frame, which used to keep `fallback` up for good.
-- Fix: with `animate`, `<Html node>` jumped to where the node was going while the
-  node was still gliding there. It now stays on the node as drawn, as `nodeTiers`
-  and `groups` do.
+- With `animate`, `<Html node>` follows its node as drawn on every frame, as
+  `nodeTiers` and `groups` do. It used to jump to the node's final box while the
+  node was still gliding there, which the docs listed as a limitation. `<Html
+  placement>` is unchanged.
 
 ## 0.2.0
 

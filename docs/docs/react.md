@@ -439,8 +439,9 @@ contents React has been maintaining all along.
 
 Exactly one of `node` and `placement` is given, and the type enforces it. The
 `node` form sits over that node's box as drawn, so with `animate` it glides with
-the node, and takes the overlay's two screen-width gates; the `placement` form takes an `OverlayPlacement`
-straight through, and carries its own gates inside it if it is a box.
+the node, and takes the overlay's two screen-width gates; the `placement` form
+takes an `OverlayPlacement` straight through, and carries its own gates inside
+it if it is a box.
 
 **`<Html>` is for the tens, not the thousands.** The overlay's `create` is lazy
 precisely so that a scene with 2,800 nodes builds DOM for the few dozen on
