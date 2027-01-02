@@ -368,10 +368,10 @@ export interface DagrCanvasBaseProps {
   /**
    * Shown in place of `children` when the renderer cannot be built, keeps
    * failing or refuses a drawing, or the layout fails, instead of throwing to
-   * the nearest error boundary. `onError` still fires. After a failed
-   * layout or a refused drawing the children come back once a later change
-   * succeeds. Without it a failure is thrown, as before. Use it for a list or static alternative; see
-   * `detectBackendSupport()` to choose one up front.
+   * the nearest error boundary. `onError` still fires. After a failed layout or
+   * a refused drawing the children come back once a later change succeeds.
+   * Without it a failure is thrown, as before. Use it for a list or static
+   * alternative; see `detectBackendSupport()` to choose one up front.
    */
   readonly fallback?: ReactNode | undefined;
 
