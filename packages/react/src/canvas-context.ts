@@ -25,7 +25,7 @@
 
 import { createContext, useContext } from 'react';
 import type { LayoutResult } from '@prnt/dagr-layout';
-import type { HtmlOverlay, Renderer } from '@prnt/dagr-render';
+import type { HtmlOverlay, Renderer, WorldBounds } from '@prnt/dagr-render';
 import { CanvasContextError } from './errors.js';
 
 /** Options for {@link DagrCanvasApi.fit}. */
@@ -90,6 +90,18 @@ export interface DagrCanvasHandle extends DagrCanvasApi {
  * `null` the hook exists to turn into a named error.
  */
 export const DagrCanvasContext = createContext<DagrCanvasHandle | null>(null);
+
+/**
+ * Calls `place` with the box `nodeId` is drawn in, each time the canvas draws
+ * its nodes, until the returned function is called.
+ */
+export type FollowNode = (nodeId: string, place: (bounds: WorldBounds) => void) => () => void;
+
+/**
+ * How `<Html>` keeps to a node that glides. Its own context rather than a field
+ * on the handle, which is public. `null` where a caller provides only the handle.
+ */
+export const FollowNodeContext = createContext<FollowNode | null>(null);
 
 /**
  * The canvas this component is inside.

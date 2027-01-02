@@ -104,8 +104,8 @@ import { createSplitRetarget } from './split-retarget.js';
 import type { SplitRetarget } from './split-retarget.js';
 import { startCameraFlight } from './camera-flight.js';
 import type { CameraFlight, CameraTarget } from './camera-flight.js';
-import { DagrCanvasContext } from './canvas-context.js';
-import type { DagrCanvasApi, DagrCanvasHandle, FitOptions, FocusNodeOptions } from './canvas-context.js';
+import { DagrCanvasContext, FollowNodeContext } from './canvas-context.js';
+import type { DagrCanvasApi, DagrCanvasHandle, FitOptions, FocusNodeOptions, FollowNode } from './canvas-context.js';
 import { createEdgeHitIndex } from './edge-hit.js';
 import type { EdgeHitIndex } from './edge-hit.js';
 import type { GraphHit } from './interaction.js';
@@ -798,6 +798,32 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     else feed.step(nodes);
   }, []);
 
+  const followersRef = useRef(new Map<string, Set<(bounds: WorldBounds) => void>>());
+  const follow = useCallback<FollowNode>((nodeId, place) => {
+    const followers = followersRef.current;
+    const places = followers.get(nodeId) ?? new Set();
+    followers.set(nodeId, places.add(place));
+    return () => {
+      places.delete(place);
+      if (places.size === 0) followers.delete(nodeId);
+    };
+  }, []);
+  const placeFollowers = useCallback((nodes: readonly SceneNode[]): void => {
+    const followers = followersRef.current;
+    if (followers.size === 0) return;
+    for (const { id, center, size } of nodes) {
+      const places = followers.get(id);
+      if (places === undefined) continue;
+      const bounds = {
+        minX: center.x - size.width / 2,
+        maxX: center.x + size.width / 2,
+        minY: center.y - size.height / 2,
+        maxY: center.y + size.height / 2,
+      };
+      for (const place of places) place(bounds);
+    }
+  }, []);
+
   const drawLayoutNodes = useCallback((current: Stage, nodes: readonly SceneNode[]): void => {
     try {
       current.renderer.setNodes(drawableNodes(nodes));
@@ -809,7 +835,8 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     drawnNodesRef.current = nodes;
     if (latest.current.groups?.length) current.groups.setNodes(nodes);
     syncTiers(nodes);
-  }, [syncTiers]);
+    placeFollowers(nodes);
+  }, [syncTiers, placeFollowers]);
 
   /**
    * The one queued frame, the only place `requestAnimationFrame` is called, and
@@ -961,6 +988,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         drawnNodesRef.current = drawn;
         if (latest.current.groups?.length) current.groups.setNodes(drawn);
         syncTiers(drawn, frame.settled ? 'full' : 'step');
+        placeFollowers(drawn);
         // The settled frame shapes every edge in full: nothing reshapes it on a pan or zoom.
         const moving = frame.settled ? undefined : current.renderer.camera;
         drawEdges(current.renderer, dressEdges(frame.edges, dressedEdgesRef.current), moving);
@@ -1011,7 +1039,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
       hoverAgainRef.current?.();
       return settled;
     },
-    [syncCameraLimits, drawEdges, syncTiers, restoreFocus],
+    [syncCameraLimits, drawEdges, syncTiers, placeFollowers, restoreFocus],
   );
 
   /** The box a fit frames: the layout plus any group boundaries, or null when that has no area. */
@@ -1848,7 +1876,9 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
       {trouble !== null && props.fallback !== undefined ? (
         props.fallback
       ) : handle === null ? null : (
-        <DagrCanvasContext.Provider value={handle}>{children}</DagrCanvasContext.Provider>
+        <DagrCanvasContext.Provider value={handle}>
+          <FollowNodeContext.Provider value={follow}>{children}</FollowNodeContext.Provider>
+        </DagrCanvasContext.Provider>
       )}
     </div>
   );
