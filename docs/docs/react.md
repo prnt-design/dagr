@@ -223,6 +223,13 @@ instead and suppresses the throw. Both beat the third option, which is to
 render an empty box, because an empty box is indistinguishable from an empty
 graph.
 
+Nodes or edges the renderer refuses, such as a `cornerRadius` over half a node's
+smaller side, go the same way, with or without `animate`. With `onError` or
+`fallback` set the canvas stays mounted and recovers when a later change is
+accepted: `fallback` gives way to your children again. Until then whatever was
+refused stays as it was last drawn. Without `animate`, nodes and edges are drawn
+separately, so new edges can appear over the old nodes.
+
 **One class of failure is recovered from instead, and only one.**
 `EngineStateError` means the engine and the graph have fallen out of step, which
 a cold run fixes, so the hook rebuilds and runs cold and reports the result with

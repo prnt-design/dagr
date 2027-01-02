@@ -17,6 +17,11 @@
   dimension (2.5), got 4`). The default radius, in `toSceneNodes` too, is now at
   most half the node's smaller side. A radius you set is still refused when it
   is larger than that.
+- Fix: nodes or edges the renderer refused, such as a `cornerRadius` too big for
+  its node, unmounted `DagrCanvas` to the nearest error boundary even with
+  `onError` or `fallback` set. They now go to `onError` and `fallback`, and the
+  canvas recovers once a later change is accepted. That includes a failed
+  animation frame, which used to keep `fallback` up for good.
 
 ## 0.2.0
 

@@ -366,10 +366,12 @@ export interface DagrCanvasBaseProps {
   readonly onContextLost?: ((info: ContextLostInfo) => void) | undefined;
 
   /**
-   * Shown in place of `children` when the renderer cannot be built or keeps
-   * failing, instead of throwing to the nearest error boundary. `onError` still
-   * fires. Without it a failure is thrown, as before. Use it for a list or
-   * static alternative; see `detectBackendSupport()` to choose one up front.
+   * Shown in place of `children` when the renderer cannot be built, keeps
+   * failing or refuses a drawing, or the layout fails, instead of throwing to
+   * the nearest error boundary. `onError` still fires. After a failed layout or
+   * a refused drawing the children come back once a later change succeeds.
+   * Without it a failure is thrown, as before. Use it for a list or static
+   * alternative; see `detectBackendSupport()` to choose one up front.
    */
   readonly fallback?: ReactNode | undefined;
 
@@ -421,8 +423,8 @@ export interface DagrCanvasBaseProps {
     | undefined;
 
   /**
-   * Called instead of throwing, for a layout that failed or a device that never
-   * arrived.
+   * Called instead of throwing, for a layout that failed, a device that never
+   * arrived, or nodes or edges the renderer refused to draw.
    *
    * Without it the failure is thrown during render, so the nearest React error
    * boundary catches it. That is the default because the alternative for a
@@ -643,6 +645,10 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
   const fittedRef = useRef(false);
   const [stage, setStage] = useState<Stage | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  // What the renderer refused to draw. Each is cleared by the next drawing it
+  // accepts, unlike `failure`. An animated frame that failed sets both.
+  const [nodesRefused, setNodesRefused] = useState<unknown>(null);
+  const [edgesRefused, setEdgesRefused] = useState<unknown>(null);
   // Bumped to rebuild the renderer after a lost context.
   const [epoch, setEpoch] = useState(0);
   const lossesRef = useRef<number[]>([]);
@@ -720,9 +726,19 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
 
   const drawEdges = useCallback((renderer: Renderer, edges: readonly SceneEdge[], moving?: Camera2D): void => {
     const drawn = shapeEdges(edges, moving);
-    drawnEdgesRef.current = drawn;
     renderer.setEdges(DEFAULT_EDGE_GROUP_ID, drawn);
+    drawnEdgesRef.current = drawn;
   }, [shapeEdges]);
+
+  const drawLayoutEdges = useCallback((renderer: Renderer, edges: readonly SceneEdge[]): void => {
+    try {
+      drawEdges(renderer, edges);
+    } catch (cause: unknown) {
+      setEdgesRefused(cause);
+      return;
+    }
+    setEdgesRefused(null);
+  }, [drawEdges]);
 
   /** The drawing as the layout has it, which is what a reseat is measured from. */
   const rosterNow = useCallback(
@@ -781,6 +797,19 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     if (mode === 'full') feed.full(nodes);
     else feed.step(nodes);
   }, []);
+
+  const drawLayoutNodes = useCallback((current: Stage, nodes: readonly SceneNode[]): void => {
+    try {
+      current.renderer.setNodes(drawableNodes(nodes));
+    } catch (cause: unknown) {
+      setNodesRefused(cause);
+      return;
+    }
+    setNodesRefused(null);
+    drawnNodesRef.current = nodes;
+    if (latest.current.groups?.length) current.groups.setNodes(nodes);
+    syncTiers(nodes);
+  }, [syncTiers]);
 
   /**
    * The one queued frame, the only place `requestAnimationFrame` is called, and
@@ -908,9 +937,10 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
    *
    * The failure path returns `settled` rather than rethrowing. A throw would
    * leave the `requestAnimationFrame` callback, where React cannot see it and
-   * where the next frame would throw again; `setFailure` takes it to the same
+   * where the next frame would throw again; the state takes it to the same
    * place a renderer that could not be built goes, which is `onError` or the
-   * nearest boundary.
+   * nearest boundary. An edit still waiting may be the one that fixes the
+   * drawing, so it is taken at once and given a frame of its own.
    */
   const runAnimationFrame = useCallback(
     (motion: SceneMotion, split: SplitRetarget, dtSeconds: number): boolean => {
@@ -924,11 +954,11 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         const frame =
           stepped.settled && split.outstanding ? { ...stepped, settled: false } : stepped;
         const drawn = dressNodes(frame.nodes, dressedNodesRef.current);
-        drawnNodesRef.current = drawn;
         // Nodes can have moved within an unchanged box, which the key does not see.
         if (frame.settled) limitsKeyRef.current = null;
         syncCameraLimits(drawn, frame.bounds ?? boundsRef.current);
         current.renderer.setNodes(drawableNodes(drawn));
+        drawnNodesRef.current = drawn;
         if (latest.current.groups?.length) current.groups.setNodes(drawn);
         syncTiers(drawn, frame.settled ? 'full' : 'step');
         // The settled frame shapes every edge in full: nothing reshapes it on a pan or zoom.
@@ -969,9 +999,14 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
         split.endFrame();
         settled = frame.settled;
       } catch (cause: unknown) {
-        setFailure(cause);
-        return true;
+        setNodesRefused(cause);
+        setEdgesRefused(cause);
+        if (!split.outstanding) return true;
+        split.retarget(null);
+        return false;
       }
+      setNodesRefused(null);
+      setEdgesRefused(null);
       // Outside the try: a throwing hover handler is not an animation failure.
       hoverAgainRef.current?.();
       return settled;
@@ -1642,37 +1677,37 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
    * redraws it, and one wake on a settled motion is exactly one frame.
    */
   useEffect(() => {
-    if (motionRef.current === null) return;
-    if (sceneNodes !== null) {
-      for (const node of sceneNodes) dressedNodesRef.current.set(node.id, node);
-    }
-    if (sceneEdges !== null) {
-      for (const edge of sceneEdges) dressedEdgesRef.current.set(edge.id, edge);
-    }
+    // A layout that failed dresses nothing, and a wake would only draw a refused frame again.
+    if (motionRef.current === null || sceneNodes === null || sceneEdges === null) return;
+    for (const node of sceneNodes) dressedNodesRef.current.set(node.id, node);
+    for (const edge of sceneEdges) dressedEdgesRef.current.set(edge.id, edge);
     loopRef.current?.wake();
   }, [sceneNodes, sceneEdges]);
 
   useEffect(() => {
-    if (stage === null || sceneNodes === null) return;
+    if (stage === null || sceneNodes === null) {
+      setNodesRefused(null);
+      return;
+    }
     if (motionRef.current === null) syncCameraLimits();
     fitOnce();
     // The loop draws the nodes while it is running, from the springs rather
     // than from the layout, and setting them here as well would cut to the
     // layout on the frame the animation was supposed to begin.
     if (motionRef.current !== null) return;
-    drawnNodesRef.current = sceneNodes;
-    stage.renderer.setNodes(drawableNodes(sceneNodes));
-    if (latest.current.groups?.length) stage.groups.setNodes(sceneNodes);
-    syncTiers(sceneNodes);
+    drawLayoutNodes(stage, sceneNodes);
     requestDraw();
-  }, [stage, sceneNodes, fitOnce, requestDraw, syncCameraLimits, syncTiers]);
+  }, [stage, sceneNodes, fitOnce, requestDraw, syncCameraLimits, drawLayoutNodes]);
 
   useEffect(() => {
-    if (stage === null || sceneEdges === null) return;
+    if (stage === null || sceneEdges === null) {
+      setEdgesRefused(null);
+      return;
+    }
     if (motionRef.current !== null) { loopRef.current?.wake(); return; }
-    drawEdges(stage.renderer, sceneEdges);
+    drawLayoutEdges(stage.renderer, sceneEdges);
     requestDraw();
-  }, [stage, sceneEdges, props.edgePath, requestDraw, drawEdges]);
+  }, [stage, sceneEdges, props.edgePath, requestDraw, drawLayoutEdges]);
 
   /**
    * The springs and the loop, built together and torn down together.
@@ -1714,18 +1749,11 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
       // cleanup runs first and takes the renderer with it.
       const current = stageRef.current;
       if (current === null) return;
-      if (sceneNodesRef.current !== null) {
-        drawnNodesRef.current = sceneNodesRef.current;
-        current.renderer.setNodes(drawableNodes(sceneNodesRef.current));
-        if (latest.current.groups?.length) current.groups.setNodes(sceneNodesRef.current);
-        syncTiers(sceneNodesRef.current);
-      }
-      if (sceneEdgesRef.current !== null) {
-        drawEdges(current.renderer, sceneEdgesRef.current);
-      }
+      if (sceneNodesRef.current !== null) drawLayoutNodes(current, sceneNodesRef.current);
+      if (sceneEdgesRef.current !== null) drawLayoutEdges(current.renderer, sceneEdgesRef.current);
       requestDraw();
     };
-  }, [stage, animation, scheduler, rosterNow, runAnimationFrame, requestDraw, drawEdges, syncTiers]);
+  }, [stage, animation, scheduler, rosterNow, runAnimationFrame, requestDraw, drawLayoutNodes, drawLayoutEdges]);
 
   /**
    * One commit, one retarget, one wake.
@@ -1762,7 +1790,10 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     if (layout.result === null) return;
     const continues = held !== null && held.result !== null && held.result === layout.from;
     // A layout with no area to frame reseats, because a delta can only aim the box, not take it away.
-    const applies = continues && boundsRef.current !== null && hasArea(boundsRef.current);
+    // So does one after a refused drawing: a delta waits a frame, which would draw the refused nodes again.
+    const applies =
+      continues && nodesRefused === null && edgesRefused === null &&
+      boundsRef.current !== null && hasArea(boundsRef.current);
     try {
       split.retarget(applies && layout.delta !== null ? toMotionDelta(layout.delta) : null);
     } catch (cause: unknown) {
@@ -1780,7 +1811,7 @@ export function DagrCanvas<T = string>(props: DagrCanvasProps<T>): ReactElement 
     latest.current.onLayout?.(layout.result, layout.delta, layout.from, continues);
   }, [layout]);
 
-  const trouble = failure ?? error;
+  const trouble = failure ?? error ?? nodesRefused ?? edgesRefused;
   useEffect(() => {
     if (trouble !== null) latest.current.onError?.(trouble);
   }, [trouble]);
